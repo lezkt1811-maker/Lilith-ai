@@ -86,7 +86,8 @@ function speak(sentence, { aside = false } = {}) {
   if (!aside && previewTurn !== turn) {
     previewTurn = turn; // only the first sentence of each reply
     setTimeout(() => {
-      if (light || done || !inCall || turnCount !== turn || state !== "thinking") return;
+      if (light || done || !inCall || turnCount !== turn) return;
+      setState("thinking");
       captionFor(sentence);
       capHer.querySelectorAll(".said").forEach((w) => w.classList.remove("said"));
     }, 4000);
