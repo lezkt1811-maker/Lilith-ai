@@ -115,10 +115,6 @@
   /* =========================================================
    * AWAKEN / SLEEP
    * ========================================================= */
-  els.awakenBtn.addEventListener('click', () => {
-    awake ? goToSleep() : awaken();
-  });
-
   function awaken() {
     awake = true;
     els.awakenBtn.classList.add('is-awake');

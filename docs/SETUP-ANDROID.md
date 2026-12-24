@@ -73,7 +73,7 @@ At this point, your key exists in exactly one place: Cloudflare's encrypted secr
 
 ## Part C — Connect the frontend
 
-1. In this repo, open `js/lilith-config.js`.
+1. In this repo, open `classic/js/lilith-config.js`.
 2. Paste your Worker's URL into `WORKER_URL`, so it looks like:
    ```js
    window.LILITH_CONFIG = {

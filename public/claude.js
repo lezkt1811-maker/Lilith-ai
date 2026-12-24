@@ -1,0 +1,239 @@
+// Talks to Claude in one of two ways:
+//  - "server": the Node server (npm start) holds the API key and streams replies over SSE.
+//  - "browser": static hosting such as GitHub Pages. The caller pastes their own Anthropic
+//    API key; it is kept only in this browser and sent only to api.anthropic.com.
+import { buildMessages, buildParams, REFUSAL_LINE } from "./request.js";
+import { LILITH_SYSTEM_PROMPT } from "./prompt.js";
+import { getCloudKey } from "./voice.js";
+
+const SDK_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.8.0/+esm";
+const KEY_STORE = "lilith.anthropicKey";
+
+let mode = null;
+let info = {};
+/** What the server (if any) offers, e.g. { tts: true } when it has an ElevenLabs key. */
+export const serverInfo = () => info;
+let memoryKey = ""; // used when localStorage is unavailable (private mode, etc.)
+let sdkPromise = null;
+
+export async function detectMode() {
+  if (mode) return mode;
+  try {
+    const res = await fetch("api/health", { cache: "no-store" });
+    const data = res.ok ? await res.json() : null;
+    if (data?.ok) {
+      info = data;
+      return (mode = "server");
+    }
+  } catch {
+    /* no server: static hosting */
+  }
+  return (mode = "browser");
+}
+
+/** Load the Claude SDK ahead of time so the first reply isn't delayed by it. */
+export function warmup() {
+  if (mode === "browser") sdkPromise ||= import(SDK_URL).catch((e) => ((sdkPromise = null), Promise.reject(e)));
+  sdkPromise?.catch(() => {});
+}
+
+export function getKey() {
+  try {
+    return localStorage.getItem(KEY_STORE) || memoryKey;
+  } catch {
+    return memoryKey;
+  }
+}
+export function setKey(key) {
+  memoryKey = key.trim();
+  try {
+    localStorage.setItem(KEY_STORE, memoryKey);
+  } catch {
+    /* keep it in memory for this visit */
+  }
+}
+export function clearKey() {
+  memoryKey = "";
+  try {
+    localStorage.removeItem(KEY_STORE);
+  } catch {}
+}
+
+export class KeyError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code; // "need-key" | "bad-key" (Anthropic) | "bad-groq-key"
+  }
+}
+
+const abortError = () => new DOMException("aborted", "AbortError");
+
+/** Stream Lilith's reply. Calls onText(chunk) for each piece of text. */
+export async function streamReply({ history, snapshot, signal, onText }) {
+  await detectMode();
+  if (mode === "server") return viaServer({ history, snapshot, signal, onText });
+  // On static hosting: Claude if the visitor added an Anthropic key, otherwise the free Groq brain.
+  if (getKey()) return viaBrowser({ history, snapshot, signal, onText });
+  if (getCloudKey()) return viaGroq({ history, signal, onText });
+  throw new KeyError("need-key", "Add your free Groq key so Lilith can think.");
+}
+
+// ---------------- Free brain: Groq (OpenAI-compatible chat API) ----------------
+// Groq's free tier has per-model daily limits and retires models from time to time, so she
+// tries these in order and moves on when one is unavailable or used up for the day.
+const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
+const GROQ_MODELS = [
+  "openai/gpt-oss-120b",
+  "openai/gpt-oss-20b",
+  "llama-3.3-70b-versatile",
+  "qwen/qwen3.8-27b",
+  "llama-3.1-8b-instant",
+];
+const groqSkipUntil = {}; // model -> time before which it isn't retried (rate-limited this visit)
+
+async function viaGroq({ history, signal, onText }) {
+  const apiKey = getCloudKey();
+  const today = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  const messages = [
+    { role: "system", content: `${LILITH_SYSTEM_PROMPT}\n\nToday's date is ${today}.` },
+    ...buildMessages(history, null), // text only: the free models don't see the camera
+  ];
+
+  let lastError = null;
+  for (const model of GROQ_MODELS) {
+    if (groqSkipUntil[model] > Date.now()) continue;
+    const body = { model, messages, max_tokens: 700, temperature: 0.9, stream: true };
+    // these models think first: keep that short, and never let her say it out loud
+    if (model.startsWith("qwen/")) Object.assign(body, { reasoning_format: "hidden" });
+    if (model.startsWith("openai/gpt-oss")) Object.assign(body, { reasoning_effort: "low", include_reasoning: false });
+
+    let res;
+    try {
+      res = await fetch(GROQ_CHAT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify(body),
+        signal,
+      });
+    } catch (err) {
+      if (signal?.aborted) throw abortError();
+      throw new Error("Could not reach Groq. Check your connection.", { cause: err });
+    }
+
+    if (res.status === 401 || res.status === 403) {
+      throw new KeyError("bad-groq-key", "That Groq key was rejected. Make a new one at console.groq.com/keys.");
+    }
+    if (!res.ok || !res.body) {
+      const err = await res.json().catch(() => ({}));
+      const msg = err?.error?.message || `Groq error ${res.status}`;
+      // Retired, unknown or rate-limited model: try the next one.
+      if (res.status === 429 || res.status === 404 || /decommission|not found|does not exist|model/i.test(msg)) {
+        const wait = Number(res.headers.get("retry-after")) || 60;
+        groqSkipUntil[model] = Date.now() + (res.status === 429 ? Math.max(wait, 5) : 3600) * 1000;
+        lastError = res.status === 429 ? new Error("Lilith has hit the free plan\u2019s limit. Give her a minute; if it keeps happening, she\u2019s done for today.") : new Error(msg);
+        continue;
+      }
+      throw new Error(msg);
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    let said = false;
+    try {
+      stream: for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n")) !== -1) {
+          const line = buf.slice(0, idx).trim();
+          buf = buf.slice(idx + 1);
+          if (!line.startsWith("data:")) continue;
+          const data = line.slice(5).trim();
+          if (data === "[DONE]") break stream;
+          let chunk;
+          try {
+            chunk = JSON.parse(data);
+          } catch {
+            continue;
+          }
+          if (chunk.error) throw new Error(chunk.error.message || "Groq error");
+          const text = chunk.choices?.[0]?.delta?.content;
+          if (text) {
+            said = true;
+            onText(text);
+          }
+        }
+      }
+    } catch (err) {
+      if (signal?.aborted) throw abortError();
+      throw err;
+    }
+    if (said) return;
+    lastError = new Error("Lilith went quiet. Ask her again."); // used all its words thinking: try the next model
+  }
+  throw lastError || new Error("Lilith couldn't find a free voice to think with right now. Try again later.");
+}
+
+async function viaServer({ history, snapshot, signal, onText }) {
+  const res = await fetch("api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ history, snapshot }),
+    signal,
+  });
+  if (!res.ok || !res.body) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `HTTP ${res.status}`);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    let idx;
+    while ((idx = buf.indexOf("\n\n")) !== -1) {
+      const raw = buf.slice(0, idx);
+      buf = buf.slice(idx + 2);
+      const event = raw.match(/^event: (.*)$/m)?.[1];
+      const dataLine = raw.match(/^data: (.*)$/m)?.[1];
+      if (!event || dataLine === undefined) continue;
+      const data = JSON.parse(dataLine);
+      if (event === "text") onText(data);
+      else if (event === "error") throw new Error(data.message);
+    }
+  }
+}
+
+async function viaBrowser({ history, snapshot, signal, onText }) {
+  const apiKey = getKey();
+  if (!apiKey) throw new KeyError("need-key", "An Anthropic API key is needed to talk to Lilith here.");
+
+  sdkPromise ||= import(SDK_URL);
+  const { default: Anthropic } = await sdkPromise.catch((e) => {
+    sdkPromise = null;
+    throw new Error("Couldn't load the Claude SDK. Check your connection.", { cause: e });
+  });
+  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+
+  try {
+    const stream = client.messages.stream(buildParams(buildMessages(history, snapshot)), { signal });
+    for await (const event of stream) {
+      if (event.type === "content_block_delta" && event.delta.type === "text_delta") onText(event.delta.text);
+    }
+    const final = await stream.finalMessage();
+    if (final.stop_reason === "refusal") onText(REFUSAL_LINE);
+  } catch (err) {
+    if (signal?.aborted || err instanceof Anthropic.APIUserAbortError) throw abortError();
+    if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
+      throw new KeyError("bad-key", "That API key was rejected.");
+    }
+    if (err instanceof Anthropic.RateLimitError) throw new Error("Too many voices at once. Breathe, then ask again.");
+    if (err instanceof Anthropic.APIConnectionError) throw new Error("Could not reach Claude. Check your connection.");
+    if (err instanceof Anthropic.APIError) throw new Error(err.message);
+    throw err;
+  }
+}
