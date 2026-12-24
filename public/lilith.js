@@ -1,0 +1,580 @@
+// Live portrait: brings the painted Lilith to life on a <canvas>.
+// Her lips follow the sounds she makes, she blinks and nods, her red eyes glow, her long hair
+// drifts, the fire beside her flickers, and her crescent crown lights up while she thinks.
+//   new Lilith(container) · setState("idle"|"listening"|"thinking"|"speaking") · setLevel(level, shape)
+
+import { FaceMesh } from "./mesh.js";
+
+const IMAGE_URL = "lilith.jpg";
+
+// Everything specific to the portrait lives here. To use another picture, replace lilith.jpg
+// and update these positions (in the image's own pixels).
+const F = {
+  w: 1104,
+  h: 1500,
+  focus: { x: 538, y: 480 }, // kept in the middle of the screen, left to right
+  face: { top: 100, bottom: 630 }, // crescent crown to just under the chin: no text is ever placed here
+  closeUp: 640, // held upright, show about this much of the painting's width (both horns)
+  pivotY: 1200, // her head sways around this point (the chest)
+  // skin..skin+band: the upper lid, stretched down by `drop` to close the eye
+  eyes: [
+    { x: 482, y: 436, w: 66, skin: 413, band: 11, drop: 27 },
+    { x: 594, y: 434, w: 62, skin: 411, band: 11, drop: 27 },
+  ],
+  irises: [
+    { x: 478, y: 435 },
+    { x: 598, y: 434 },
+  ],
+  crown: { x: 531, y: 215, r: 62 }, // the crescent moon
+  fire: { x: 108, y: 780, r: 150 },
+  // lip: the line between her lips; chin: her jawline; top/bottom: the area that moves;
+  // reach: how far to each side; halfW: half the width of her lips; open: how far they part
+  mouth: { x: 538, lip: 557, top: 525, chin: 617, bottom: 700, halfW: 43, reach: 90, open: 26 },
+  // Where her hair drifts: below the horns, around (never over) her face and chest.
+  hairWave: { from: 440, full: 540, fade: 1050, to: 1400, face: { x: 538, y: 470, rx: 128, ry: 170 }, chest: 118 },
+};
+
+const MOTION = {
+  idle: { wave: 2.4, speed: 0.9, glow: 0.62, crown: 0.16 },
+  listening: { wave: 1.8, speed: 0.8, glow: 0.72, crown: 0.2 },
+  thinking: { wave: 4.6, speed: 1.7, glow: 1, crown: 0.75 },
+  speaking: { wave: 3, speed: 1.2, glow: 0.8, crown: 0.34 },
+};
+
+const REST = { jaw: 0, wide: 0, round: 0, press: 0, bite: 0, teeth: 0, tongueUp: 0, nod: 0, pause: 0 };
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (e0, e1, x) => {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
+
+function makeCanvas(w, h) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+export class Lilith {
+  constructor(container) {
+    this.container = container;
+    this.state = "idle";
+    this.m = { ...MOTION.idle };
+    this.mouth = 0;
+    // the shape of her mouth right now (see lips.js for what each one means)
+    this.wide = this.round = this.press = this.bite = this.teeth = this.tongueUp = 0;
+    this.nodNow = 0;
+    this.shape = REST;
+    this.energy = 0;
+    this.level = 0;
+    this.levelAt = -Infinity; // no live audio yet
+    this.t = 0;
+    this.last = performance.now();
+    this.nextBlink = this.last + 1800;
+    this.blinkStart = 0;
+
+    this.canvas = document.createElement("canvas");
+    this.canvas.className = "lilith-canvas";
+    this.canvas.setAttribute("role", "img");
+    this.canvas.setAttribute("aria-label", "Lilith: a woman with long dark hair, great curved horns, a crescent moon crown, glowing red eyes and a crimson robe, with fire beside her");
+    container.appendChild(this.canvas);
+    this.ctx = this.canvas.getContext("2d");
+
+    this.embers = Array.from({ length: 26 }, () => this.newEmber(true));
+
+    this.img = new Image();
+    this.img.onload = () => {
+      this.prepare();
+      this.resize();
+      requestAnimationFrame((ts) => this.frame(ts));
+    };
+    this.img.src = IMAGE_URL;
+
+    new ResizeObserver(() => this.resize()).observe(container);
+  }
+
+  // ---------- public API ----------
+  setState(state) {
+    if (MOTION[state]) this.state = state;
+  }
+  /** How open her mouth should be right now (0..1) and its shape, from the sound of her voice. */
+  setLevel(level, shape = REST) {
+    this.shape = shape;
+    this.level = Number.isFinite(level) ? level : 0;
+    this.levelAt = performance.now();
+  }
+  pulseMouth(strength = 1) {
+    this.energy = Math.min(1.2, this.energy + 0.7 * strength);
+  }
+
+  // ---------- one-time preparation ----------
+  prepare() {
+    const { w, h } = F;
+    try {
+      const m = F.mouth;
+      this.mesh = new FaceMesh(this.img, { x: m.x - m.reach, y: m.top, w: m.reach * 2, h: m.bottom - m.top }, m.lip);
+    } catch (err) {
+      console.info("Mouth drawn without WebGL:", err.message);
+    }
+
+    // Soft blurred backdrop for the empty space on wide screens.
+    this.backdrop = makeCanvas(184, 276);
+    const b = this.backdrop.getContext("2d");
+    b.filter = "blur(10px) brightness(0.45) saturate(1.3)";
+    b.drawImage(this.img, 0, 0, 184, 276);
+
+    // Mask of where the hair/serpents are: everything except the horns, face, neck and chest.
+    this.hairMask = makeCanvas(w, h);
+    const hm = this.hairMask.getContext("2d");
+    const data = hm.createImageData(w, h);
+    const { face } = F.hairWave;
+    for (let y = 0; y < h; y++) {
+      const below = smooth(F.hairWave.from, F.hairWave.full, y) * (1 - smooth(F.hairWave.fade, F.hairWave.to, y));
+      for (let x = 0; x < w; x++) {
+        const dx = (x - face.x) / face.rx;
+        const dy = (y - face.y) / face.ry;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        let a = smooth(1.0, 1.28, d); // 0 inside the face, 1 well outside it
+        // keep the neck still too
+        if (y > face.y && Math.abs(x - face.x) < F.hairWave.chest) a *= smooth(face.y + face.ry * 0.6, face.y - 40, y) || 0;
+        const i = (y * w + x) * 4;
+        data.data[i] = data.data[i + 1] = data.data[i + 2] = 255;
+        data.data[i + 3] = Math.round(255 * a * below);
+      }
+    }
+    hm.putImageData(data, 0, 0);
+    this.waveLayer = makeCanvas(w, h);
+    this.prepareMouthAndLids();
+  }
+
+  prepareMouthAndLids() {
+    // Eyelids: skin from above each eye gets stretched down over it.
+    this.lids = F.eyes.map((e) => ({ mask: this.featherMask(e.w, 40, { left: 13, right: 13, top: 3, bottom: 6 }), pic: makeCanvas(e.w, 40) }));
+  }
+
+  featherMask(w, h, { left, right, top, bottom }) {
+    const c = makeCanvas(w, h);
+    const g = c.getContext("2d");
+    const data = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      const ay = (top ? smooth(0, top, y) : 1) * (bottom ? smooth(h, h - bottom, y) : 1);
+      for (let x = 0; x < w; x++) {
+        const ax = (left ? smooth(0, left, x) : 1) * (right ? smooth(w, w - right, x) : 1);
+        const i = (y * w + x) * 4;
+        data.data[i] = data.data[i + 1] = data.data[i + 2] = 255;
+        data.data[i + 3] = Math.round(255 * ax * ay);
+      }
+    }
+    g.putImageData(data, 0, 0);
+    return c;
+  }
+
+  /** Copy part of the portrait into a scratch canvas through a soft mask. */
+  masked(scratch, mask, sx, sy, sw, sh) {
+    const g = scratch.getContext("2d");
+    g.globalCompositeOperation = "copy";
+    g.drawImage(this.img, sx, sy, sw, sh, 0, 0, scratch.width, scratch.height);
+    g.globalCompositeOperation = "destination-in";
+    g.drawImage(mask, 0, 0);
+    g.globalCompositeOperation = "source-over";
+    return scratch;
+  }
+
+  resize() {
+    const r = this.container.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.cw = Math.max(1, r.width);
+    this.ch = Math.max(1, r.height);
+    this.canvas.width = Math.round(this.cw * dpr);
+    this.canvas.height = Math.round(this.ch * dpr);
+    this.dpr = dpr;
+
+    // Fill the whole screen, but only as large as keeps her forehead below the top bar and her
+    // chin above the words. The page puts all text below --chin, so it's never over her face.
+    const face = F.face;
+    const words = Math.min(330, Math.max(190, this.ch * 0.34)); // room kept for captions + buttons
+    const cover = Math.max(this.cw / F.w, this.ch / F.h) * 1.04; // a little extra hides the sway
+    const fits = (this.ch - words - 50) / (face.bottom - face.top);
+    // held upright, she always reaches both edges of the screen
+    const wide = this.cw <= this.ch ? (this.cw / F.w) * 1.04 : 0;
+    this.s = Math.max(wide, Math.min(Math.max(cover, this.cw <= this.ch ? this.cw / F.closeUp : 0), fits));
+    const s = this.s;
+    const iw = F.w * s;
+    const ih = F.h * s;
+    const ox = this.cw / 2 - F.focus.x * s;
+    this.ox = iw >= this.cw ? Math.min(0, Math.max(this.cw - iw, ox)) : (this.cw - iw) / 2;
+    const chinAt = Math.min(this.ch - words, Math.max(50 + (face.bottom - face.top) * s, this.ch * 0.54));
+    const oy = chinAt - face.bottom * s;
+    this.oy = Math.min(0, ih >= this.ch ? Math.max(this.ch - ih, oy) : oy);
+    this.container.parentElement?.style.setProperty("--chin", `${Math.round(this.oy + face.bottom * s)}px`);
+
+    // Where the painting is narrower than the screen, melt its sides into the backdrop.
+    this.sides = null;
+    if (iw < this.cw - 1 && this.backdrop) {
+      const c = (this.sides = makeCanvas(Math.round(this.cw), Math.round(this.ch)));
+      const g = c.getContext("2d");
+      const at = (x) => Math.min(1, Math.max(0, x / this.cw));
+      const fade = iw * 0.08;
+      const grad = g.createLinearGradient(0, 0, this.cw, 0);
+      grad.addColorStop(0, "#000");
+      grad.addColorStop(at(this.ox + 8), "#000");
+      grad.addColorStop(at(this.ox + fade), "transparent");
+      grad.addColorStop(at(this.ox + iw - fade), "transparent");
+      grad.addColorStop(at(this.ox + iw - 8), "#000");
+      grad.addColorStop(1, "#000");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = "source-in";
+      g.drawImage(this.backdrop, 0, 0, c.width, c.height);
+    }
+  }
+
+  newEmber(anywhere = false) {
+    return {
+      x: Math.random(),
+      y: anywhere ? Math.random() : 1.05,
+      r: 0.6 + Math.random() * 1.8,
+      v: 0.015 + Math.random() * 0.04,
+      drift: Math.random() * 6.28,
+      hue: Math.random() < 0.5 ? "255,150,40" : Math.random() < 0.5 ? "255,205,110" : "255,70,40",
+    };
+  }
+
+  // ---------- animation ----------
+  frame(ts) {
+    const dt = Math.min(0.05, (ts - this.last) / 1000);
+    this.last = ts;
+    this.t += dt;
+    const t = this.t;
+    const target = MOTION[this.state];
+    for (const k of Object.keys(this.m)) this.m[k] = lerp(this.m[k], target[k], dt * 2.5);
+
+    const ctx = this.ctx;
+    const { dpr } = this;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, this.cw, this.ch);
+
+    // backdrop + vignette
+    ctx.drawImage(this.backdrop, 0, 0, this.cw, this.ch);
+
+    // gentle breathing and head movement (more while she talks)
+    const talking = this.state === "speaking";
+    this.talk = lerp(this.talk || 0, talking ? 1 : 0, dt * 3);
+    const beat = this.nodNow; // rises on each stressed syllable
+    const sway = Math.sin(t * 0.5) * 0.35 + this.talk * (Math.sin(t * 1.3) * 0.4 + Math.sin(t * 2.1 + 1) * 0.22 + beat * 0.25 * Math.sin(t * 0.9));
+    const nod = Math.sin(t * 1.3) * 0.8 + this.talk * Math.sin(t * 1.9) * 0.9 + beat * 3.2;
+    const drift = this.talk * Math.sin(t * 0.8 + 2) * 1.6;
+    const breathe = 1 + Math.sin(t * 1.25) * 0.004 + (this.state === "listening" ? 0.01 : 0);
+
+    ctx.save();
+    ctx.translate(this.ox, this.oy);
+    ctx.scale(this.s, this.s);
+    const px = F.focus.x;
+    const py = F.pivotY; // pivot around the chest
+    ctx.translate(px + drift, py + nod);
+    ctx.rotate((sway * Math.PI) / 180);
+    ctx.scale(breathe, breathe);
+    ctx.translate(-px, -py);
+
+    // 1. the painting
+    ctx.drawImage(this.img, 0, 0);
+
+    // 2. her hair drifts: wavy copy of the hair, masked away from her face
+    this.drawWaves(ctx, t);
+
+    // 3. lips part when she speaks
+    this.drawMouth(ctx, t, dt);
+
+    // 4. blinking
+    this.drawBlink(ctx, ts);
+
+    // 5. glowing eyes, crown and fire
+    this.drawGlow(ctx, t);
+
+    ctx.restore();
+
+    if (this.sides) ctx.drawImage(this.sides, 0, 0, this.cw, this.ch);
+
+    // 6. floating embers
+    this.drawEmbers(ctx, dt);
+
+    requestAnimationFrame((n) => this.frame(n));
+  }
+
+  drawWaves(ctx, t) {
+    const g = this.waveLayer.getContext("2d");
+    const { w, h } = F;
+    const A = this.m.wave;
+    const sp = this.m.speed;
+    g.globalCompositeOperation = "copy";
+    const strip = 6;
+    for (let y = 0; y < F.hairWave.to; y += strip) {
+      const dx =
+        A * Math.sin(y * 0.024 + t * sp) +
+        A * 0.6 * Math.sin(y * 0.057 - t * sp * 1.4 + 1.3);
+      g.drawImage(this.img, 0, y, w, strip, dx, y + Math.sin(t * sp * 0.8 + y * 0.01) * A * 0.4, w, strip);
+      g.globalCompositeOperation = "source-over";
+    }
+    g.globalCompositeOperation = "destination-in";
+    g.drawImage(this.hairMask, 0, 0);
+    g.globalCompositeOperation = "source-over";
+    ctx.drawImage(this.waveLayer, 0, 0, w, h);
+  }
+
+  drawMouth(ctx, t, dt) {
+    this.energy = Math.max(0, this.energy - dt * 3.2);
+    // Where the mouth should be right now. No sound, no movement.
+    const live = performance.now() - this.levelAt < 200;
+    const want = live ? { ...REST, ...this.shape, jaw: this.level } : REST;
+    const { jaw } = want;
+    // Lip-synced shapes arrive already smooth; everything else is eased.
+    const ease = Math.min(1, dt * (live && want.synced ? 60 : 24));
+    this.mouth = lerp(this.mouth, jaw, ease);
+    for (const k of ["wide", "round", "press", "bite", "teeth", "tongueUp"]) this[k] = lerp(this[k], want[k], ease);
+    this.nodNow = lerp(this.nodNow, want.nod, Math.min(1, dt * 14));
+    const { mouth, wide, round, press, bite, teeth, tongueUp } = this;
+    if (mouth < 0.012 && wide < 0.02 && round < 0.02 && press < 0.02 && bite < 0.02) return;
+
+    const mo = F.mouth;
+    const { lip } = mo;
+    const open = Math.max(0, mouth * mo.open * (1 - wide * 0.2) * (1 - press));
+    const drop = open * 0.55; // the chin comes down with the jaw
+    const up = 0.22; // share of the opening taken by the upper lip
+    const R = 60; // sideways movement stops well inside her jawline
+    const side = round * 0.36 - wide * 0.16;
+    const arch = (d, half, p) => (Math.abs(d) >= half ? 0 : Math.cos(((d / half) * Math.PI) / 2) ** p);
+    // Where each point of the painting goes. d and v: distance from the middle of the lip line.
+    const move = (x, y, upper) => {
+      const d = x - mo.x;
+      const v = y - lip;
+      const near = v < 0 ? smooth(mo.top - lip, -10, v) : 1 - smooth(24, mo.chin - lip, v);
+      const nx = Math.abs(d) < R ? d * (1 - side * near * (1 - (d / R) ** 2)) : d;
+      const gap = open * arch(d, mo.halfW, 0.9);
+      const lips = arch(d, mo.halfW * 1.15, 0.7);
+      let ny = y;
+      if (upper) {
+        const k = smooth(mo.top - lip, 0, v);
+        ny -= gap * up * k;
+        ny -= bite * 2.6 * lips * k; // "f": the upper lip lifts off the teeth
+        ny += press * 5 * lips * Math.max(0, 1 - Math.abs(v + 9) / 10); // "m": lips roll in
+        ny -= round * 2.6 * lips * smooth(-22, -8, v) * (1 - smooth(-8, 0, v)); // fuller in "oo"
+      } else {
+        const chin = drop * arch(d, mo.reach, 2);
+        const c = mo.chin - lip;
+        ny += v < c ? lerp(gap, chin, v / c) : chin * (1 - (v - c) / (mo.bottom - mo.chin));
+        ny -= bite * 4.2 * lips * (1 - smooth(6, 34, v)); // the lower lip tucks under the teeth
+        ny -= press * 5.4 * lips * Math.max(0, 1 - Math.abs(v - 11) / 12);
+        ny += round * 3.2 * lips * smooth(4, 14, v) * (1 - smooth(16, 34, v));
+      }
+      return [mo.x + nx, ny];
+    };
+
+    // the opening between the lips, exactly where the two sheets part
+    const upperEdge = [];
+    const lowerEdge = [];
+    for (let d = -mo.halfW; d <= mo.halfW; d += 2) {
+      upperEdge.push(move(mo.x + d, lip, true));
+      lowerEdge.push(move(mo.x + d, lip, false));
+    }
+    if (open > 0.6 || bite > 0.05) this.drawInside(ctx, upperEdge, lowerEdge, { open, teeth, bite, tongueUp, round });
+
+    if (this.mesh && !this.mesh.lost) this.mesh.draw(ctx, move, this.s * this.dpr);
+    else this.drawColumns(ctx, move);
+
+    if (bite > 0.15) this.drawTeeth(ctx, upperEdge, Math.min(0.8, bite * 0.85), 2.4 + 2.6 * bite, true);
+  }
+
+  /** Inside of her mouth: darkness, tongue, teeth. */
+  drawInside(ctx, upperEdge, lowerEdge, { open, teeth, bite, tongueUp, round }) {
+    const mo = F.mouth;
+    const inside = new Path2D();
+    for (const [x, y] of upperEdge) inside.lineTo(x, y - 1.2);
+    for (const [x, y] of [...lowerEdge].reverse()) inside.lineTo(x, y + 1.2);
+    inside.closePath();
+    ctx.save();
+    const top = mo.lip - open * 0.25;
+    const grad = ctx.createLinearGradient(0, top, 0, mo.lip + open);
+    grad.addColorStop(0, "#0e0106");
+    grad.addColorStop(1, "#470d0c");
+    ctx.fillStyle = grad;
+    ctx.fill(inside);
+    ctx.clip(inside);
+
+    const half = (upperEdge.at(-1)[0] - upperEdge[0][0]) / 2;
+    // tongue: resting low, or its tip lifted behind the teeth for "l", "t", "n", "th"
+    const lift = tongueUp * open * 0.75;
+    const tip = mo.lip + open * 1.12 - lift;
+    const show = Math.min(0.85, Math.max((open - 8) / 13, tongueUp * Math.min(1, open / 5)));
+    if (show > 0.02) {
+      const g = ctx.createLinearGradient(0, tip - open * 0.45, 0, tip + open * 0.4);
+      g.addColorStop(0, `rgba(196,74,98,${show.toFixed(2)})`);
+      g.addColorStop(1, `rgba(110,24,46,${show.toFixed(2)})`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(mo.x, tip + lift * 0.4, half * (0.56 - tongueUp * 0.12), open * 0.45 + lift * 0.4 + 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // upper teeth show whenever the lips part; lower teeth meet them in "s", "sh", "ee"
+    // (hidden behind the pushed-out lips in "oo" and "w")
+    const a = Math.min(0.85, Math.max((open - 2) / 7, teeth * Math.min(1, open / 1.5))) * (1 - 0.85 * round * (1 - teeth));
+    if (a > 0.03 && bite < 0.5) this.drawTeeth(ctx, upperEdge, a, Math.min(7.5, open * (0.42 + teeth * 0.22) + 0.8), false);
+    if (teeth > 0.2) {
+      const la = Math.min(0.6, teeth * 0.7);
+      ctx.beginPath();
+      lowerEdge.forEach(([x, y]) => ctx.lineTo(x, y + 1));
+      [...lowerEdge].reverse().forEach(([x, y]) => ctx.lineTo(x, y - Math.min(5, open * 0.45) * (1 - ((x - mo.x) / half) ** 4)));
+      ctx.closePath();
+      ctx.fillStyle = this.teethColor(ctx, half * 0.72, la);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  teethColor(ctx, span, a) {
+    const g = ctx.createLinearGradient(F.mouth.x - span, 0, F.mouth.x + span, 0);
+    g.addColorStop(0, "rgba(214,180,140,0)");
+    g.addColorStop(0.3, `rgba(226,204,172,${a.toFixed(2)})`);
+    g.addColorStop(0.7, `rgba(226,204,172,${a.toFixed(2)})`);
+    g.addColorStop(1, "rgba(214,180,140,0)");
+    return g;
+  }
+
+  /** Upper teeth, hanging from the edge of the upper lip. */
+  drawTeeth(ctx, edge, a, h, short) {
+    const mo = F.mouth;
+    const half = (edge.at(-1)[0] - edge[0][0]) / 2;
+    const span = half * (short ? 0.55 : 0.7);
+    const row = edge.filter(([x]) => Math.abs(x - mo.x) <= span);
+    if (row.length < 3) return;
+    ctx.beginPath();
+    for (const [x, y] of row) ctx.lineTo(x, y - 1);
+    for (const [x, y] of [...row].reverse()) ctx.lineTo(x, y + h * (1 - ((x - mo.x) / span) ** 4));
+    ctx.closePath();
+    ctx.fillStyle = this.teethColor(ctx, span, a);
+    ctx.fill();
+  }
+
+  /** Simpler version for the rare phone without WebGL: the same movement in upright slices. */
+  drawColumns(ctx, move) {
+    const mo = F.mouth;
+    const cuts = [[mo.top, mo.lip, true], [mo.lip, mo.lip + 24, false], [mo.lip + 24, mo.chin, false], [mo.chin, mo.bottom, false]];
+    for (let d = -mo.reach; d < mo.reach; d += 2) {
+      const x = mo.x + d;
+      for (const [y0, y1, upper] of cuts) {
+        const [ax, ay] = move(x, y0 === mo.top ? y0 : y0, upper);
+        const [bx] = move(x + 2, y0, upper);
+        const [, by] = move(x, y1, upper);
+        ctx.drawImage(this.img, x, y0, 2, y1 - y0, ax, ay, bx - ax + 0.6, by - ay + 0.4);
+      }
+    }
+  }
+
+  drawBlink(ctx, ts) {
+    // people tend to blink when a phrase ends
+    const paused = this.state === "speaking" && this.shape.pause > 0.5;
+    if (paused && !this.wasPaused && this.nextBlink - ts < 3400) this.nextBlink = ts;
+    this.wasPaused = paused;
+    if (ts > this.nextBlink) {
+      this.blinkStart = ts;
+      this.nextBlink = ts + 2600 + Math.random() * 4200;
+      if (Math.random() < 0.15) this.nextBlink = ts + 260; // occasional double blink
+    }
+    const p = (ts - this.blinkStart) / 190;
+    const k = p > 0 && p < 1 ? Math.sin(p * Math.PI) : 0;
+    this.blinkK = k;
+    if (k < 0.03) return;
+    F.eyes.forEach((e, i) => {
+      const { mask, pic } = this.lids[i];
+      const x = e.x - e.w / 2;
+      this.masked(pic, mask, x, e.skin, e.w, e.band);
+      ctx.drawImage(pic, x, e.skin, e.w, e.band + e.drop * k);
+      if (k > 0.4) {
+        const y = e.skin + e.band + e.drop * k - 4; // lash line along the closing lid
+        ctx.strokeStyle = `rgba(14,4,3,${((k - 0.4) * 1.5).toFixed(2)})`;
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x + 9, y - 3);
+        ctx.quadraticCurveTo(e.x, y + 4, x + e.w - 9, y - 3);
+        ctx.stroke();
+      }
+    });
+  }
+
+  drawGlow(ctx, t) {
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    // ember-red light: her irises burn while the pupils stay dark, with a soft spill around them
+    const pulse = 0.88 + 0.12 * Math.sin(t * 2.2) + this.mouth * 0.22;
+    const g = this.m.glow * pulse * (1 - (this.blinkK || 0) * 0.95);
+    for (const e of F.irises) {
+      for (const [radius, tall, rgb, a, mode] of [
+        [30, 0.6, "255,70,45", 0.62, "color-dodge"],
+        [46, 0.7, "255,30,20", 0.16, "screen"],
+        [115, 1, "215,25,10", 0.2, "screen"],
+      ]) {
+        ctx.save();
+        ctx.globalCompositeOperation = mode;
+        ctx.translate(e.x, e.y);
+        ctx.scale(1, tall);
+        const r = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+        r.addColorStop(0, `rgba(${rgb},${Math.min(1, g * a).toFixed(3)})`);
+        r.addColorStop(0.45, `rgba(${rgb},${Math.min(1, g * a * 0.6).toFixed(3)})`);
+        r.addColorStop(1, `rgba(${rgb},0)`);
+        ctx.fillStyle = r;
+        ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+        ctx.restore();
+      }
+    }
+    // pupils, with a tiny catch-light
+    ctx.globalCompositeOperation = "source-over";
+    const seen = Math.max(0, 1 - (this.blinkK || 0) * 2.2);
+    for (const e of F.irises) {
+      const p = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, 8);
+      p.addColorStop(0, `rgba(16,0,2,${(0.92 * seen).toFixed(2)})`);
+      p.addColorStop(0.5, `rgba(16,0,2,${(0.8 * seen).toFixed(2)})`);
+      p.addColorStop(1, "rgba(16,0,2,0)");
+      ctx.fillStyle = p;
+      ctx.fillRect(e.x - 8, e.y - 8, 16, 16);
+      ctx.fillStyle = `rgba(255,225,205,${(0.85 * seen).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(e.x + 3, e.y - 4, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = "screen";
+    const flicker = 0.5 + 0.2 * Math.sin(t * 7.3) + 0.16 * Math.sin(t * 12.1 + 1) + 0.12 * Math.sin(t * 3.1);
+    for (const [spot, rgb, a] of [
+      [F.crown, "255,196,90", this.m.crown * (0.8 + 0.2 * Math.sin(t * 2.6))],
+      [F.fire, "255,120,30", 0.42 * flicker],
+    ]) {
+      const R = spot.r * 1.6;
+      const r = ctx.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, R);
+      r.addColorStop(0, `rgba(${rgb},${a.toFixed(3)})`);
+      r.addColorStop(0.45, `rgba(${rgb},${(a * 0.4).toFixed(3)})`);
+      r.addColorStop(1, `rgba(${rgb},0)`);
+      ctx.fillStyle = r;
+      ctx.fillRect(spot.x - R, spot.y - R, R * 2, R * 2);
+    }
+    ctx.restore();
+  }
+
+  drawEmbers(ctx, dt) {
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    const speedUp = this.state === "thinking" ? 2.2 : 1;
+    for (let i = 0; i < this.embers.length; i++) {
+      const e = this.embers[i];
+      e.y -= e.v * dt * speedUp;
+      e.drift += dt;
+      if (e.y < -0.05) this.embers[i] = this.newEmber();
+      const x = (e.x + Math.sin(e.drift) * 0.01) * this.cw;
+      const y = e.y * this.ch;
+      const a = 0.35 + 0.35 * Math.sin(e.drift * 3);
+      ctx.fillStyle = `rgba(${e.hue},${a.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, e.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}

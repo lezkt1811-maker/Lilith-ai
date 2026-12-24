@@ -1,0 +1,223 @@
+// Lilith's free brain, on Cloudflare Workers. Visitors need no key.
+//   GET  /api/health  what she can do right now
+//   POST /api/chat    { history, snapshot? } -> streamed reply (SSE)
+//   POST /api/stt     recorded audio -> { text }        (hears people in Brave, Firefox...)
+//   POST /api/tts     { text, voice } -> audio/wav      (Gemini voice; needs GEMINI_API_KEY)
+//
+// She thinks with Google Gemini's free tier. When a model reaches its free limit she moves to the
+// next one, then to Cloudflare's own free AI, so she keeps talking.
+//
+// GEMINI_API_KEY is a secret: Cloudflare -> Workers -> lilith-call -> Settings ->
+// Variables and Secrets. Never put it in this file.
+import { LILITH_SYSTEM_PROMPT } from "../public/prompt.js";
+import { skyFacts } from "../public/sky.js";
+
+const GOOGLE = "https://generativelanguage.googleapis.com/v1beta/";
+const GEMINI_MODELS = [
+  ["gemini-3.8-flash", "low"],
+  ["gemini-3.5-flash-lite", "minimal"],
+];
+const BACKUP_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const HEARING_MODEL = "@cf/openai/whisper-large-v3-turbo";
+const VOICE_MODEL = "gemini-3.8-flash-lite-tts";
+const VOICES = { hannah: "Sulafat", autumn: "Despina", diana: "Kore" };
+const ORIGINS = ["https://lezkt1811-maker.github.io", "https://starchart13.com", "https://www.starchart13.com"];
+// Google's terms don't allow the free tier for visitors in the EEA, UK or Switzerland:
+// they get the Cloudflare brain.
+const NO_FREE_GEMINI = new Set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH".split(" "));
+const MAX_TURNS = 30;
+const JPEG = "data:image/jpeg;base64,";
+
+const restUntil = {}; // model -> time when it may be tried again
+const resting = (m) => (restUntil[m] || 0) > Date.now();
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin") || "";
+    const cors = {
+      "Access-Control-Allow-Origin": ORIGINS.includes(origin) ? origin : ORIGINS[0],
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      Vary: "Origin",
+    };
+    const json = (data, status = 200) => Response.json(data, { status, headers: { ...cors, "Cache-Control": "no-store" } });
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+
+    const { pathname } = new URL(request.url);
+    const gemini = !!env.GEMINI_API_KEY && !NO_FREE_GEMINI.has(request.cf?.country);
+    if (pathname === "/api/health") {
+      return json({ ok: true, brain: gemini ? "gemini" : "cloudflare", stt: true, tts: gemini && !resting(VOICE_MODEL) });
+    }
+    if (request.method !== "POST") return json({ error: "Not found" }, 404);
+    if (!ORIGINS.includes(origin)) return json({ error: "Lilith only answers on her own pages." }, 403);
+    if (env.LIMITER) {
+      const { success } = await env.LIMITER.limit({ key: request.headers.get("CF-Connecting-IP") || "anon" });
+      if (!success) return json({ error: "Slow down. I've got all night; give me a minute." }, 429);
+    }
+
+    try {
+      if (pathname === "/api/chat") return await chat(request, env, gemini, cors, json);
+      if (pathname === "/api/stt") return await hear(request, env, json);
+      if (pathname === "/api/tts") return await say(request, env, gemini, cors, json);
+      return json({ error: "Not found" }, 404);
+    } catch (err) {
+      console.error(pathname, err?.message);
+      return json({ error: "The moon went dark. Try again in a moment." }, 502);
+    }
+  },
+};
+
+// ---------------- thinking ----------------
+async function chat(request, env, gemini, cors, json) {
+  const body = await request.json().catch(() => ({}));
+  const turns = (Array.isArray(body.history) ? body.history : [])
+    .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+    .slice(-MAX_TURNS)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
+  while (turns.length && turns[0].role !== "user") turns.shift();
+  if (turns.at(-1)?.role !== "user") return json({ error: "The last message must come from the caller." }, 400);
+  const frame = typeof body.snapshot === "string" && body.snapshot.startsWith(JPEG) && body.snapshot.length < 1.5e6 ? body.snapshot.slice(JPEG.length) : "";
+
+  const today = new Date().toLocaleDateString("en-US", { timeZone: "America/Chicago", dateStyle: "full" });
+  const system = `${LILITH_SYSTEM_PROMPT}\n\nToday's date is ${today}.${skyFacts(turns)}${frame ? "" : "\nThere is no camera frame: you can't see the caller, their clothes or their room, so don't mention them."}`;
+
+  const { readable, writable } = new TransformStream();
+  const out = writable.getWriter();
+  const enc = new TextEncoder();
+  let said = false;
+  const send = (event, data) => out.write(enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+  const onText = (t) => ((said = true), send("text", t));
+
+  (async () => {
+    const brains = [];
+    if (gemini) for (const [m, level] of GEMINI_MODELS) if (!resting(m)) brains.push([m, () => askGemini(env, m, level, system, turns, frame, onText)]);
+    if (!resting(BACKUP_MODEL)) brains.push([BACKUP_MODEL, () => askCloudflare(env, system, turns, onText)]);
+    for (const [model, ask] of brains) {
+      try {
+        await ask();
+        if (said) break;
+      } catch (err) {
+        console.error(model, err.message);
+        restUntil[model] = Date.now() + (err.rest || 30) * 1000;
+        if (said) break; // she already started: keep what she said
+      }
+    }
+    if (said) await send("done", {});
+    else await send("error", { message: "Lilith has used up today's free voice. Come back later." });
+  })()
+    .catch(() => {}) // the caller interrupted or hung up
+    .finally(() => out.close().catch(() => {}));
+
+  return new Response(readable, { headers: { ...cors, "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform" } });
+}
+
+async function askGemini(env, model, thinkingLevel, system, turns, frame, onText) {
+  const contents = turns.map((t) => ({ role: t.role === "user" ? "user" : "model", parts: [{ text: t.content }] }));
+  if (frame) contents.at(-1).parts.unshift({ inlineData: { mimeType: "image/jpeg", data: frame } }, { text: "(Live camera frame of the caller.)" });
+  const res = await fetch(`${GOOGLE}models/${model}:streamGenerateContent?alt=sse`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents,
+      generationConfig: { maxOutputTokens: 1200, thinkingConfig: { thinkingLevel } },
+    }),
+  });
+  if (!res.ok) throw await googleError(res);
+  await readEvents(res.body, async (d) => {
+    const c = d.candidates?.[0];
+    const text = (c?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
+    if (text) await onText(text);
+    if (d.promptFeedback?.blockReason || c?.finishReason === "SAFETY") {
+      await onText(" No. I've said that word to angels, so don't take it personally. Ask me something else.");
+    }
+  });
+}
+
+async function askCloudflare(env, system, turns, onText) {
+  const stream = await env.AI.run(BACKUP_MODEL, {
+    messages: [{ role: "system", content: system }, ...turns],
+    stream: true,
+    max_tokens: 400,
+    chat_template_kwargs: { enable_thinking: false },
+  });
+  await readEvents(stream, async (d) => {
+    const text = d.choices?.[0]?.delta?.content ?? d.response;
+    if (text) await onText(String(text));
+  });
+}
+
+/** Google says how long to wait; a used-up day rests that model for an hour at a time. */
+async function googleError(res) {
+  const detail = await res.text().catch(() => "");
+  const err = new Error(`${res.status} ${detail.slice(0, 300)}`);
+  if (res.status === 429) err.rest = /PerDay/i.test(detail) ? 3600 : Number(detail.match(/"retryDelay":\s*"(\d+)/)?.[1]) || 60;
+  else if (res.status < 500) err.rest = 600; // bad key or unknown model
+  return err;
+}
+
+/** Read a server-sent-events stream, passing each JSON message to onData. */
+async function readEvents(stream, onData) {
+  const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    buf += done ? "\n" : value;
+    const lines = buf.split("\n");
+    buf = lines.pop();
+    for (const line of lines) {
+      const data = line.startsWith("data:") ? line.slice(5).trim() : "";
+      if (data.startsWith("{")) await onData(JSON.parse(data));
+    }
+    if (done) return;
+  }
+}
+
+// ---------------- hearing ----------------
+async function hear(request, env, json) {
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (!bytes.length || bytes.length > 3e6) return json({ error: "Didn't catch that, try again" }, 400);
+  try {
+    const r = await env.AI.run(HEARING_MODEL, { audio: toBase64(bytes), language: "en", initial_prompt: "Lilith, Ophiuchus, Black Moon Lilith, StarChart13, 13-sign astrology, true-sky zodiac." });
+    return json({ text: (r.text || "").trim() });
+  } catch (err) {
+    console.error(HEARING_MODEL, err.message);
+    const used = /neuron|allocation|limit/i.test(err.message);
+    return json({ error: used ? "Listening hit today's free limit" : "Didn't catch that, try again" }, used ? 429 : 400);
+  }
+}
+
+function toBase64(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return btoa(s);
+}
+
+// ---------------- speaking ----------------
+async function say(request, env, gemini, cors, json) {
+  const { text, voice } = await request.json().catch(() => ({}));
+  if (typeof text !== "string" || !text.trim()) return json({ error: { message: "text is required" } }, 400);
+  if (!gemini || resting(VOICE_MODEL)) return json({ error: { message: "Instant voice is resting" } }, 429);
+  const res = await fetch(`${GOOGLE}interactions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      model: VOICE_MODEL,
+      input: [{ type: "user_input", content: [{ type: "text", text: text.trim().slice(0, 400) }] }],
+      response_format: { type: "audio" },
+      generation_config: { speech_config: [{ voice: VOICES[voice] || VOICES.autumn }] },
+    }),
+  });
+  let audio;
+  if (res.ok) {
+    const d = await res.json();
+    audio = (d.steps || []).flatMap((s) => s.content || []).findLast((c) => c.type === "audio")?.data;
+  }
+  if (!audio) {
+    const err = res.ok ? new Error("no audio in reply") : await googleError(res);
+    console.error(VOICE_MODEL, err.message);
+    restUntil[VOICE_MODEL] = Date.now() + (err.rest || 60) * 1000;
+    return json({ error: { message: "Instant voice is resting" } }, 429);
+  }
+  return new Response(Uint8Array.from(atob(audio), (c) => c.charCodeAt(0)), { headers: { ...cors, "Content-Type": "audio/wav" } });
+}

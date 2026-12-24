@@ -1,0 +1,714 @@
+import { Lilith } from "./lilith.js";
+import { CloudEars } from "./ears.js";
+import { streamReply, detectMode, getKey, setKey, clearKey, KeyError, serverInfo, serverUrl, warmup } from "./claude.js";
+import { fixHeard, sayable } from "./say.js";
+import { Voice, getCloudKey, setCloudKey, KOKORO_VOICES, getKokoroVoice, setKokoroVoice, CLOUD_VOICES, getVoiceId, setVoiceId } from "./voice.js";
+
+const $ = (id) => document.getElementById(id);
+const call = $("call");
+const statusEl = $("status");
+const capYou = $("capYou");
+const capHer = $("capHer");
+const lilith = new Lilith($("stage"));
+
+// Said the instant you finish talking, while her real answer is on its way. Kept neutral, so
+// they suit a silly question and a sad one.
+const THINKING_ALOUD = ["Hmm, okay.", "Mm, let me think.", "Okay, hold on.", "Hmm, let me look."];
+const SENTENCES = /[^.!?]+[.!?]+/g;
+const GREETING = "There you are. Sit, stay, leave when you like; I've always respected an exit. What should I call you?";
+
+const STATUS_TEXT = {
+  idle: "Mic muted · tap the mic or type",
+  listening: "Listening…",
+  thinking: "Lilith is listening to the dark…",
+  speaking: "Lilith is speaking · tap her to interrupt",
+};
+
+// ---------- state ----------
+let inCall = false;
+let micOn = true;
+let camOn = false;
+let ccOn = true;
+let state = "idle";
+let history = [];
+let timerId = null;
+let callStart = 0;
+// AI vs AI mode: Lilith talks with another AI playing on this same phone
+let aiMode = (() => {
+  try {
+    return localStorage.getItem("lilith.aiMode") === "1";
+  } catch {
+    return false;
+  }
+})();
+
+let abortCtrl = null; // in-flight /api/chat request
+let replyDone = true; // server finished streaming the current reply
+let pendingUtterances = 0;
+let spokenSoFar = "";
+let replyText = "";
+
+let noteUntil = 0;
+function setState(s) {
+  state = s;
+  call.dataset.state = s;
+  lilith.setState(s === "idle" ? "idle" : s);
+  if (Date.now() > noteUntil) statusEl.textContent = STATUS_TEXT[s] || "";
+}
+let importantUntil = 0;
+/** Show a notice in the status pill for a few seconds. Important notices aren't overwritten by routine ones. */
+function note(text, ms = 5000, important = false) {
+  if (!important && Date.now() < importantUntil) return;
+  if (important) importantUntil = Date.now() + ms;
+  statusEl.textContent = text;
+  noteUntil = Date.now() + ms;
+  setTimeout(() => {
+    if (Date.now() >= noteUntil) statusEl.textContent = STATUS_TEXT[state] || "";
+  }, ms + 50);
+}
+
+// ---------- speech output ----------
+const voice = new Voice();
+voice.onError = (err) => {
+  console.warn(err);
+  note(`⚠ ${err.message} · using the free voice for now`, 10000, true);
+};
+function speak(sentence, { aside = false } = {}) {
+  sentence = sentence.trim();
+  if (!sentence) return;
+  pendingUtterances++;
+  let done = false;
+  let light = null;
+  voice.speak(sentence, {
+    onprogress: (p) => light?.(p),
+    onstart: () => {
+      // The caption appears with her voice, one sentence at a time, never ahead of it.
+      spokenSoFar += (spokenSoFar ? " " : "") + sentence;
+      light = captionFor(sentence);
+      // AI vs AI: free the microphone completely while she talks, so the other AI's app has it
+      if (aiMode && useCloudEars() && !holdMic) ears.release();
+      if (turnStart && !aside) {
+        const secs = ((performance.now() - turnStart) / 1000).toFixed(1);
+        console.info(`Lilith: voice after ${secs}s`);
+        turnStart = 0;
+        slowestStart = Number(secs);
+      }
+      setState("speaking");
+      lilith.pulseMouth(1);
+    },
+    onlevel: (level, shape) => lilith.setLevel(level, shape),
+    onend: () => {
+      if (done) return;
+      done = true;
+      pendingUtterances = Math.max(0, pendingUtterances - 1);
+      // more is coming but isn't ready yet: she's thinking, not talking
+      if (!replyDone && pendingUtterances === 0 && state === "speaking") setState("thinking");
+      maybeBackToListening();
+    },
+  });
+}
+
+/**
+ * Shows the sentence she's saying. Returns a function that takes how far through it she is (0..1)
+ * and lights up each word as she reaches it. Long sentences turn over like pages.
+ */
+function captionFor(sentence) {
+  const max = window.innerWidth < 500 ? 95 : 180;
+  const words = sentence.split(/\s+/);
+  const lengths = words.map((w) => sayable(w).length + 1); // "1989" takes as long as "nineteen eighty nine"
+  const total = lengths.reduce((a, b) => a + b, 0);
+  const pages = [[]];
+  let chars = 0;
+  words.forEach((w, i) => {
+    if (chars + w.length > max && pages.at(-1).length) {
+      pages.push([]);
+      chars = 0;
+    }
+    pages.at(-1).push(i);
+    chars += w.length + 1;
+  });
+  let shown = null;
+  let spans = [];
+  const update = (p) => {
+    let at = 0;
+    for (let sum = lengths[0]; at < words.length - 1 && sum < p * total; ) sum += lengths[++at];
+    const page = pages.find((g) => g.includes(at));
+    if (page !== shown) {
+      shown = page;
+      spans = page.map((i) => Object.assign(document.createElement("span"), { textContent: words[i] + " " }));
+      capHer.replaceChildren(...spans);
+    }
+    spans.forEach((s, k) => s.classList.toggle("said", page[k] <= at));
+  };
+  update(0);
+  return update;
+}
+
+function maybeBackToListening() {
+  if (!inCall || !replyDone || pendingUtterances > 0) return;
+  if (state === "speaking" || state === "thinking") {
+    if (micOn && canHear()) startListening();
+    else setState("idle");
+  }
+}
+
+// ---------- a breath of night wind (WebAudio, no files) ----------
+let audioCtx = null;
+function nightWind(duration = 1.1, volume = 0.05) {
+  try {
+    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const len = Math.floor(audioCtx.sampleRate * duration);
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / len) ** 2;
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.Q.value = 1.4;
+    const now = audioCtx.currentTime;
+    filter.frequency.setValueAtTime(320, now);
+    filter.frequency.linearRampToValueAtTime(760, now + duration * 0.45);
+    filter.frequency.linearRampToValueAtTime(280, now + duration);
+    const gain = audioCtx.createGain();
+    gain.gain.value = volume;
+    src.connect(filter).connect(gain).connect(audioCtx.destination);
+    src.start();
+  } catch {
+    /* audio not available */
+  }
+}
+
+// ---------- speech input (recognition) ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const recognition = SR ? new SR() : null;
+let finalBuffer = "";
+let silenceTimer = null;
+let recognizing = false;
+
+// Several browsers (Brave, Samsung Internet, Firefox) include the speech API but can't actually
+// use it. With a free Groq key she always listens through the "cloud ears" instead, which work
+// the same in every browser; without one she tries the browser's built-in recognition.
+const builtInEars = recognition && !navigator.brave ? recognition : null;
+let builtInBroken = false;
+// With neither, Lilith's own server listens (no key needed).
+const browserHears = () => !!builtInEars && !builtInBroken;
+const useCloudEars = () => !!getCloudKey() || (!!serverInfo().stt && (aiMode || !browserHears()));
+const canHear = () => browserHears() || useCloudEars();
+const ears = new CloudEars({
+  getKey: getCloudKey,
+  serverUrl: () => serverUrl("api/stt"),
+  onHearing: () => {
+    if (state !== "listening") return;
+    capYou.textContent = "🎙 …";
+    capHer.textContent = "";
+  },
+  onText: (text) => {
+    if (state === "listening") sendUserMessage(text);
+  },
+  onError: (err) => {
+    note(`⚠ ${err.message}`, 8000, true);
+    if (err.status === 401 || err.status === 0) openTyping(true);
+  },
+});
+ears.aiMode = aiMode;
+function setAiMode(on) {
+  if (on === aiMode) return;
+  aiMode = on;
+  try {
+    localStorage.setItem("lilith.aiMode", on ? "1" : "0");
+  } catch {}
+  ears.aiMode = on;
+  ears.release(); // reopen the mic with the new settings next time she listens
+  if (on && !getCloudKey() && !serverInfo().stt) note("AI vs AI mode needs a free Groq key in ⚙️", 8000, true);
+  else if (on) note("🤖 AI vs AI mode on", 3000);
+}
+function micBlocked() {
+  micOn = false;
+  $("micBtn").setAttribute("aria-pressed", "false");
+  call.classList.remove("mic-on");
+  openTyping(true);
+  note("Microphone blocked · allow it in your browser settings, or type", 8000, true);
+}
+
+if (recognition) {
+  recognition.lang = navigator.language || "en-US";
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  recognition.onstart = () => (recognizing = true);
+  recognition.onresult = (e) => {
+    if (state !== "listening") return;
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finalBuffer += r[0].transcript + " ";
+      else interim += r[0].transcript;
+    }
+    capYou.textContent = (finalBuffer + interim).trim();
+    if (capYou.textContent) capHer.textContent = "";
+    clearTimeout(silenceTimer);
+    // A short pause after you speak = your turn is over. Don't wait for the browser to
+    // "finalize" the words (that can take another second); use what it heard so far.
+    const heard = (finalBuffer + interim).trim();
+    silenceTimer = setTimeout(() => {
+      if (heard && state === "listening") {
+        finalBuffer = "";
+        sendUserMessage(heard);
+      }
+    }, 650);
+  };
+  recognition.onerror = async (e) => {
+    if (e.error === "not-allowed") {
+      // Some browsers say "not-allowed" when it's really their speech service that's missing.
+      // Check the microphone itself before telling the caller it's blocked.
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+        s.getTracks().forEach((t) => t.stop());
+      } catch {
+        return micBlocked();
+      }
+    }
+    if (["not-allowed", "network", "service-not-allowed", "language-not-supported"].includes(e.error)) {
+      // the browser's speech service isn't available: switch to the cloud ears if we can
+      builtInBroken = true;
+      if (useCloudEars()) {
+        if (state === "listening") startListening();
+      } else {
+        openTyping(true);
+        note("This browser can't hear you · add a free Groq key in ⚙️, or type", 9000, true);
+      }
+    }
+  };
+  recognition.onend = () => {
+    recognizing = false;
+    // Chrome stops after a while of silence: quietly restart if we're still listening
+    if (inCall && micOn && state === "listening" && !useCloudEars()) {
+      setTimeout(() => state === "listening" && safeStart(), 150);
+    }
+  };
+}
+
+function safeStart() {
+  if (!builtInEars || builtInBroken || recognizing) return;
+  try {
+    recognition.start();
+  } catch {
+    /* already started */
+  }
+}
+function stopListening() {
+  clearTimeout(silenceTimer);
+  ears.stop();
+  if (recognition && recognizing) {
+    try {
+      recognition.abort();
+    } catch {}
+  }
+}
+function startListening() {
+  finalBuffer = "";
+  setState("listening");
+  if (!useCloudEars()) return safeStart();
+  if (ears.ready) return ears.start();
+  openMic();
+}
+
+// Reopen the microphone for listening. In AI vs AI mode the browser may refuse while the other
+// app's window is the active one in split screen; then she quietly retries instead of switching
+// her mic off, and keeps the mic for the rest of the call so nobody has to tap anything.
+let micRetry = null;
+function openMic(attempt = 0) {
+  clearTimeout(micRetry);
+  ears
+    .prepare(voice.ctx)
+    .then(() => state === "listening" && ears.start())
+    .catch((err) => {
+      if (!aiMode || err?.name === "NotAllowedError" && attempt === 0 && !ears.everOpened) return micBlocked();
+      holdMic = true;
+      if (state === "listening" && inCall) micRetry = setTimeout(() => openMic(attempt + 1), Math.min(3000, 400 + attempt * 400));
+    });
+}
+let holdMic = false; // set when this phone won't reliably give the mic back
+window.addEventListener("focus", () => {
+  if (inCall && micOn && state === "listening" && useCloudEars() && !ears.ready) openMic();
+});
+
+// ---------- camera ----------
+let camStream = null;
+async function toggleCamera(force) {
+  const want = force ?? !camOn;
+  if (want) {
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" }, audio: false });
+      $("selfie").srcObject = camStream;
+      camOn = true;
+    } catch {
+      camOn = false;
+      statusEl.textContent = "Camera unavailable";
+    }
+  } else {
+    camStream?.getTracks().forEach((t) => t.stop());
+    camStream = null;
+    $("selfie").srcObject = null;
+    camOn = false;
+  }
+  call.classList.toggle("cam-on", camOn);
+  $("camBtn").setAttribute("aria-pressed", String(camOn));
+  $("camBtn").title = camOn ? "Camera on: Lilith can see you" : "Camera off";
+}
+
+function snapshot() {
+  const video = $("selfie");
+  if (!camOn || !video.videoWidth) return null;
+  const w = 512;
+  const h = Math.round((video.videoHeight / video.videoWidth) * w);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  canvas.getContext("2d").drawImage(video, 0, 0, w, h);
+  return canvas.toDataURL("image/jpeg", 0.7);
+}
+
+// ---------- talking to the server ----------
+function interrupt() {
+  abortCtrl?.abort();
+  abortCtrl = null;
+  voice.cancel();
+  pendingUtterances = 0;
+  replyDone = true;
+  // remember what she actually managed to say
+  const said = (spokenSoFar || replyText).trim();
+  if (said && history.at(-1)?.role === "user") history.push({ role: "assistant", content: said + " —" });
+}
+
+let lastAside = "";
+/** A quick "hmm" so she reacts right away, if her last answer took a while to start. */
+function thinkAloud(ctrl) {
+  setTimeout(() => {
+    if (abortCtrl !== ctrl || pendingUtterances || slowestStart < 2) return;
+    const ready = THINKING_ALOUD.filter((l) => l !== lastAside && voice.isPrepared(l));
+    if (!ready.length) return;
+    lastAside = ready[Math.floor(Math.random() * ready.length)];
+    speak(lastAside, { aside: true });
+  }, 300);
+}
+let slowestStart = 3; // seconds her last answer took to start (assume slow at first)
+let turnStart = 0; // when you finished talking, to measure how fast she answers
+async function sendUserMessage(text) {
+  text = fixHeard(text);
+  turnStart = performance.now();
+  if (!inCall) return;
+  if (state === "speaking" || state === "thinking") interrupt();
+  stopListening();
+
+  history.push({ role: "user", content: text });
+  capYou.textContent = text;
+  capHer.textContent = "";
+  spokenSoFar = "";
+  replyText = "";
+  replyDone = false;
+  pendingUtterances = 0;
+  setState("thinking");
+  nightWind();
+
+  const ctrl = new AbortController();
+  abortCtrl = ctrl;
+  thinkAloud(ctrl);
+  let started = false;
+  let sentenceBuf = "";
+  const flushSentences = (final = false) => {
+    // Speak whole sentences so her voice flows smoothly; only a very long sentence is
+    // split, at a comma or similar.
+    const sentence = /^([\s\S]*?[.!?…]+["”')\]]*)(\s+|$)/;
+    const clause = /^([\s\S]{60,}?[,;:—–])(\s+)/;
+    let m;
+    for (;;) {
+      m = sentenceBuf.match(sentence);
+      if (!(m && (m[2] || final))) m = sentenceBuf.length > 160 ? sentenceBuf.match(clause) : null;
+      // Her opening words go out at the first natural pause, so her voice starts sooner.
+      const early = !started && voice.mode === "kokoro" && sentenceBuf.match(/^([^.!?]{16,}?[,;:—–])(\s+)(?=[^\d\s])/);
+      if (early && (!m || m[1].length > early[1].length + 25)) m = early;
+      if (!m) break;
+      started = true;
+      speak(m[1]);
+      sentenceBuf = sentenceBuf.slice(m[0].length);
+    }
+    if (final && sentenceBuf.trim()) {
+      speak(sentenceBuf);
+      sentenceBuf = "";
+    }
+  };
+
+  try {
+    await streamReply({
+      history,
+      snapshot: snapshot(),
+      signal: ctrl.signal,
+      onText: (data) => {
+        if (abortCtrl !== ctrl) return;
+        replyText += data;
+        sentenceBuf += data;
+        flushSentences();
+      },
+    });
+    flushSentences(true);
+    if (abortCtrl === ctrl) {
+      abortCtrl = null;
+      history.push({ role: "assistant", content: replyText.trim() || "…" });
+      replyDone = true;
+      maybeBackToListening();
+    }
+  } catch (err) {
+    if (err.name === "AbortError") return;
+    console.error(err);
+    replyDone = true;
+    history.pop(); // drop the unanswered user turn so they can retry
+    capHer.textContent = `⚠ ${err.message}`;
+    if (err instanceof KeyError) {
+      if (err.code === "bad-key") clearKey();
+      if (err.code === "bad-groq-key") setCloudKey("");
+      stopListening();
+      setState("idle");
+      askForKey(() => startListening());
+      return;
+    }
+    if (micOn && canHear()) startListening();
+    else setState("idle");
+  }
+}
+
+// ---------- call lifecycle ----------
+function tick() {
+  const s = Math.floor((Date.now() - callStart) / 1000);
+  $("timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+async function startCall() {
+  inCall = true;
+  voice.inCall = true;
+  voice.unlock(); // we're inside the tap, so audio may start
+  if (usesFreeVoice()) preloadVoice();
+  voice.configure({ serverTts: serverInfo().tts, ttsUrl: serverUrl("api/tts") });
+  call.classList.add("in-call");
+  $("callBtn").title = "End call";
+  callStart = Date.now();
+  tick();
+  timerId = setInterval(tick, 1000);
+  history = [
+    { role: "user", content: "(The caller has just joined the video call.)" },
+    { role: "assistant", content: GREETING },
+  ];
+  micOn = canHear();
+  call.classList.toggle("mic-on", micOn);
+  $("micBtn").setAttribute("aria-pressed", String(micOn));
+  if (!micOn) openTyping(true);
+  // ask for the microphone now, while we're inside the tap
+  // (in AI vs AI mode the mic stays free until she has finished her greeting)
+  if (useCloudEars() && !aiMode) ears.prepare(voice.ctx).catch(micBlocked);
+  nightWind(1.8, 0.07);
+
+  // Lilith greets you first
+  replyDone = true;
+  spokenSoFar = "";
+  capYou.textContent = "";
+  setState("thinking"); // she starts "speaking" when her voice is actually heard
+  GREETING.match(SENTENCES).forEach(speak);
+  if (!canHear()) note("This browser can't hear you · add a free Groq key in ⚙️, or type", 9000, true);
+}
+
+function endCall() {
+  interrupt();
+  stopListening();
+  ears.release();
+  inCall = false;
+  voice.inCall = false;
+  clearInterval(timerId);
+  call.classList.remove("in-call");
+  $("callBtn").title = "Call Lilith";
+  toggleCamera(false);
+  openTyping(false);
+  capYou.textContent = "";
+  capHer.textContent = "Call ended. She was never one for long goodbyes.";
+  setState("idle");
+  statusEl.textContent = "Tap “Call Lilith” to begin";
+}
+
+function openTyping(open) {
+  const form = $("typeForm");
+  form.hidden = !open;
+  $("typeBtn").setAttribute("aria-pressed", String(open));
+  if (open) $("typeInput").focus();
+}
+
+// ---------- controls ----------
+$("callBtn").addEventListener("click", async () => {
+  if (inCall) return endCall();
+  if ((await detectMode()) === "browser" && !getKey() && !getCloudKey()) return askForKey(startCall);
+  startCall();
+});
+
+// ---------- API key (GitHub Pages / static hosting only) ----------
+let afterKey = null;
+function askForKey(then) {
+  afterKey = then;
+  $("keyInput").value = "";
+  $("keyInput").placeholder = getKey() ? "Saved ✓ (leave blank to keep)" : "sk-ant-... (optional)";
+  $("cloudInput").value = "";
+  $("cloudInput").placeholder = getCloudKey() ? "Saved ✓ (leave blank to keep)" : "Paste your free Groq key (gsk_…)";
+  fillVoices();
+  $("aiMode").checked = aiMode;
+  $("keyDialog").showModal();
+}
+$("keyForm").addEventListener("submit", (e) => {
+  const key = $("keyInput").value.trim();
+  if (e.submitter?.value === "cancel") return;
+  if (document.body.classList.contains("byok") && !key && !getKey() && !$("cloudInput").value.trim() && !getCloudKey()) {
+    e.preventDefault();
+    $("cloudInput").focus();
+    return;
+  }
+  if (key) setKey(key);
+  const cloudKey = $("cloudInput").value.trim();
+  if (cloudKey) setCloudKey(cloudKey);
+  setAiMode($("aiMode").checked);
+  if (inCall) voice.configure({ serverTts: serverInfo().tts, ttsUrl: serverUrl("api/tts") });
+  if (usesFreeVoice()) preloadVoice();
+  call.classList.add("has-key");
+  const next = afterKey;
+  afterKey = null;
+  next?.();
+});
+$("forgetKey").addEventListener("click", () => {
+  clearKey();
+  setCloudKey("");
+  if (inCall) voice.configure({ serverTts: serverInfo().tts, ttsUrl: serverUrl("api/tts") });
+  call.classList.remove("has-key");
+  $("keyDialog").close();
+  capHer.textContent = "Keys forgotten. They're no longer stored in this browser.";
+});
+$("keyBtn").addEventListener("click", () => askForKey(null));
+detectMode().then((m) => {
+  call.classList.toggle("byok", m === "browser");
+  document.body.classList.toggle("byok", m === "browser");
+  call.classList.toggle("has-key", !!(getKey() || getCloudKey()));
+  warmup();
+  // Start the free voice's one-time download right away, unless she'll use the instant
+  // voice or the visitor asked to save data.
+  if (usesFreeVoice() && !navigator.connection?.saveData) preloadVoice();
+});
+
+// ---------- her voice ----------
+/** True when she'll use the free on-device voice (no instant-voice key here or on the server). */
+const usesFreeVoice = () => !getCloudKey() && !serverInfo().tts;
+const instantVoice = () => !!($("cloudInput").value.trim() || getCloudKey() || serverInfo().tts);
+
+// The voice list shows instant voices when an instant-voice key is present, free ones otherwise.
+function fillVoices() {
+  const select = $("voiceSelect");
+  select.innerHTML = "";
+  const instant = instantVoice();
+  for (const v of instant ? CLOUD_VOICES : KOKORO_VOICES) select.add(new Option(instant ? v.label : `${v.label} · free, slower`, v.id));
+  select.value = instant ? getVoiceId() : getKokoroVoice();
+  if (select.selectedIndex < 0) select.selectedIndex = 0;
+}
+$("voiceSelect").addEventListener("change", () => {
+  const id = $("voiceSelect").value;
+  instantVoice() ? setVoiceId(id) : setKokoroVoice(id);
+});
+$("cloudInput").addEventListener("input", fillVoices);
+fillVoices();
+
+let voiceReady = false;
+function preloadVoice() {
+  voice.preload((s) => {
+    if (s.type === "progress" && s.phase !== "gpu" && !voiceReady) note(`Loading Lilith's voice… ${s.progress}% (one time only)`, 4000);
+    else if (s.type === "progress" && s.phase === "gpu" && state !== "speaking" && s.progress % 10 === 0)
+      note(`⚡ Speeding up her voice in the background… ${s.progress}%`, 2500);
+    else if (s.type === "upgraded") {
+      console.info(`Voice moved to the GPU: ${s.warmupMs}ms vs ${s.cpuMs}ms on the CPU`);
+      note("⚡ Her voice is now running on your GPU (much faster)", 4000);
+    } else if (s.type === "upgrade-skipped") console.info("GPU voice not used:", s);
+    else if (s.type === "ready") {
+      voiceReady = true;
+      if (!inCall && voice.mode === "kokoro") voice.prepare([...GREETING.match(SENTENCES), ...THINKING_ALOUD]);
+      console.info(`Kokoro voice ready on ${s.device} (${s.threads} thread${s.threads === 1 ? "" : "s"}), warm-up ${s.warmupMs}ms`);
+      note("Lilith's voice is ready 🌙", 3000);
+    } else if (s.type === "error") {
+      console.warn("Free voice failed to load:", s.message);
+      if (s.isolated) {
+        // Multi-core mode didn't work on this device: switch it off and retry single-core.
+        try {
+          localStorage.setItem("lilith.noIsolation", "1");
+        } catch {}
+        navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
+        if (!inCall) return location.reload();
+        note("Voice hiccup · it'll be fixed next time you open the page", 6000);
+      } else {
+        note("Couldn't load her voice · showing captions instead", 6000);
+      }
+    }
+  });
+}
+$("previewVoice").addEventListener("click", () => {
+  voice.unlock();
+  const typed = $("cloudInput").value.trim();
+  if (typed) setCloudKey(typed); // let them hear the instant voice before saving
+  voice.configure({ serverTts: serverInfo().tts, ttsUrl: serverUrl("api/tts") });
+  if (voice.mode === "kokoro" && !voiceReady) {
+    preloadVoice();
+    $("previewVoice").textContent = "Loading…";
+    setTimeout(() => ($("previewVoice").textContent = "▶ Hear"), 2500);
+    return;
+  }
+  voice.cancel();
+  voice.speak("They told you I was a warning. I'd call it an invitation.", {
+    onlevel: (level, shape) => lilith.setLevel(level, shape),
+  });
+});
+
+$("micBtn").addEventListener("click", () => {
+  if (!canHear()) return openTyping(true);
+  micOn = !micOn;
+  $("micBtn").setAttribute("aria-pressed", String(micOn));
+  call.classList.toggle("mic-on", micOn);
+  if (!micOn) {
+    stopListening();
+    if (state === "listening") setState("idle");
+  } else if (state === "idle") {
+    startListening();
+  }
+});
+
+$("camBtn").addEventListener("click", () => toggleCamera());
+$("ccBtn").addEventListener("click", () => {
+  ccOn = !ccOn;
+  $("ccBtn").setAttribute("aria-pressed", String(ccOn));
+  call.classList.toggle("cc-off", !ccOn);
+});
+$("typeBtn").addEventListener("click", () => openTyping($("typeForm").hidden));
+
+$("typeForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = $("typeInput");
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+  sendUserMessage(text);
+});
+
+// Tap Lilith (or press Esc) to interrupt her
+function interruptAndListen() {
+  if (!inCall || (state !== "speaking" && state !== "thinking")) return;
+  interrupt();
+  capHer.textContent = "";
+  if (micOn && canHear()) startListening();
+  else setState("idle");
+}
+document.querySelector(".tile.lilith").addEventListener("click", interruptAndListen);
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") interruptAndListen();
+});
+
+setState("idle");
+statusEl.textContent = "Tap “Call Lilith” to begin";

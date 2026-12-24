@@ -1,0 +1,238 @@
+:root {
+  --bg: #0c0503;
+  --panel: #1c0c08;
+  --text: #fff3e6;
+  --muted: #e3b995;
+  --neon-pink: #d63a34;
+  --neon-amber: #f5c867;
+  --neon-teal: #ff8a5c;
+  --red: #ff3b4e;
+  --green: #22c55e;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+}
+
+/* ---------- layout: Lilith fills the screen ---------- */
+.call { position: relative; height: 100dvh; background: #000; }
+.tile { overflow: hidden; background: var(--panel); }
+.tile.lilith {
+  position: absolute; inset: 0;
+  background: var(--bg);
+  --controls: 156px; /* space for the call buttons, the chart link and the AI notice */
+  /* --chin (set by lilith.js): where her chin is. All text stays below it. */
+}
+/* you: a small picture in the corner, only while your camera is on */
+.tile.you {
+  display: none;
+  position: absolute; z-index: 5; top: 56px; right: 12px;
+  width: clamp(84px, 20vw, 260px); aspect-ratio: 3 / 4;
+  border-radius: 14px; box-shadow: 0 8px 30px #0008, 0 0 0 1px #ffffff1f;
+}
+.call.cam-on .tile.you { display: block; }
+@media (min-aspect-ratio: 1/1) { .tile.you { aspect-ratio: 4 / 3; } }
+
+#stage { position: absolute; inset: 0; }
+/* darkens the painting behind the words so they're easy to read */
+#stage::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; top: var(--chin, 55%); pointer-events: none;
+  background: linear-gradient(to bottom, #0c050300, #0c0503b8 45%, #0c0503f2);
+}
+.lilith-canvas { width: 100%; height: 100%; display: block; }
+
+#selfie { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+.you-off {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 40%, #4a1a12, #160906);
+  color: var(--muted); font-size: 14px;
+}
+.call.cam-on .you-off { display: none; }
+
+.tag {
+  position: absolute; left: 12px; bottom: 10px;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 12px; border-radius: 999px;
+  background: #0009; backdrop-filter: blur(6px);
+  font-size: 14px; font-weight: 600;
+}
+.tag .muted { color: var(--muted); font-weight: 400; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.call.mic-on[data-state="listening"] .you .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+.topbar {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px; pointer-events: none;
+}
+.topbar .tag { position: static; }
+.live { width: 9px; height: 9px; border-radius: 50%; background: #a0603f; }
+.call.in-call .live { background: var(--red); box-shadow: 0 0 10px var(--red); animation: pulse 1.6s infinite; }
+@keyframes pulse { 50% { opacity: 0.45; } }
+.top-right { display: flex; gap: 8px; align-items: center; pointer-events: auto; }
+.key-btn {
+  display: block; border: 0; cursor: pointer; padding: 5px 9px; border-radius: 999px;
+  background: #0009; font-size: 14px;
+}
+.timer {
+  padding: 6px 12px; border-radius: 999px; background: #0009;
+  font-variant-numeric: tabular-nums; font-size: 14px;
+}
+
+.band {
+  position: absolute; left: 0; right: 0; bottom: var(--controls); top: calc(var(--chin, 55%) + 6px);
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px;
+  padding: 0 16px 6px; overflow: hidden; pointer-events: none;
+}
+.status {
+  flex: none; padding: 3px 12px; border-radius: 999px; background: #140805b0;
+  font-size: 12px; color: var(--muted); white-space: nowrap; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis;
+  transition: color 0.2s;
+}
+.call[data-state="listening"] .status { color: var(--green); }
+.call[data-state="thinking"] .status { color: var(--neon-amber); }
+.call[data-state="speaking"] .status { color: var(--neon-pink); }
+
+/* ---------- captions ---------- */
+.captions {
+  width: min(100%, 760px); text-align: center;
+  display: flex; flex-direction: column; justify-content: flex-start; gap: 2px;
+}
+.captions p {
+  margin: 0; line-height: 1.35;
+  font-size: clamp(15px, 2vw, 19px);
+}
+.captions p:empty { display: none; }
+.cap-you { color: #9fe8b6; font-style: italic; font-size: 14px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cap-her { color: #fff; }
+.cap-her span { color: #ffffff80; transition: color 0.12s; }
+.cap-her span.said { color: #fff; }
+.captions p { text-shadow: 0 1px 3px #000, 0 0 12px #000; }
+.call.cc-off .captions { display: none; }
+
+.chart-link {
+  position: absolute; left: 50%; bottom: 122px; transform: translateX(-50%); z-index: 4; white-space: nowrap;
+  padding: 6px 12px; border-radius: 999px;
+  background: #0009; color: var(--neon-amber); font-size: 13px; font-weight: 600;
+  text-decoration: none; box-shadow: 0 0 0 1px #f5c86755;
+}
+.chart-link:hover { background: #000c; }
+.disclaimer {
+  position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%);
+  padding: 2px 12px; color: #f3dcc6; font-size: 11.5px; line-height: 1.35;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+  width: max-content; max-width: min(92vw, 560px); border-radius: 14px;
+}
+
+/* ---------- controls ---------- */
+.controls {
+  position: absolute; z-index: 10; left: 50%; bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex; gap: 12px; align-items: center;
+  padding: 8px 12px; border-radius: 999px;
+  background: #140805cc; backdrop-filter: blur(10px);
+  box-shadow: 0 0 0 1px #ffffff14;
+}
+.ctl {
+  width: 52px; height: 52px; border-radius: 50%; border: 0;
+  display: grid; place-items: center; cursor: pointer;
+  background: #3a1a12; color: var(--text);
+  transition: transform 0.12s, background 0.2s;
+}
+.ctl:hover { transform: scale(1.06); }
+.ctl:focus-visible { outline: 2px solid var(--neon-teal); outline-offset: 3px; }
+.ctl svg { width: 24px; height: 24px; fill: currentColor; }
+.ctl[aria-pressed="false"]#micBtn { background: #f1f1f1; color: #222; }
+.ctl[aria-pressed="true"]#camBtn,
+.ctl[aria-pressed="true"]#typeBtn { background: #6b231a; color: var(--neon-teal); }
+.ctl[aria-pressed="false"]#ccBtn { opacity: 0.55; }
+
+.call-btn { width: auto; padding: 0 22px; border-radius: 999px; background: var(--green); display: flex; gap: 8px; font-weight: 700; font-size: 15px; }
+.call.in-call .call-btn { background: var(--red); }
+.call.in-call .call-btn svg { transform: rotate(135deg); }
+.call.in-call .call-label { display: none; }
+.call:not(.in-call) #micBtn, .call:not(.in-call) #typeBtn, .call:not(.in-call) #ccBtn { display: none; }
+
+@media (max-width: 420px) {
+  .controls { gap: 8px; padding: 6px 8px; }
+  .ctl { width: 46px; height: 46px; }
+}
+
+/* ---------- typing ---------- */
+.type-form {
+  position: absolute; z-index: 11; left: 50%; bottom: 88px; transform: translateX(-50%);
+  width: min(92%, 620px);
+  display: flex; gap: 8px;
+}
+.type-form[hidden] { display: none; }
+.type-form input {
+  flex: 1; min-width: 0; padding: 14px 18px; border-radius: 999px;
+  border: 1px solid #ffffff2a; background: #140805ee; color: var(--text); font-size: 16px;
+}
+.type-form input:focus { outline: 2px solid var(--neon-pink); }
+.type-form button {
+  width: 50px; border-radius: 50%; border: 0; cursor: pointer;
+  background: var(--neon-pink); color: #fff; font-size: 18px;
+}
+/* typing open: the text box takes the place of the chart link and the AI notice */
+.call:has(.type-form:not([hidden])) :is(.disclaimer, .chart-link) { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .live { animation: none; }
+}
+
+/* ---------- API key dialog ---------- */
+.key-dialog {
+  width: min(92vw, 440px); padding: 0; border: 0; border-radius: 18px;
+  background: #210e09; color: var(--text);
+  box-shadow: 0 20px 60px #000c, 0 0 0 1px #d63a3455;
+}
+.key-dialog::backdrop { background: #050201bb; backdrop-filter: blur(4px); }
+.key-dialog form { padding: 22px; }
+.key-dialog h2 { margin: 0 0 8px; font-size: 20px; }
+.key-dialog p { margin: 0 0 14px; line-height: 1.45; color: #fae6d2; }
+body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
+.key-dialog select {
+  width: 100%; padding: 11px 12px; border-radius: 10px; font-size: 16px;
+  border: 1px solid #ffffff2a; background: #140805; color: var(--text);
+}
+.voice-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.voice-row select { flex: 1; min-width: 0; }
+.voice-row button { flex: none; padding: 0 14px; border-radius: 10px; border: 0; cursor: pointer; background: #6b231a; color: var(--text); font-size: 14px; }
+.toggle-row { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 14px; font-size: 13px; color: #fae6d2; line-height: 1.4; cursor: pointer; }
+.key-dialog .toggle-row input { padding: 0; width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--neon-pink); }
+.key-dialog .field-label { display: block; margin: 4px 0 6px; font-size: 13px; font-weight: 600; }
+.key-dialog .field-label .req { color: var(--neon-pink); font-weight: 400; }
+.key-dialog .field-label .opt { color: var(--muted); font-weight: 400; }
+.key-dialog .fine { font-size: 13px; color: var(--muted); }
+.key-dialog a { color: var(--neon-teal); }
+.key-dialog input {
+  width: 100%; padding: 12px 14px; margin-bottom: 12px; border-radius: 10px;
+  border: 1px solid #ffffff2a; background: #140805; color: var(--text); font-size: 16px;
+}
+.key-dialog input:focus { outline: 2px solid var(--neon-pink); }
+.key-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.key-actions .spacer { flex: 1; }
+.key-actions button {
+  padding: 10px 16px; border-radius: 999px; border: 0; cursor: pointer;
+  background: #3a1a12; color: var(--text); font-size: 14px;
+}
+.key-actions .primary { background: var(--neon-pink); font-weight: 700; }
+.key-actions .link { background: none; padding: 10px 4px; color: var(--muted); text-decoration: underline; }
+.call:not(.has-key) ~ .key-dialog #forgetKey { visibility: hidden; }
+
+/* keep labels on one line on narrow phones */
+.call-btn, .tag { white-space: nowrap; }
+@media (max-width: 420px) {
+  .topbar .tag .muted { display: none; }
+}
+.ctl.call-btn { width: auto; padding: 0 20px; }
