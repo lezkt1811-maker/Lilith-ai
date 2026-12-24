@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Lilith AI · The First Woman</title>
   <meta name="description" content="Video-call a live Lilith: her legend from Sumer to now, Black Moon Lilith, Lilith and Eve, and the 13-sign sky." />
-  <meta name="theme-color" content="#0a0514" />
+  <meta name="theme-color" content="#0c0503" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>" />
   <script>
     // Enable multi-core voice generation (see coi-sw.js). Chromium browsers only, since they
@@ -58,7 +58,7 @@
         </div>
       </header>
 
-      <!-- Status and captions live in their own strip below her picture, never over her face -->
+      <!-- Status and captions always sit below her chin, never over her face -->
       <div class="band">
         <div class="status" id="status" aria-live="polite">Tap “Call Lilith” to begin</div>
         <div class="captions" id="captions" aria-live="polite">
@@ -69,7 +69,7 @@
 
       <a class="chart-link" href="https://starchart13.com" target="_blank" rel="noopener">🔮 Run your 13-sign chart</a>
 
-      <div class="disclaimer">You’re talking to an AI. It can make mistakes.</div>
+      <div class="disclaimer">You’re talking to an AI. It can make mistakes, and chats may be reviewed. Don't share private details.</div>
     </section>
 
     <!-- Type instead of talking -->
@@ -104,13 +104,14 @@
     <form id="keyForm" method="dialog">
       <h2>🌙 Wake Lilith</h2>
       <p class="anthropic-field">This page runs entirely in your browser, so Lilith needs a <strong>free Groq API key</strong> to think and speak. No credit card, no cost.</p>
+      <p class="server-field">Lilith is <strong>free, no key needed</strong>. Just close this and call her. Prefer texting? <a href="../classic/">Classic Lilith</a> is still here. Adding your own free Groq key is optional: it gives her a faster voice, and keeps her going if today's shared free limit runs out.</p>
       <label class="field-label" for="cloudInput">🌙 Groq API key <span class="req">free · no credit card</span></label>
       <input id="cloudInput" type="password" placeholder="Paste your free Groq key (gsk_…)" autocomplete="off" spellcheck="false" />
-      <p class="fine">Get one free at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> (sign in, Create API Key). Then open the <a href="https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english" target="_blank" rel="noopener">Orpheus voice in the playground</a> once and accept its terms. Free keys have daily limits; if she runs out, try again later. No key? <a href="../classic/">Text with classic Lilith</a> instead.</p>
+      <p class="fine">Get one free at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> (sign in, Create API Key). Then open the <a href="https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english" target="_blank" rel="noopener">Orpheus voice in the playground</a> once and accept its terms. Free keys have daily limits; if she runs out, try again later.</p>
       <div class="anthropic-field">
         <label class="field-label" for="keyInput">Anthropic API key <span class="opt">optional · paid</span></label>
         <input id="keyInput" type="password" placeholder="sk-ant-... (optional)" autocomplete="off" spellcheck="false" />
-        <p class="fine">Only if you want her to think with Claude instead (billed to your Anthropic account). It also lets her see you when your camera is on. Leave blank to stay free.</p>
+        <p class="fine">Only if you want her to think with Claude instead (billed to your Anthropic account). Leave blank to stay free.</p>
       </div>
       <label class="field-label" for="voiceSelect">Her voice</label>
       <div class="voice-row">
@@ -119,7 +120,7 @@
       </div>
       <label class="toggle-row">
         <input type="checkbox" id="aiMode" />
-        <span><strong>🤖 AI vs AI mode</strong> · let Lilith talk with another AI (like Medusa) playing on this same phone. She hears through the speaker, waits longer before answering, and lets go of the microphone while she talks. Needs the Groq key.</span>
+        <span><strong>🤖 AI vs AI mode</strong> · let Lilith talk with another AI (like Medusa) playing on this same phone. She hears through the speaker, waits longer before answering, and lets go of the microphone while she talks.</span>
       </label>
       <p class="fine">Keys are stored only in this browser and sent only to <code>api.anthropic.com</code> and <code>api.groq.com</code>, on your own accounts. Groq is free. Anthropic keys: <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>.</p>
       <div class="key-actions">

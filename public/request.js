@@ -1,6 +1,7 @@
 // Shared by server.js (Node) and claude.js (browser, GitHub Pages mode):
 // turns the call history into a Claude Messages API request.
 import { LILITH_SYSTEM_PROMPT } from "./prompt.js";
+import { skyFacts } from "./sky.js";
 
 // Haiku: the fastest Claude model, so Lilith answers quickly on a live call.
 export const DEFAULT_MODEL = "claude-haiku-5-5";
@@ -54,10 +55,10 @@ export function buildParams(messages, model = DEFAULT_MODEL) {
     system: [
       // The big persona + astrology block is stable, so it is cached across turns.
       { type: "text", text: LILITH_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
-      { type: "text", text: `Today's date is ${today}.` },
+      { type: "text", text: `Today's date is ${today}.${skyFacts(messages.filter((m) => typeof m.content === "string"))}` },
     ],
     messages,
   };
 }
 
-export const REFUSAL_LINE = " ...No. I've said that word to angels, so don't take it personally. Ask me something else.";
+export const REFUSAL_LINE = " No. I've said that word to angels, so don't take it personally. Ask me something else.";

@@ -16,8 +16,9 @@ const MIN_SPEECH_MS = 300; // ignore coughs and clicks
 const PHANTOMS = /^(thank you\.?|thanks for watching!?|you\.?|bye\.?|\.+|thank you very much\.?)$/i;
 
 export class CloudEars {
-  constructor({ getKey, onHearing, onText, onError }) {
+  constructor({ getKey, serverUrl, onHearing, onText, onError }) {
     this.getKey = getKey;
+    this.serverUrl = serverUrl; // () => Lilith's own listening address, used when there's no Groq key
     this.onHearing = onHearing; // (true) when it hears you start talking
     this.onText = onText;
     this.onError = onError;
@@ -156,6 +157,7 @@ export class CloudEars {
   }
 
   async transcribe(blob) {
+    if (!this.getKey()) return this.transcribeOnServer(blob);
     let lastErr;
     for (const model of STT_MODELS) {
       try {
@@ -168,12 +170,26 @@ export class CloudEars {
     throw lastErr;
   }
 
+  async transcribeOnServer(blob) {
+    const fail = (message, status) => Object.assign(new Error(message), { status });
+    let res;
+    try {
+      res = await fetch(this.serverUrl(), { method: "POST", headers: { "Content-Type": blob.type || "audio/webm" }, body: blob });
+    } catch {
+      throw fail("Couldn't reach Lilith to hear you", 0);
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw fail(data.error || `Listening error ${res.status}`, res.status);
+    return (data.text || "").trim();
+  }
+
   async transcribeWith(blob, model) {
     const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
     const form = new FormData();
     form.append("file", blob, `speech.${ext}`);
     form.append("model", model);
     form.append("language", "en");
+    form.append("prompt", "Lilith, Ophiuchus, Black Moon Lilith, StarChart13, 13-sign astrology, true-sky zodiac.");
     form.append("response_format", "json");
     form.append("temperature", "0");
     let res;

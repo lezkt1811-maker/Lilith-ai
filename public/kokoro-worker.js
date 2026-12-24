@@ -17,10 +17,36 @@ self.onmessage = (e) => {
   else if (msg.type === "speak") {
     queue.push(msg);
     pump();
+  } else if (msg.type === "phonemes") {
+    toPhonemes(msg.text).then((phonemes) => self.postMessage({ type: "phonemes", id: msg.id, phonemes }));
   } else if (msg.type === "cancel") {
     queue = []; // drop anything not started yet
   }
 };
+
+// The speech sounds in a text (for lip-sync), from the same dictionary her voice uses. Doesn't
+// need the voice model: the text is turned into sounds, then stopped before any audio is made.
+let speller = null;
+let lastSounds = "";
+let turn = Promise.resolve();
+const toPhonemes = (text) => (turn = turn.then(() => spell(text))); // one at a time
+async function spell(text) {
+  try {
+    speller ||= import(KOKORO_URL).then(
+      ({ KokoroTTS }) =>
+        new KokoroTTS(null, (sounds) => {
+          lastSounds = sounds;
+          throw new Error("stop here");
+        }),
+    );
+    const s = await speller;
+    lastSounds = "";
+    await s.generate(text, { voice: "af_heart" }).catch(() => {});
+    return lastSounds;
+  } catch {
+    return "";
+  }
+}
 
 // Two-step loading:
 //  1. The 90 MB CPU version, so her voice is ready quickly (multi-threaded when the page is
@@ -99,9 +125,10 @@ async function pump() {
   if (!msg) return;
   busy = true;
   try {
+    const phonemes = await toPhonemes(msg.text);
     const audio = await tts.generate(msg.text, { voice: msg.voice, speed: msg.speed });
     const data = audio.audio;
-    self.postMessage({ type: "audio", id: msg.id, data, sr: audio.sampling_rate }, [data.buffer]);
+    self.postMessage({ type: "audio", id: msg.id, data, sr: audio.sampling_rate, phonemes }, [data.buffer]);
   } catch (err) {
     self.postMessage({ type: "audio-error", id: msg.id, message: String(err?.message || err) });
   }

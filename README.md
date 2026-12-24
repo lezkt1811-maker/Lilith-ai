@@ -3,7 +3,7 @@
 Video-call a **live Lilith**. She listens, talks back out loud, and knows her own story, from the night spirits of Mesopotamia to the garden, the Red Sea and the women who took her name back. She works just like [Medusa](https://github.com/lezkt1811-maker/Medusa-Chatbot), with her own face, voice and background.
 
 - **Hands-free voice conversation.** Just talk. Tap her (or press `Esc`) to interrupt.
-- **A living portrait.** Her lips follow her voice, she blinks, her hair drifts, and the moon behind her glows while she thinks.
+- **A living portrait.** Her lips form the actual sounds she says, she nods and blinks, her red eyes glow, her hair drifts, and her crescent crown lights up while she thinks.
 - **Her knowledge.** Lilitu, the huluppu tree, Isaiah, the Alphabet of Ben Sira, Kabbalah, the feminist reclaiming, Lilith and Eve, Black Moon Lilith, and the 13-sign sky with Ophiuchus. She says which parts are text, which are debated and which are modern.
 - **Live captions**, typing instead of talking, an optional camera, and **AI vs AI mode** so she can talk with Medusa.
 
@@ -11,7 +11,9 @@ Video-call a **live Lilith**. She listens, talks back out loud, and knows her ow
 
 **https://lezkt1811-maker.github.io/Lilith-ai/**
 
-Each visitor pastes their own free **Groq API key** (no credit card, [console.groq.com/keys](https://console.groq.com/keys)). She uses it to think, hear and speak. An Anthropic key is optional: with it she thinks with Claude and can see the camera. Keys stay in that visitor's browser and go only to Groq and Anthropic. Without a Groq voice she uses Kokoro, a free voice made on the device (slower; about 90 MB, once).
+No key or sign-up needed. Her free brain is a Cloudflare Worker (`worker/lilith-call.js`, deployed as `lilith-call`, separate from the older `lilith-ai` Worker). Her voice is Kokoro, a free voice that downloads once (about 90 MB) and runs on the visitor's own device.
+
+Optional upgrade: add a secret named `GEMINI_API_KEY` to the `lilith-call` Worker and she thinks and speaks with Gemini's free tier instead.
 
 To publish: **Settings → Pages → Deploy from a branch → `main` / `(root)`**.
 
@@ -20,14 +22,16 @@ To publish: **Settings → Pages → Deploy from a branch → `main` / `(root)`*
 ```
 index.html            Sends visitors to public/
 public/prompt.js      Her personality and knowledge  ← edit this to change her
-public/lilith.js      Her moving portrait (positions of eyes, mouth and moons are in F at the top)
-public/lilith.jpg     Her portrait · hair-mask.png (what ripples) · backdrop.jpg (sides on wide screens)
+public/lilith.js      Her moving portrait (positions of eyes and mouth are in F at the top)
+public/lilith.jpg     Her portrait
+public/lips.js        Turns the sounds she says into mouth shapes · mesh.js bends the painting
+public/sky.js         Exact 13-sign dates, worked out by code · say.js: how words are pronounced
 public/app.js         The call: listening, replying, speaking, interrupting, camera
-public/claude.js      Her brain: Groq's free models, or Claude with an Anthropic key
-public/voice.js       Her voice (Groq Orpheus or Kokoro) · ears.js: her hearing
+public/claude.js      Talks to her brain · voice.js: her voice · ears.js: her hearing
+worker/lilith-call.js Her free brain (Cloudflare Worker)
 server/               Optional Node server that keeps the keys private (npm install && npm start)
 classic/              The original text-chat Lilith, with memory and modes; needs no key
-worker/               The Cloudflare Worker that classic Lilith uses
+worker/lilith-worker.js  The Cloudflare Worker that classic Lilith uses
 docs/lilith-persona.md  Who she is
 ```
 
