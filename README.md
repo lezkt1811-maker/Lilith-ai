@@ -11,7 +11,7 @@ Video-call a **live Lilith**. She listens, talks back out loud, and knows her ow
 
 **https://lezkt1811-maker.github.io/Lilith-ai/**
 
-No key or sign-up needed. Her free brain is a Cloudflare Worker (`worker/lilith-call.js`, deployed as `lilith-call`, separate from the older `lilith-ai` Worker). Her voice is Kokoro, a free voice that downloads once (about 90 MB) and runs on the visitor's own device.
+No key or sign-up needed. Her free brain is a Cloudflare Worker (`worker/lilith-call.js`, deployed as `lilith-call`). Her voice is Kokoro, a free voice that downloads once (about 90 MB) and runs on the visitor's own device.
 
 Optional upgrade: add a secret named `GEMINI_API_KEY` to the `lilith-call` Worker and she thinks and speaks with Gemini's free tier instead.
 
@@ -30,8 +30,6 @@ public/app.js         The call: listening, replying, speaking, interrupting, cam
 public/claude.js      Talks to her brain · voice.js: her voice · ears.js: her hearing
 worker/lilith-call.js Her free brain (Cloudflare Worker)
 server/               Optional Node server that keeps the keys private (npm install && npm start)
-classic/              The original text-chat Lilith, with memory and modes; needs no key
-worker/lilith-worker.js  The Cloudflare Worker that classic Lilith uses
 docs/lilith-persona.md  Who she is
 ```
 

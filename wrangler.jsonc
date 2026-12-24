@@ -1,25 +1,11 @@
-// wrangler.jsonc
-// ------------------------------------------------------------------
-// Configuration for Cloudflare's Git-connected Worker deploy.
-// This file only tells Cloudflare WHERE the Worker code lives and
-// which compatibility date to run it under — it contains no secrets
-// and is safe to commit to GitHub.
-//
-// GEMINI_API_KEY and ALLOWED_ORIGIN are still set separately, in the
-// Cloudflare dashboard under Settings → Variables and Secrets, exactly
-// as described in docs/SETUP-ANDROID.md. Nothing sensitive goes here,
-// on purpose.
-// ------------------------------------------------------------------
+// Cloudflare settings for Lilith's free brain.
+// Deploy: npx wrangler deploy
 {
-  "name": "lilith-ai",
-  "main": "worker/lilith-worker.js",
+  "name": "lilith-call",
+  "main": "worker/lilith-call.js",
   "compatibility_date": "2026-07-01",
-  // Persistent memory: Lilith's conversation memory lives in this KV namespace.
-  // The id is not a secret; it only points at the namespace in your account.
-  "kv_namespaces": [
-    {
-      "binding": "LILITH_MEMORY",
-      "id": "e2a730e8e6484d10bfe191df6cd43360"
-    }
-  ]
+  "keep_vars": true,
+  "observability": { "enabled": true },
+  "ai": { "binding": "AI" },
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "1314", "simple": { "limit": 40, "period": 60 } }]
 }
