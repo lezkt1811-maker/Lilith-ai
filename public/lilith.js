@@ -41,6 +41,7 @@ const MOTION = {
   speaking: { wave: 3, speed: 1.2, glow: 0.8, crown: 0.34 },
 };
 
+const HAIR = 2 / 3;
 const REST = { jaw: 0, wide: 0, round: 0, press: 0, bite: 0, teeth: 0, tongueUp: 0, nod: 0, pause: 0 };
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (e0, e1, x) => {
@@ -123,27 +124,34 @@ export class Lilith {
     b.filter = "blur(10px) brightness(0.45) saturate(1.3)";
     b.drawImage(this.img, 0, 0, 184, 276);
 
-    // Mask of where the hair/serpents are: everything except the horns, face, neck and chest.
-    this.hairMask = makeCanvas(w, h);
+    // The drifting hair is drawn at two thirds size: it looks the same and is much lighter on phones.
+    const hw = Math.round(w * HAIR);
+    const hh = Math.round(h * HAIR);
+    this.small = makeCanvas(hw, hh);
+    this.small.getContext("2d").drawImage(this.img, 0, 0, hw, hh);
+    // Mask of where her hair is: everything except the horns, face, neck and chest.
+    this.hairMask = makeCanvas(hw, hh);
     const hm = this.hairMask.getContext("2d");
-    const data = hm.createImageData(w, h);
+    const data = hm.createImageData(hw, hh);
     const { face } = F.hairWave;
-    for (let y = 0; y < h; y++) {
+    for (let row = 0; row < hh; row++) {
+      const y = row / HAIR;
       const below = smooth(F.hairWave.from, F.hairWave.full, y) * (1 - smooth(F.hairWave.fade, F.hairWave.to, y));
-      for (let x = 0; x < w; x++) {
+      for (let col = 0; col < hw; col++) {
+        const x = col / HAIR;
         const dx = (x - face.x) / face.rx;
         const dy = (y - face.y) / face.ry;
         const d = Math.sqrt(dx * dx + dy * dy);
         let a = smooth(1.0, 1.28, d); // 0 inside the face, 1 well outside it
         // keep the neck still too
         if (y > face.y && Math.abs(x - face.x) < F.hairWave.chest) a *= smooth(face.y + face.ry * 0.6, face.y - 40, y) || 0;
-        const i = (y * w + x) * 4;
+        const i = (row * hw + col) * 4;
         data.data[i] = data.data[i + 1] = data.data[i + 2] = 255;
         data.data[i + 3] = Math.round(255 * a * below);
       }
     }
     hm.putImageData(data, 0, 0);
-    this.waveLayer = makeCanvas(w, h);
+    this.waveLayer = makeCanvas(hw, hh);
     this.prepareMouthAndLids();
   }
 
@@ -307,12 +315,12 @@ export class Lilith {
     const A = this.m.wave;
     const sp = this.m.speed;
     g.globalCompositeOperation = "copy";
-    const strip = 6;
-    for (let y = 0; y < F.hairWave.to; y += strip) {
+    const strip = 9;
+    for (let y = 432; y < F.hairWave.to; y += strip) {
       const dx =
         A * Math.sin(y * 0.024 + t * sp) +
         A * 0.6 * Math.sin(y * 0.057 - t * sp * 1.4 + 1.3);
-      g.drawImage(this.img, 0, y, w, strip, dx, y + Math.sin(t * sp * 0.8 + y * 0.01) * A * 0.4, w, strip);
+      g.drawImage(this.small, 0, y * HAIR, w * HAIR, strip * HAIR, dx * HAIR, (y + Math.sin(t * sp * 0.8 + y * 0.01) * A * 0.4) * HAIR, w * HAIR, strip * HAIR + 0.5);
       g.globalCompositeOperation = "source-over";
     }
     g.globalCompositeOperation = "destination-in";

@@ -63,7 +63,7 @@ function note(text, ms = 5000, important = false) {
   statusEl.textContent = text;
   noteUntil = Date.now() + ms;
   setTimeout(() => {
-    if (Date.now() >= noteUntil) statusEl.textContent = STATUS_TEXT[state] || "";
+    if (Date.now() >= noteUntil) statusEl.textContent = inCall ? STATUS_TEXT[state] || "" : "Tap “Call Lilith” to begin";
   }, ms + 50);
 }
 
@@ -73,12 +73,23 @@ voice.onError = (err) => {
   console.warn(err);
   note(`⚠ ${err.message} · using the free voice for now`, 10000, true);
 };
+let previewTurn;
 function speak(sentence, { aside = false } = {}) {
   sentence = sentence.trim();
   if (!sentence) return;
   pendingUtterances++;
   let done = false;
   let light = null;
+  // On a slow phone the voice can lag: show her words, unlit, rather than leave the caller waiting.
+  const turn = abortCtrl;
+  if (!aside && previewTurn !== turn) {
+    previewTurn = turn; // only the first sentence of each reply
+    setTimeout(() => {
+      if (light || done || !inCall || abortCtrl !== turn || state !== "thinking") return;
+      captionFor(sentence);
+      capHer.querySelectorAll(".said").forEach((w) => w.classList.remove("said"));
+    }, 4000);
+  }
   voice.speak(sentence, {
     onprogress: (p) => light?.(p),
     onstart: () => {
