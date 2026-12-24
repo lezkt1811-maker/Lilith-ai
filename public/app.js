@@ -73,6 +73,7 @@ voice.onError = (err) => {
   console.warn(err);
   note(`⚠ ${err.message} · using the free voice for now`, 10000, true);
 };
+let turnCount = 0; // goes up with every reply or interruption
 let previewTurn;
 function speak(sentence, { aside = false } = {}) {
   sentence = sentence.trim();
@@ -81,11 +82,11 @@ function speak(sentence, { aside = false } = {}) {
   let done = false;
   let light = null;
   // On a slow phone the voice can lag: show her words, unlit, rather than leave the caller waiting.
-  const turn = abortCtrl;
+  const turn = turnCount;
   if (!aside && previewTurn !== turn) {
     previewTurn = turn; // only the first sentence of each reply
     setTimeout(() => {
-      if (light || done || !inCall || abortCtrl !== turn || state !== "thinking") return;
+      if (light || done || !inCall || turnCount !== turn || state !== "thinking") return;
       captionFor(sentence);
       capHer.querySelectorAll(".said").forEach((w) => w.classList.remove("said"));
     }, 4000);
@@ -383,6 +384,7 @@ function snapshot() {
 
 // ---------- talking to the server ----------
 function interrupt() {
+  turnCount++;
   abortCtrl?.abort();
   abortCtrl = null;
   voice.cancel();
@@ -425,6 +427,7 @@ async function sendUserMessage(text) {
 
   const ctrl = new AbortController();
   abortCtrl = ctrl;
+  turnCount++;
   thinkAloud(ctrl);
   let started = false;
   let sentenceBuf = "";
