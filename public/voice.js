@@ -70,7 +70,7 @@ class KokoroClient {
   startWorker() {
     if (this.worker || this.failed) return;
     try {
-      this.worker = new Worker(new URL("./kokoro-worker.js", import.meta.url), { type: "module" });
+      this.worker = new Worker(new URL("./kokoro-worker.js" + new URL(import.meta.url).search, import.meta.url), { type: "module" });
     } catch (err) {
       this.fail(String(err));
       return;
@@ -135,7 +135,7 @@ class KokoroClient {
 // ---------------- recorded lines ----------------
 let lines = {}; // what she says -> { file, phonemes }
 const LINES_URL = new URL("./voice/", import.meta.url);
-fetch(new URL("lines.json", LINES_URL))
+fetch(new URL("lines.json", LINES_URL), { cache: "no-cache" })
   .then((r) => (r.ok ? r.json() : {}))
   .then((l) => {
     lines = l;

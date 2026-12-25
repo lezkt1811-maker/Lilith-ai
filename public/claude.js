@@ -76,7 +76,7 @@ let mindLoading = null;
 export function loadMind() {
   mindLoading ||= Promise.all(
     MIND_FILES.map(async (f) => {
-      const res = await fetch(new URL(`mind/${f}`, import.meta.url));
+      const res = await fetch(new URL(`mind/${f}`, import.meta.url), { cache: "no-cache" });
       if (!res.ok) throw new Error(`mind/${f} ${res.status}`);
       return f.endsWith(".json") ? res.json() : res.text();
     }),

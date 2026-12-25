@@ -74,10 +74,17 @@ export function spareLine(level) {
   return line;
 }
 
-const SERIOUS = /\b(?:cancer|diagnos\w*|doctor|hospital|surgery|medic(?:al|ation|ine)|pills?|pregnan\w*|miscarr\w*|abortion|symptoms?|chest pain|in pain|bleeding|sick|illness|disease|therap(?:y|ist)|panic|trauma\w*|ptsd|funeral|dying|died|death|dead|lawyer|court|custody|police|evict\w*|homeless|laid off|fired|lost my|bankrupt\w*|serious(?:ly)?|help me|worried|upset|tumou?r|stroke|heart attack|hospice|angry with|addict\w*|relapse\w*|sober)\b/i;
+// Always serious, however it's said.
+const GRAVE = /\b(?:cancer|diagnos\w*|hospital|surgery|pregnan\w*|miscarr\w*|abortion|chest pain|bleeding|tumou?r|stroke|heart attack|hospice|trauma\w*|ptsd|funeral|passed away|(?:he|she|they|dad|mom|mother|father|grandma|grandpa|husband|wife|son|daughter|sister|brother|friend|dog|cat) (?:just )?(?:died|is dying|is dead)|custody|evict\w*|homeless|bankrupt\w*|addict\w*|relapse\w*)\b/i;
+// Serious, unless they're plainly joking ("I'm dying over here lol").
+const HEAVY = /\b(?:doctor|medic(?:al|ation|ine)|pills?|symptoms?|in pain|sick|illness|disease|therap(?:y|ist)|panic|dying|died|death|dead|lawyer|court|police|laid off|fired|lost my (?:job|home|house|baby|mom|dad|mother|father|husband|wife|son|daughter)|this is serious|i'?m serious|help me|worried|upset|angry with|sober)\b/i;
+const IDIOMS = /\b(?:dying (?:to|of laughter|laughing|over here)|i'?m (?:dead|deceased)|dead (?:tired|serious|sexy)|sick (?:of|and tired)|that'?s (?:so )?sick|to die for|love you to death|drop dead gorgeous|over my dead body|bored to death|fired up|get fired up)\b/gi;
+const JOKING = /\b(?:lol|lmf?ao|rofl|ha(?:ha)+|he(?:he)+|jk|just kidding)\b|[😂🤣😆😹]/iu;
 const HUSH = /\b(?:good ?night|(?:to|go|going|off to) (?:bed|sleep)|good ?bye|bye|gotta go|have to go|shut up|be quiet|quiet please|hush|stop talking|leave me alone|not now|no jokes?|stop joking)\b/i;
+/** They're plainly kidding. */
+export const joking = (text) => JOKING.test(text);
 /** A joke would be wrong now. */
-export const serious = (text) => SERIOUS.test(text);
+export const serious = (text) => GRAVE.test(text) || (!JOKING.test(text) && HEAVY.test(text.replace(IDIOMS, "")));
 /** She was asked to be quiet, or they said goodbye. */
 export const hushed = (turns) => HUSH.test(turns.findLast((t) => t.role === "user")?.content || "");
 
