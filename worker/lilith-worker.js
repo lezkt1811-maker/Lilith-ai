@@ -24,7 +24,7 @@ const GEMINI_MODELS = [
 const BACKUP_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const HEARING_MODEL = "@cf/openai/whisper-large-v3-turbo";
 const VOICE_MODEL = "@cf/deepgram/aura-1"; // answers in about half a second
-const SPEAKER = "athena"; // a mature woman
+const SPEAKER = "hera"; // a grown American woman: never a voice with an accent
 // Her voice and her backup brain share one free daily allowance (10,000 neurons) with Medusa, and
 // speaking uses it fastest: about 1,364 per 1,000 letters. Both of them count their letters in the
 // same place, and stop here, so talking stays free. The count starts over at midnight UTC. When it's

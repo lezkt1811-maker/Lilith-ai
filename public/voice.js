@@ -1,4 +1,4 @@
-// Lilith's voice: "Athena", a mature woman. It's made by her own server (Cloudflare's free
+// Lilith's voice: "Hera", a grown American woman (never one with an accent). It's made by her own server (Cloudflare's free
 // allowance), so the phone only plays it and she answers fast. Her greeting and opening words are
 // recorded there once and cost nothing to say.
 // When the day's free amount is used up, or a sentence doesn't arrive in time, she uses the voice built
@@ -258,12 +258,12 @@ fetch(new URL("lines.json", LINES_URL), { cache: "no-cache" })
 
 // ---------------- the voice built into the phone ----------------
 const synth = window.speechSynthesis;
-const PHONE_PITCH = 0.72; // lower than usual: an older woman
+const PHONE_PITCH = 0.85; // a little lower than usual: an older woman
 const MAN = /\bmale\b|\b(?:david|mark|daniel|george|james|ryan|guy|alex|fred|arthur|gordon|rishi|aaron|thomas|oliver|eric|christopher|roger|steffan|andrew|brian)\b/i;
-/** The best English woman on this device, British first (like Athena). */
+/** An American woman's voice on this device, or nothing: never one with an accent. */
 function phoneVoice() {
-  const rank = (v) => (/^en[-_]GB/i.test(v.lang) ? 0 : /^en[-_]US/i.test(v.lang) ? 1 : 2) + (v.localService ? 0 : 0.5); // on the device: no waiting
-  return (synth?.getVoices() || []).filter((v) => /^en/i.test(v.lang) && !MAN.test(v.name)).sort((a, b) => rank(a) - rank(b))[0];
+  const rank = (v) => (v.localService ? 0 : 1); // on the device first: no waiting
+  return (synth?.getVoices() || []).filter((v) => /^en[-_]US/i.test(v.lang) && !MAN.test(v.name)).sort((a, b) => rank(a) - rank(b))[0];
 }
 phoneVoice(); // some browsers only start loading their list when asked
 
