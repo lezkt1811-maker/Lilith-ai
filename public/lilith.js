@@ -740,14 +740,15 @@ export class Lilith {
   /** Simpler version for the rare phone without WebGL: the same movement in upright slices. */
   drawColumns(ctx, move) {
     const mo = F.mouth;
-    const cuts = [[mo.top, mo.lip, true], [mo.lip, mo.lip + 24, false], [mo.lip + 24, mo.chin, false], [mo.chin, mo.bottom, false]];
+    const cuts = [[mo.top, mo.lip - 16, true], [mo.lip - 16, mo.lip, true], [mo.lip, mo.lip + 32, false], [mo.lip + 32, mo.lip + 50, false], [mo.lip + 50, mo.chin, false], [mo.chin, mo.chin + 30, false], [mo.chin + 30, mo.chin + 60, false], [mo.chin + 60, mo.bottom, false]];
     for (let d = -mo.reach; d < mo.reach; d += 2) {
       const x = mo.x + d;
       for (const [y0, y1, upper] of cuts) {
         const [ax, ay] = move(x, y0 === mo.top ? y0 : y0, upper);
         const [bx] = move(x + 2, y0, upper);
         const [, by] = move(x, y1, upper);
-        ctx.drawImage(this.img, x, y0, 2, y1 - y0, ax, ay, bx - ax + 0.6, by - ay + 0.4);
+        const from = bend([x, y0])[1]; // the same slice in the painting, where her lips curve
+        ctx.drawImage(this.img, x, from, 2, Math.max(1, bend([x, y1])[1] - from), ax, ay, bx - ax + 0.6, by - ay + 0.4);
       }
     }
   }
