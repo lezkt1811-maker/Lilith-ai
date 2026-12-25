@@ -1,45 +1,47 @@
 // Live portrait: brings the painted Lilith to life on a <canvas>.
-// Her lips follow the sounds she makes, she blinks and nods, her golden cat eyes blaze red when she is angry, fangs and a snake tongue show as she talks, her long hair
-// drifts, fire burns behind her, and the crescent in her hair lights up while she thinks.
+// Her lips follow the sounds she makes, she blinks and nods, her green cat eyes blaze red when she is angry, fangs and a snake tongue show as she talks, her long hair
+// drifts, fire burns behind her, and her crescent crown lights up while she thinks.
 //   new Lilith(container) · setState("idle"|"listening"|"thinking"|"speaking") · setLevel(level, shape)
 
 import { FaceMesh } from "./mesh.js";
 import { Fire } from "./fire.js";
 
-const IMAGE_URL = "lilith.jpg?v=8192def8";
+const IMAGE_URL = "lilith.jpg?v=8d7015c2";
 
 // Everything specific to the portrait lives here. To use another picture, replace lilith.jpg
 // and update these positions (in the image's own pixels).
 const F = {
-  w: 1024,
-  h: 1536,
-  focus: { x: 540, y: 460 }, // kept in the middle of the screen, left to right
-  face: { top: 40, bottom: 758 }, // horns to just under the chin, jaw open: no text is ever placed here
-  closeUp: 710, // held upright, show about this much of the painting's width
+  w: 1104,
+  h: 1500,
+  focus: { x: 534, y: 480 }, // kept in the middle of the screen, left to right
+  face: { top: 0, bottom: 648 }, // horn tips to just under the chin, jaw open: no text is ever placed here
+  closeUp: 720, // held upright, show about this much of the painting's width (all four horns)
   pivotY: 1200, // her head sways around this point (the chest)
-  // Her face was painted small, so it was enlarged around this point, and her hair eased back to make
-  // room. Everything about her eyes and mouth below is measured on the small face; see faceScale().
-  zoom: { x: 540, y: 468, by: 1.28 },
+  crown: { x: 531, y: 215, r: 62 }, // the crescent moon
+  fire: { x: 108, y: 780, r: 150 },
+  // Where her hair drifts: below the horns, around (never over) her face, neck and chest.
+  hairWave: { from: 440, full: 540, fade: 1050, to: 1400, face: { x: 538, y: 470, rx: 128, ry: 170 }, body: { x: 538, half: 118, from: 520, to: 610 } },
+
+  // Everything about her eyes and mouth below is measured on a face 1/0.77 the size of the painted one,
+  // around this point; see faceScale(). (To use another painting, change `by` and measure again.)
+  zoom: { x: 537, y: 559, by: 0.77 },
   // each eye: its two corners, and how high/low the middle of the upper and lower lid pulls
   eyes: [
-    { a: [450, 407], b: [525, 432], up: 378, down: 432 },
-    { a: [592, 440], b: [664, 430], up: 391, down: 449 },
+    { a: [422.7, 401.9], b: [500.6, 409.6], up: 366.8, down: 422.6 },
+    { a: [569.5, 409.6], b: [644.8, 400.6], up: 364.2, down: 421.3 },
   ],
-  brow: { x: 578, y: 322, w: 112, h: 92 }, // the eyebrow she raises
+  brow: { x: 548.7, y: 305.8, w: 132.5, h: 77.9 }, // the eyebrow she raises
   irises: [
-    { x: 483.5, y: 411 },
-    { x: 628.5, y: 427 },
+    { x: 458.4, y: 399.9 },
+    { x: 614.3, y: 398.6 },
   ],
-  crown: { x: 546, y: 144, r: 60 }, // the crescent moon in her hair
-  fire: { x: 980, y: 640, r: 210 },
+  iris: { w: 45, h: 29 },
   // lip: the line between her lips; chin: her jawline; top/bottom: the area that moves;
   // reach: how far to each side; halfW: half the width of her lips; open: how far they part;
-  // lean: her head is tilted, so the jaw drops this much to the left for every pixel down
-  mouth: { x: 537, lip: 575, top: 538, chin: 658, bottom: 752, halfW: 57, reach: 112, open: 46, lean: 0.14 },
+  // lean: for a tilted head, how far the jaw drops to the left for every pixel down
+  mouth: { x: 537, lip: 559, top: 517.4, chin: 636.9, bottom: 742.1, halfW: 57, reach: 114.3, open: 54, lean: 0 },
   // The line between her lips isn't straight: [x, y] along it.
-  lipLine: [[430, 562], [480, 562], [490, 567], [500, 570], [510, 572], [520, 573], [530, 575], [540, 577.5], [550, 578], [560, 577], [570, 578], [580, 576.5], [590, 573], [596, 571], [650, 571]],
-  // Where her hair drifts: below the horns, around (never over) her face, chest and tattooed arm.
-  hairWave: { from: 250, full: 420, fade: 960, to: 1080, face: { x: 545, y: 440, rx: 200, ry: 318 }, body: { x: 690, from: 700, to: 790 } },
+  lipLine: [[411, 555.1], [478.6, 555.1], [495.4, 559], [514.9, 560.3], [538.3, 560.3], [561.7, 560.3], [579.9, 558.4], [595.4, 555.8], [663, 555.8]],
 };
 /** Where a point measured on the small face is in the painting. */
 const inPainting = ([x, y]) => [F.zoom.x + (x - F.zoom.x) * F.zoom.by, F.zoom.y + (y - F.zoom.y) * F.zoom.by];
@@ -100,7 +102,7 @@ export class Lilith {
     this.container = container;
     this.state = "idle";
     this.m = { ...MOTION.idle };
-    this.mad = 0; // 0 calm (gold eyes) .. 1 angry (red eyes)
+    this.mad = 0; // 0 calm (green eyes) .. 1 angry (red eyes)
     this.fire = 0; // 0 none .. 1 the Wrath of Lilith, all around her
     this.fireOn = false;
     this.calm = false; // calm effects: a still glow instead of moving flames
@@ -131,7 +133,7 @@ export class Lilith {
     this.canvas = document.createElement("canvas");
     this.canvas.className = "lilith-canvas";
     this.canvas.setAttribute("role", "img");
-    this.canvas.setAttribute("aria-label", "Lilith: a woman with wild black hair, curled horns, golden crescent moons, golden cat eyes and fangs, a black cat beside her and fire behind her");
+    this.canvas.setAttribute("aria-label", "Lilith: a woman with long dark hair, four great curved horns, a crescent moon crown, glowing green cat eyes, fangs and a crimson robe, with fire beside her");
     container.appendChild(this.canvas);
     this.ctx = this.canvas.getContext("2d");
 
@@ -164,7 +166,7 @@ export class Lilith {
     this.calm = on;
   }
 
-  /** Angry or not: her eyes go from gold to burning red, and cool off a few seconds after she stops talking. */
+  /** Angry or not: her eyes go from green to burning red, and cool off a few seconds after she stops talking. */
   setMad(on) {
     this.madFor = on || this.ignited ? 6 : 0;
   }
@@ -219,7 +221,7 @@ export class Lilith {
         const d = Math.sqrt(dx * dx + dy * dy);
         let a = smooth(1.0, 1.28, d); // 0 inside the face, 1 well outside it
         const { body } = F.hairWave; // her neck, arm and dress keep still
-        a *= Math.max(1 - smooth(body.from, body.to, y), smooth(body.x, body.x + 70, x));
+        a *= Math.max(1 - smooth(body.from, body.to, y), smooth(body.half, body.half + 60, Math.abs(x - body.x)));
         const i = (row * hw + col) * 4;
         data.data[i] = data.data[i + 1] = data.data[i + 2] = 255;
         data.data[i + 3] = Math.round(255 * a * below);
@@ -280,13 +282,13 @@ export class Lilith {
   }
 
   drawIrises(ctx) {
-    this.goldEye ||= this.catIris("#fff3a0", "#eda321", "#5c2503");
+    this.calmEye ||= this.catIris("#e6ff7a", "#63d13c", "#0d4a18");
     this.redEye ||= this.catIris("#ffd9a0", "#ff1c10", "#8a0204");
     for (const e of F.irises) {
-      ctx.drawImage(this.goldEye, e.x - 17 + this.gaze * LOOK, e.y - 11, 34, 22);
+      ctx.drawImage(this.calmEye, e.x - F.iris.w / 2 + this.gaze * LOOK, e.y - F.iris.h / 2, F.iris.w, F.iris.h);
       if (this.mad < 0.01) continue;
       ctx.globalAlpha = Math.min(1, this.mad);
-      ctx.drawImage(this.redEye, e.x - 17 + this.gaze * LOOK, e.y - 11, 34, 22);
+      ctx.drawImage(this.redEye, e.x - F.iris.w / 2 + this.gaze * LOOK, e.y - F.iris.h / 2, F.iris.w, F.iris.h);
       ctx.globalAlpha = 1;
     }
   }
@@ -555,7 +557,9 @@ export class Lilith {
         ctx.clip();
         const x = a[0] - 10;
         const w = b[0] - a[0] + 20;
-        ctx.drawImage(this.img, ...inPainting([x, 380]), w * F.zoom.by, 75 * F.zoom.by, x + dx, 380, b[0] - a[0] + 20, 75);
+        const y = up - 5;
+        const h = down - up + 10;
+        ctx.drawImage(this.img, ...inPainting([x, y]), w * F.zoom.by, h * F.zoom.by, x + dx, y, w, h);
         ctx.restore();
       }
     }
@@ -816,14 +820,14 @@ export class Lilith {
   drawGlow(ctx, t) {
     ctx.save();
     ctx.globalCompositeOperation = "screen";
-    // light from her eyes: soft gold usually, blazing red when she's angry
+    // light from her eyes: soft green usually, blazing red when she's angry
     const pulse = 0.88 + 0.12 * Math.sin(t * (2.2 + this.mad * 3)) + this.mouth * 0.22;
     const g = this.m.glow * pulse * (1 + this.fire * 0.4) * (1 - (this.blinkK || 0) * 0.95);
     faceScale(ctx, () => {
       for (const e of F.irises) {
         for (const [radius, tall, rgb, a, mode] of [
-          [24, 0.6, "255,200,80", 0.36 * (1 - this.mad), "color-dodge"],
-          [70, 0.8, "255,160,40", 0.13 * (1 - this.mad), "screen"],
+          [24, 0.6, "120,255,90", 0.4 * (1 - this.mad), "color-dodge"],
+          [70, 0.8, "70,230,70", 0.16 * (1 - this.mad), "screen"],
           [30, 0.65, "255,70,40", this.mad, "color-dodge"],
           [62, 0.8, "255,30,14", 0.75 * this.mad, "screen"],
           [150, 1, "255,16,4", 0.2 * this.mad, "screen"],
@@ -874,7 +878,7 @@ export class Lilith {
           this.plain = true;
         }
       };
-      mask.src = "fire-mask.jpg?v=9525a140";
+      mask.src = "fire-mask.jpg?v=2b10fe8a";
     }
     if (k > 0) {
       // she goes dark, glowing red, brightest at the edges where the fire is

@@ -26,9 +26,9 @@
       } catch {}
     })();
   </script>
-  <script type="importmap">{"imports":{"./app.js":"./app.js?v=519f2b79","./banter.js":"./banter.js?v=519f2b79","./chart.js":"./chart.js?v=519f2b79","./claude.js":"./claude.js?v=519f2b79","./config.js":"./config.js?v=519f2b79","./ears.js":"./ears.js?v=519f2b79","./fire.js":"./fire.js?v=519f2b79","./kokoro-worker.js":"./kokoro-worker.js?v=519f2b79","./lilith.js":"./lilith.js?v=519f2b79","./lips.js":"./lips.js?v=519f2b79","./mesh.js":"./mesh.js?v=519f2b79","./mind.js":"./mind.js?v=519f2b79","./request.js":"./request.js?v=519f2b79","./rooms.js":"./rooms.js?v=519f2b79","./say.js":"./say.js?v=519f2b79","./sky.js":"./sky.js?v=519f2b79","./voice.js":"./voice.js?v=519f2b79"}}</script>
-  <link rel="stylesheet" href="style.css?v=9289ff91" />
-  <link rel="preload" as="image" href="lilith.jpg?v=8192def8" />
+  <script type="importmap">{"imports":{"./app.js":"./app.js?v=b44f5b87","./banter.js":"./banter.js?v=b44f5b87","./chart.js":"./chart.js?v=b44f5b87","./claude.js":"./claude.js?v=b44f5b87","./config.js":"./config.js?v=b44f5b87","./ears.js":"./ears.js?v=b44f5b87","./fire.js":"./fire.js?v=b44f5b87","./kokoro-worker.js":"./kokoro-worker.js?v=b44f5b87","./lilith.js":"./lilith.js?v=b44f5b87","./lips.js":"./lips.js?v=b44f5b87","./mesh.js":"./mesh.js?v=b44f5b87","./mind.js":"./mind.js?v=b44f5b87","./request.js":"./request.js?v=b44f5b87","./rooms.js":"./rooms.js?v=b44f5b87","./say.js":"./say.js?v=b44f5b87","./sky.js":"./sky.js?v=b44f5b87","./voice.js":"./voice.js?v=b44f5b87"}}</script>
+  <link rel="stylesheet" href="style.css?v=d9580105" />
+  <link rel="preload" as="image" href="lilith.jpg?v=8d7015c2" />
   <!-- open connections early so her first reply and voice start faster -->
   <link rel="preconnect" href="https://api.anthropic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -61,12 +61,6 @@
         </div>
       </header>
 
-      <nav class="pills" aria-label="Explore">
-        <button id="exploreBtn" class="wheel-btn" type="button">✦ Explore</button>
-        <button id="wheelBtn" class="wheel-btn" type="button">🔮 Read my wheel</button>
-        <button id="bookBtn" class="wheel-btn" type="button">📖 Book</button>
-      </nav>
-
       <aside id="care" class="care" role="alert" hidden>
         <button id="careClose" type="button" aria-label="Close">✕</button>
         <p id="careText"></p>
@@ -86,6 +80,11 @@
           <p id="capYou" class="cap-you"></p>
           <p id="capHer" class="cap-her"></p>
         </div>
+        <nav class="pills" aria-label="Explore">
+          <button id="exploreBtn" class="wheel-btn" type="button">✦ Explore</button>
+          <button id="wheelBtn" class="wheel-btn" type="button">🔮 Read my wheel</button>
+          <button id="bookBtn" class="wheel-btn" type="button">📖 Book</button>
+        </nav>
       </div>
 
       <a class="chart-link" href="https://starchart13.com" target="_blank" rel="noopener">🔮 Run your 13-sign chart</a>
@@ -236,6 +235,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=519f2b79"></script>
+  <script type="module" src="app.js?v=b44f5b87"></script>
 </body>
 </html>

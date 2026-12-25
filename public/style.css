@@ -86,7 +86,7 @@ body {
 }
 
 .pills {
-  position: absolute; z-index: 4; top: 54px; left: 0; right: 0; padding: 0 8px;
+  flex: none; pointer-events: auto; /* below her face, so her horns and crown stay clear */
   display: flex; justify-content: center; gap: 7px;
 }
 .wheel-btn {
@@ -213,7 +213,7 @@ body {
   background: var(--neon-pink); color: #fff; font-size: 18px;
 }
 /* typing open: the text box takes the place of the chart link and the AI notice */
-.call:has(.type-form:not([hidden])) :is(.disclaimer, .chart-link) { display: none; }
+.call:has(.type-form:not([hidden])) :is(.disclaimer, .chart-link, .pills) { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .live { animation: none; }
@@ -362,3 +362,5 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 .live-row input { min-width: 0; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid #ffffff30; background: #140805ee; color: var(--text); font-size: 16px; }
 .live-row button { border: 0; border-radius: 14px; background: var(--neon-pink); color: #fff; font-size: 18px; }
 .transport button { white-space: nowrap; }
+@media (orientation: landscape) and (max-height: 500px) { .pills { position: fixed; z-index: 4; left: 14px; top: 58px; flex-direction: column; align-items: flex-start; } }
+@media (orientation: portrait) and (max-height: 710px) { .in-call .chart-link { display: none; } .in-call .tile.lilith { --controls: 118px; } body.show .tile.lilith { --controls: 150px; } }
