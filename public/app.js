@@ -3,7 +3,7 @@ import { CloudEars } from "./ears.js";
 import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey, KeyError, serverInfo, serverUrl, warmup } from "./claude.js";
 import { fixHeard, sayable } from "./say.js";
 import { careFor, provokes, remembers } from "./mind.js";
-import { getBanter, hushed, serious, setBanter, spareLine, splitLater } from "./banter.js";
+import { getBanter, hushed, joking, serious, setBanter, spareLine, splitLater } from "./banter.js";
 import { initRooms } from "./rooms.js";
 import { Voice, getCloudKey, setCloudKey, getVolume, setSpeaks, voiceSaved, canAskFaster } from "./voice.js";
 
@@ -650,7 +650,7 @@ const quietNow = () =>
   !ears.speaking && !document.hidden && !document.querySelector("dialog[open]") && !$("typeInput").value.trim() &&
   $("care").hidden && performance.now() - lastTouch > banter.delay * 1000;
 /** Something sad or serious came up in the last few messages. */
-const heavy = () => history.filter((m) => m.role === "user").slice(-4).some((m) => SAD.test(m.content) || serious(m.content));
+const heavy = () => history.filter((m) => m.role === "user").slice(-4).some((m) => (SAD.test(m.content) && !joking(m.content)) || serious(m.content));
 const jokesFit = () => !/^none\b/i.test(forLater) && !careFor(history) && !heavy() && !hushed(history) && !remembers(history.at(-2)?.content || "");
 
 async function buttIn() {

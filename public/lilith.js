@@ -6,7 +6,7 @@
 import { FaceMesh } from "./mesh.js";
 import { Fire } from "./fire.js";
 
-const IMAGE_URL = "lilith.jpg";
+const IMAGE_URL = "lilith.jpg?v=66737dd1";
 
 // Everything specific to the portrait lives here. To use another picture, replace lilith.jpg
 // and update these positions (in the image's own pixels).
@@ -850,7 +850,7 @@ export class Lilith {
           this.plain = true;
         }
       };
-      mask.src = "fire-mask.jpg";
+      mask.src = "fire-mask.jpg?v=dbb42f72";
     }
     if (k > 0) {
       // she goes dark, glowing red, brightest at the edges where the fire is
