@@ -654,6 +654,7 @@ const pauseEars = () => {
 $("exploreBtn").addEventListener("click", () => (pauseEars(), rooms.open("home")));
 $("bookBtn").addEventListener("click", () => (pauseEars(), rooms.open("book")));
 $("roomDialog").addEventListener("close", () => {
+  document.querySelector(".tile.lilith").append($("care"));
   if (inCall && state === "idle" && micOn && canHear()) startListening();
 });
 
@@ -674,6 +675,8 @@ function showCare(kind) {
     ...links.map(([href, textContent]) => Object.assign(document.createElement("a"), { href, textContent })),
     Object.assign(document.createElement("a"), { href: "https://findahelpline.com", target: "_blank", rel: "noopener", textContent: "Outside the US" }),
   );
+  const open = $("roomDialog").open ? $("roomDialog") : document.querySelector(".tile.lilith");
+  open.append($("care")); // an open dialog covers the page, so the card goes inside it
   $("care").hidden = false;
 }
 $("careClose").addEventListener("click", () => {

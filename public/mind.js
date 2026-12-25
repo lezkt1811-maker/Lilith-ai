@@ -58,7 +58,7 @@ export function mindFacts(mind, turns, room, chart) {
     const fits = new RegExp(`\\b(?:${book.words})\\b`, "i").test(text);
     const told = turns.some((t) => t.role === "assistant" && t.content.includes(book.title));
     if (asked) {
-      out.push(`# Your book\n${book.title}, by ${book.author}. ${book.description.join(" ")} You call it your book because it tells your story; ${book.author} wrote it. This is all you know about it. Never invent chapters, quotes, arguments, reviews or a price; if they want more, say the page on Amazon has it, and that the book button on this screen opens it.`);
+      out.push(`# Your book\n${book.title}, by ${book.author}. ${book.description.join(" ")} ${book.facts || ""} You call it your book because it tells your story; ${book.author} wrote it. This is all you know about it. Never invent chapters, quotes, arguments, reviews or a price; if they want more, say the page on Amazon has it, and that the book button on this screen opens it.`);
     } else if (fits && !told && said(turns, 99).length > 2) {
       out.push(`# Your book\nIf it fits naturally after you've answered, you may mention once, in one short sentence, that they might enjoy your book, ${book.title}. Don't describe it unless they ask. Skip it if they're upset or need practical help.`);
     } else out.push("Don't bring up the book in this reply.");
