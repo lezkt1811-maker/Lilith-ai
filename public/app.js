@@ -26,7 +26,7 @@ const GREETING = LIVE
   : "There you are. Sit, stay, leave when you like; I've always respected an exit. What should I call you?";
 
 const STATUS_TEXT = {
-  idle: "Mic muted · tap the mic or type",
+  idle: LIVE ? "Type a question for her" : "Mic muted · tap the mic or type",
   listening: "Listening…",
   thinking: "Lilith is listening to the dark…",
   speaking: "Lilith is speaking · tap her to interrupt",
@@ -614,13 +614,14 @@ async function startCall({ first = "", keep = false } = {}) {
     { role: "user", content: "(The caller has just joined the video call.)" },
     { role: "assistant", content: GREETING },
   ];
-  micOn = canHear();
+  // On a live show the microphone belongs to TikTok the whole time, or viewers would lose the sound.
+  micOn = !LIVE && canHear();
   call.classList.toggle("mic-on", micOn);
   $("micBtn").setAttribute("aria-pressed", String(micOn));
   if (!micOn && !LIVE) openTyping(true);
   // ask for the microphone now, while we're inside the tap
   // (in AI vs AI mode the mic stays free until she has finished her greeting)
-  if (useCloudEars() && !aiMode) ears.prepare(voice.ctx).catch(micBlocked);
+  if (micOn && useCloudEars() && !aiMode) ears.prepare(voice.ctx).catch(micBlocked);
   nightWind(1.8, 0.07);
 
   // Lilith greets you first
@@ -1128,7 +1129,7 @@ function showHostBar(on) {
   call.classList.toggle("host-hidden", !on);
 }
 function countWaiting() {
-  $("liveCount").textContent = waitingRoom.length ? `${waitingRoom.length} waiting for her` : "Talk to her, or type here";
+  $("liveCount").textContent = waitingRoom.length ? `${waitingRoom.length} waiting for her` : "Type to her here";
 }
 async function keepAwake() {
   try {
