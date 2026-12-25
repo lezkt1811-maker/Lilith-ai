@@ -300,6 +300,8 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 .entry { margin-bottom: 8px; border-radius: 10px; background: #2a120b; }
 .entry > summary { padding: 10px 12px; cursor: pointer; list-style: none; }
 .entry > p { margin: 0; padding: 0 12px 10px; line-height: 1.55; }
+.entry > .sources { font-size: 13px; color: var(--muted); }
+.sources a { color: var(--neon-teal); }
 .entry > .choice { width: auto; margin: 0 12px 12px; }
 .msg { max-width: 88%; margin: 0 0 10px; padding: 9px 13px; border-radius: 14px; background: #3a1a12; }
 .msg.you { margin-left: auto; background: #16322b; }

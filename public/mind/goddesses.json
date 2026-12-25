@@ -1,0 +1,551 @@
+[
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "inanna",
+  "title": "Inanna, Queen of Heaven",
+  "kind": "Ancient religion, Sumer",
+  "names": "in+an+as?",
+  "words": "sumer\\w*|uruk|descent|underworld|venus|dumuzi|queen of heaven",
+  "text": "Inanna is the Sumerian goddess of love, war and power. Her great city was Uruk, in what is now Iraq, and her sign, a bundle of reeds shaped like a gatepost, is already there around five thousand years ago, among the earliest writing. She is also the planet Venus, with a lion and an eight-pointed star. In her most famous poem she goes down to take the underworld, ruled by her sister Ereshkigal. At each of seven gates she must give something up. She is killed, brought back after three days, and sends her husband Dumuzi in her place. Documented: her cult and the poems. Debated: what the descent meant. Reading it as a woman’s journey to her true self is modern; in the poem she goes to widen her rule.",
+  "spark": "Inanna’s sign, a bundle of reeds, turns up among the earliest writing we have.",
+  "sources": [
+   {
+    "name": "Oracc, University of Pennsylvania: Inana/Ištar",
+    "url": "https://oracc.museum.upenn.edu/amgg/listofdeities/inanaitar/"
+   },
+   {
+    "name": "NOVA University Lisbon: Inana’s descent to the nether world",
+    "url": "https://run.unl.pt/bitstream/10362/177754/1/1871-Inanas_descent_to_the_nether_world-en.pdf"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "ishtar",
+  "title": "Ishtar of Babylon and Assyria",
+  "kind": "Ancient religion, Mesopotamia",
+  "names": "ishtars?|istar",
+  "words": "babylon\\w*|assyria\\w*|nineveh|gilgamesh|easter",
+  "text": "Ishtar is the Akkadian name of the goddess of love and war in Babylonia and Assyria. She seems to have begun as a separate goddess and was later merged with Sumerian Inanna. Assyrian kings called on Ishtar of Nineveh and Ishtar of Arbela in war, and texts sometimes give her a beard to show her warrior side. In the Epic of Gilgamesh she offers the hero marriage, he insults her with a list of her ruined lovers, and she sends the Bull of Heaven. One correction worth making: the word Easter does not come from Ishtar. Bede, an English monk writing in the 720s, linked it to a spring month named for a goddess called Eostre, and he is almost our only evidence for her.",
+  "spark": "Ishtar was sometimes described with a beard. It marked her as a warrior, and nobody in Assyria was brave enough to laugh.",
+  "sources": [
+   {
+    "name": "Oracc, University of Pennsylvania: Inana/Ištar",
+    "url": "https://oracc.museum.upenn.edu/amgg/listofdeities/inanaitar/"
+   },
+   {
+    "name": "Bede, The Reckoning of Time, chapter 15"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "ereshkigal",
+  "title": "Ereshkigal, Queen of the Great Below",
+  "kind": "Ancient religion, Mesopotamia",
+  "names": "eres\\w*[ -]?kigal|aresh ?kigal",
+  "words": "underworld|netherworld|nergal|descent|queen of the dead",
+  "text": "Ereshkigal’s name means Lady of the Great Earth. She ruled the Mesopotamian land of the dead in her own right. In the Sumerian poem of Inanna’s descent, the visiting sister is killed in her throne room, and Ereshkigal herself lies moaning in pain; the beings who win Inanna back do it by sympathizing with her. In a later Akkadian story the god Nergal comes down, pulls her from her throne, and becomes her husband and lord of the underworld. Documented: she is powerful in literature but had almost no temples or worship of her own. Modern reading: many people see the two sisters as two sides of one woman. That is interpretation, not something the ancient texts say.",
+  "spark": "The queen of the dead was won over by somebody saying, that sounds painful. Four thousand years on, it still works.",
+  "sources": [
+   {
+    "name": "Oracc, University of Pennsylvania: Ereškigal",
+    "url": "https://oracc.museum.upenn.edu/amgg/Listofdeities/Ereshkigal/index.html"
+   },
+   {
+    "name": "NOVA University Lisbon: Inana’s descent to the nether world",
+    "url": "https://run.unl.pt/bitstream/10362/177754/1/1871-Inanas_descent_to_the_nether_world-en.pdf"
+   },
+   {
+    "name": "NOVA University Lisbon: Nergal and Ereškigal",
+    "url": "https://run.unl.pt/bitstream/10362/169328/1/2295-Nergal_and_Ere_kigal-en.pdf"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "ninhursag",
+  "title": "Ninhursag, the mother goddess",
+  "kind": "Ancient religion, Sumer",
+  "names": "nin ?hur ?sag\\w*|ninmah|nintu\\w*|belet[ -]ili",
+  "words": "sumer\\w*|mother goddess|clay|birth goddess|omega",
+  "text": "Ninhursag, Lady of the Mountain, is one of several names for the Mesopotamian mother goddess; others are Ninmah, Nintur and Belet-ili. She appears from the Early Dynastic period, before 2350 BCE, and ranked with the highest gods, An, Enlil and Enki. Her sign looks like the Greek letter omega and is thought to show a womb, sometimes with a knife for cutting the cord. In the flood story Atrahasis the mother goddess shapes human beings from clay. In the later Babylonian creation epic, a male god does that work instead, and scholars see this as part of a wider pushing aside of goddesses. Her main city, Kesh, has never been found for certain.",
+  "spark": "The mother goddess once made people out of clay. In a later version of the story, a god gets the credit. I’d have words with that editor.",
+  "sources": [
+   {
+    "name": "Oracc, University of Pennsylvania: Mother goddess",
+    "url": "https://oracc.museum.upenn.edu/amgg/listofdeities/mothergoddess/"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "tiamat",
+  "title": "Tiamat, the first sea",
+  "kind": "Ancient myth, Babylon",
+  "names": "ti ?amats?",
+  "words": "babylon\\w*|enuma|marduk|dragon|chaos|primordial|creation myth",
+  "text": "Tiamat is the salt sea at the beginning of the Babylonian creation poem Enuma Elish. Her waters mix with the fresh water, Apsu, and the gods are born. When the young gods kill Apsu she goes to war, and Marduk kills her and builds the sky and earth from her body. Documented: she is hardly mentioned outside that poem, and no cult of hers is known. The famous dragon is later: the poem is vague about her shape, and no ancient picture is certainly her. Interpretation: some readers see an old mother goddess overthrown by a male god. The poem does glorify Marduk, but there is no proof that a real goddess religion lies behind it.",
+  "spark": "Everyone draws Tiamat as a dragon. Not one ancient picture is certainly her. They made it up and gave her bad skin.",
+  "sources": [
+   {
+    "name": "Oracc, University of Pennsylvania: Tiamat",
+    "url": "https://oracc.museum.upenn.edu/amgg/listofdeities/tiamat/"
+   },
+   {
+    "name": "World History Encyclopedia: Tiamat",
+    "url": "https://www.worldhistory.org/Tiamat/"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "isis",
+  "title": "Isis, the throne",
+  "kind": "Ancient religion, Egypt",
+  "names": "isis|aset",
+  "words": "egypt\\w*|osiris|horus|philae|nile|pharaoh|goddess of magic",
+  "text": "Isis, in Egyptian Aset, has a name that means seat or throne, and she wore a throne on her head. She is not named for certain before the Fifth Dynasty, around the twenty-fourth century BCE, and is then prominent in the Pyramid Texts. In myth she searches for her murdered husband Osiris, restores him by magic, and protects their son Horus. Her worship later spread across the Roman Empire; a jug found in London names a temple of Isis there. Her temple at Philae, on Egypt’s southern border, was among the last to close, in the sixth century under the emperor Justinian, and Nubian worshippers helped keep it alive. It is often said Mary’s images were copied from Isis nursing Horus. The likeness is real; a direct line is debated.",
+  "spark": "There was once a temple of Isis in London. We know because of a jug.",
+  "sources": [
+   {
+    "name": "National Geographic: Isis from Egypt to England",
+    "url": "https://on.natgeo.com/33vkmaK"
+   },
+   {
+    "name": "Archaeology magazine: When Isis Was Queen",
+    "url": "https://www.archaeology.org/exclusives/articles/10045"
+   },
+   {
+    "name": "EBSCO: Cult of Isis",
+    "url": "https://ebsco.com/research-starters/history/cult-isis"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "nephthys",
+  "title": "Nephthys, the other sister",
+  "kind": "Ancient religion, Egypt",
+  "names": "nep?h?thys|nepthis|nebet[ -]?hut",
+  "words": "egypt\\w*|osiris|mourning|funeral\\w*|sister",
+  "text": "Nephthys is the sister of Isis, Osiris and Seth, and in most accounts Seth’s wife. Her Egyptian name means Lady of the House, probably a temple or a noble house. She appears in the Pyramid Texts beside Isis, mourning Osiris and helping to restore him, and with Isis, Neith and Selket she guarded the dead. Coffins often show the two sisters at head and foot with their wings spread. Documented: she matters most in funeral texts and is far less often worshipped on her own. A story known mainly from the Greek writer Plutarch makes her the mother of Anubis by Osiris. Modern readers like her as the one who stays with the dead and the grieving.",
+  "spark": "Isis gets the statues. Nephthys is the sister who actually sat up all night with the dead.",
+  "sources": [
+   {
+    "name": "Global Egyptian Museum: Neith",
+    "url": "https://globalegyptianmuseum.org/glossary.aspx?id=264"
+   },
+   {
+    "name": "EBSCO: Cult of Isis",
+    "url": "https://ebsco.com/research-starters/history/cult-isis"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "sekhmet",
+  "title": "Sekhmet, the powerful one",
+  "kind": "Ancient religion, Egypt",
+  "names": "sek ?h?met|sakhmet|sechmet",
+  "words": "egypt\\w*|lioness|plague|beer|amenhotep|healing goddess",
+  "text": "Sekhmet means the powerful one. She is the lioness of war and plague, and also of healing, because whoever sends sickness can call it back; some of her priests are linked with medicine. In the Book of the Heavenly Cow, the sun god sends his Eye to punish humankind, she cannot stop killing, and he saves the rest by flooding the fields with beer dyed red. She thinks it is blood, drinks it, and calms down. Around 1390 to 1352 BCE the pharaoh Amenhotep the Third ordered an extraordinary number of statues of her. More than six hundred are known or traced; the total may have been 730, though why he wanted them is still discussed.",
+  "spark": "One pharaoh ordered at least six hundred statues of Sekhmet. That’s not devotion. That’s an apology.",
+  "sources": [
+   {
+    "name": "The Metropolitan Museum of Art: Statue of Sakhmet",
+    "url": "https://www.metmuseum.org/art/collection/search/544484"
+   },
+   {
+    "name": "Cambridge, Antiquaries Journal: Sekhmet statues in the British Museum",
+    "url": "https://resolve.cambridge.org/core/journals/antiquaries-journal/article/sekhmet-statues-from-the-reign-of-amenhotep-iii-in-the-british-museum-and-a-formerly-uncatalogued-head-fragment-a-reassessment/3E195F2213D24774843AD0AC2E164567"
+   },
+   {
+    "name": "North Carolina Museum of Art: Bust of Sekhmet",
+    "url": "https://learn.ncartmuseum.org/artwork/bust-of-the-goddess-sekhmet/"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "bastet",
+  "title": "Bastet, lioness before cat",
+  "kind": "Ancient religion, Egypt",
+  "names": "bastet|bast",
+  "words": "egypt\\w*|cats?|bubastis|lioness",
+  "text": "Bastet is remembered as a cat, but she began as a lioness. Her earliest traces are from the Second Dynasty, around 2800 BCE, and her great city was Bubastis in the Nile Delta. According to Egyptologists she was shown only as a lioness until the later New Kingdom; the cat came after, and with it thousands of cat mummies and little bronze cats given by worshippers. The Greek writer Herodotus, in the fifth century BCE, says her festival drew enormous crowds who came by boat with music, and drank more wine than in the whole rest of the year. That is his report, probably with some exaggeration. Egyptians paired her with Sekhmet: the same power, gentle or furious.",
+  "spark": "Bastet spent about two thousand years as a lioness before anyone painted her as a cat. Never assume the cat is the whole story.",
+  "sources": [
+   {
+    "name": "American Research Center in Egypt: Bastet",
+    "url": "https://arce.org/?p=2470"
+   },
+   {
+    "name": "University of Würzburg: Tell Basta, city of the cat goddess",
+    "url": "https://www.phil.uni-wuerzburg.de/en/tell-basta-bubastis/"
+   },
+   {
+    "name": "National Geographic: Egypt’s city of divine cats",
+    "url": "https://www.nationalgeographic.com/history/history-magazine/article/bubastis-egyptian-sacred-city-of-cats"
+   },
+   {
+    "name": "Herodotus, Histories, book 2"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "hathor",
+  "title": "Hathor, the golden one",
+  "kind": "Ancient religion, Egypt",
+  "names": "hat ?hor",
+  "words": "egypt\\w*|dendera|turquoise|music|dancing|joy|cow",
+  "text": "Hathor is the Egyptian goddess of joy, music, dance, beauty, love and motherhood, often shown with cow’s ears or horns and a sun disk. She is first clearly shown in the Fourth Dynasty, around 2600 BCE, though she may be older, and she had more temples than any other Egyptian goddess, the grandest at Dendera. In the Old Kingdom many high-ranking women served as her priestesses. Miners prayed to her as Lady of Turquoise at Serabit el-Khadim in Sinai. She has a fierce side too: in the Book of the Heavenly Cow, the goddess sent to destroy humankind is Hathor, who turns into Sekhmet. Egyptians did not separate joy and rage into good women and bad ones.",
+  "spark": "Egyptian miners in the Sinai built a temple to Hathor, Lady of Turquoise. A goddess of music, love and very good jewelry.",
+  "sources": [
+   {
+    "name": "Wikipedia: Hathor",
+    "url": "https://en.wikipedia.org/wiki/Hathor"
+   },
+   {
+    "name": "Getty: Who Was Hathor?",
+    "url": "https://www.getty.edu/news/who-was-hathor-egyptian-goddess-ancient-nubia/"
+   },
+   {
+    "name": "Ancient Egypt magazine: The temple of Hathor at Serabit el-Khadim",
+    "url": "https://the-past.com/ancient-egypt/145/travel/the-temple-of-hathor-at-serabit-el-khadim/"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "neith",
+  "title": "Neith, with bow and loom",
+  "kind": "Ancient religion, Egypt",
+  "names": "neith|nit of sais",
+  "words": "egypt\\w*|sais|weav\\w*|creator goddess|arrows?",
+  "text": "Neith is one of the oldest Egyptian goddesses we can trace. Her sign, crossed arrows, appears on First Dynasty monuments, around 3000 BCE, and probably earlier, and early queens carried her name, such as Neithhotep and Merneith. Her city was Sais in the Delta. She was a goddess of hunting and war, was said to have invented weaving, and with Isis, Nephthys and Selket protected the dead. In much later texts from the temple at Esna, of the Roman period, she creates the world and gives birth to the sun. The Greeks identified her with Athena. Worth keeping straight: her worship is very old, but the full story of her as the creator comes to us from late temple texts.",
+  "spark": "Five thousand years ago, queens of Egypt were named after a goddess with a bow. Neithhotep. Merneith. Say them once. It’s been a while.",
+  "sources": [
+   {
+    "name": "Global Egyptian Museum: Neith",
+    "url": "https://globalegyptianmuseum.org/glossary.aspx?id=264"
+   },
+   {
+    "name": "Wikipedia: Neith",
+    "url": "https://en.wikipedia.org/wiki/Neith"
+   },
+   {
+    "name": "Ancient Egypt Online: Neith",
+    "url": "https://ancientegyptonline.co.uk/neith/"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "anat",
+  "title": "Anat, who fought Death",
+  "kind": "Ancient religion, Ugarit and Canaan",
+  "names": "ana(?:t|th)",
+  "words": "ugarit\\w*|canaan\\w*|baal|warrior goddess|ramesses|syria\\w*",
+  "text": "Anat is a warrior goddess known best from clay tablets of about the thirteenth century BCE found at Ugarit, on the Syrian coast. In the Baal Cycle, when the storm god Baal is swallowed by Mot, who is Death, it is Anat who seizes Mot, cuts him down, and burns, grinds and scatters him like grain. She was also worshipped in Egypt, where Ramesses the Second claimed her as his protector. A papyrus from a Jewish community at Elephantine in Egypt, in the fifth century BCE, mentions a divine name, Anat-Yahu, and what it means is debated. Older books call her a fertility goddess and Baal’s lover; most specialists now say the texts do not support that well.",
+  "spark": "When Death swallowed the storm god, it was Anat who went and got him back. She did not negotiate.",
+  "sources": [
+   {
+    "name": "Wikipedia: Anat",
+    "url": "https://en.wikipedia.org/wiki/Anat"
+   },
+   {
+    "name": "University of Zurich, Iconography of Deities and Demons: Anat",
+    "url": "https://www.religionswissenschaft.uzh.ch/idd/prepublications/e_idd_anat.pdf"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "asherah",
+  "title": "Asherah, beside the altar",
+  "kind": "Ancient religion and archaeology, debated",
+  "names": "ashera\\w*|asherim|athirat",
+  "words": "canaan\\w*|israel\\w*|yahweh|god(?:'s|’s)? (?:have a |had a )?wife|wife of god|ugarit\\w*|bible|sacred tree|hebrew",
+  "text": "Athirat was a great goddess at Ugarit in Syria, wife of the high god El and mother of the gods. In the Hebrew Bible the word asherah usually means a sacred pole or tree beside an altar, which reformers cut down, and in a few places it seems to mean a goddess. Inscriptions from around 800 BCE found at Kuntillet Ajrud in the Sinai, and others at Khirbet el-Qom, bless people by Yahweh and his asherah. Documented: the words are there. Debated: whether they mean a goddess, perhaps seen as God’s wife, or the sacred object. Good scholars stand on both sides, so say that some Israelites may have honored her, not that it is proven.",
+  "spark": "There are blessings nearly twenty-eight centuries old that say, by Yahweh and his Asherah. Scholars have been arguing about that one small word ever since.",
+  "sources": [
+   {
+    "name": "Judith Hadley, The Cult of Asherah in Ancient Israel and Judah (Cambridge)",
+    "url": "https://assets.cambridge.org/97805216/62352/excerpt/9780521662352_excerpt.pdf"
+   },
+   {
+    "name": "Biblical Archaeology Society: Yahweh and his Asherah, the debate",
+    "url": "https://library.biblicalarchaeology.org/sidebar/yahweh-and-his-asherah-the-debate-continues"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "astarte",
+  "title": "Astarte of the Phoenicians",
+  "kind": "Ancient religion, Canaan and Phoenicia",
+  "names": "as(?:h)?tart\\w*|ashtoreth",
+  "words": "phoenicia\\w*|canaan\\w*|sidon|tyre|temple prostitut\\w*|sacred prostitut\\w*|aphrodite",
+  "text": "Astarte is the Phoenician and Canaanite counterpart of Ishtar. She appears in the tablets of Ugarit in the Late Bronze Age and later was a great goddess of Sidon and Tyre. In Egypt she was shown on horseback and tied to chariots and war. The Hebrew Bible calls her Ashtoreth and condemns her worship. Her cult reached Cyprus and may have helped shape Aphrodite, a link many scholars accept in some form. A correction worth making: books often say her temples ran on sacred prostitution. The ancient evidence is thin, late and mostly hostile, and historians such as Stephanie Budin argue that it never existed as an institution. It remains disputed.",
+  "spark": "People will tell you Astarte’s temples were full of sacred prostitutes. Ask for the evidence, and watch how quickly they remember an appointment.",
+  "sources": [
+   {
+    "name": "World History Encyclopedia: Astarte",
+    "url": "https://www.worldhistory.org/astarte/"
+   },
+   {
+    "name": "Wikipedia: Astarte",
+    "url": "https://en.wikipedia.org/wiki/Astarte"
+   },
+   {
+    "name": "Stephanie Budin, The Myth of Sacred Prostitution in Antiquity (Cambridge, 2008)"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "cybele",
+  "title": "Cybele, the Mountain Mother",
+  "kind": "Ancient religion, Anatolia and Rome",
+  "names": "cybele|kybele|sybele|magna mater",
+  "words": "phrygia\\w*|anatolia\\w*|great mother|galli|attis|rome|roman",
+  "text": "Cybele comes from Phrygia, in today’s Turkey, where inscriptions simply call her Matar, Mother. One title, Kubeliya, probably meaning of the mountain, gave the Greeks and Romans her name. In 204 BCE, during the war with Hannibal, Rome consulted its sacred books and officially brought her in as Magna Mater, the Great Mother, in the form of a dark stone from her homeland. She rides with lions. Her priests, the galli, castrated themselves and dressed in ways Romans thought feminine; Roman citizens were forbidden to join them. Claims that she goes straight back to the seated woman with big cats found at Çatalhöyük, some eight thousand years old, are possible but unproven.",
+  "spark": "In the middle of a war, Rome sent for a goddess from Turkey and she arrived as a rock. They won. I’m only reporting what happened.",
+  "sources": [
+   {
+    "name": "The Metropolitan Museum of Art: Eastern Religions in the Roman World",
+    "url": "https://www.metmuseum.org/essays/eastern-religions-in-the-roman-world"
+   },
+   {
+    "name": "Encyclopedia.com: Cybele",
+    "url": "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/cybele"
+   },
+   {
+    "name": "Livius: Cybele",
+    "url": "https://livius.org/articles/religion/cybele"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "artemis",
+  "title": "Artemis of the wild",
+  "kind": "Ancient religion, Greece",
+  "names": "artemis|diana",
+  "words": "greek|greece|ephes\\w*|brauron|huntress|hunting|bears?|virgin goddess",
+  "text": "Artemis is the Greek goddess of wild places, hunting, girls and childbirth. Her name appears to be on Mycenaean Greek tablets from Pylos, from around 1200 BCE. At Brauron near Athens, girls served her in a rite called playing the bear before they reached the age of marriage. Her temple at Ephesus was one of the seven wonders of the ancient world; the round shapes covering that statue have been called breasts, eggs or bull parts, and nobody knows for certain. She never marries. Modern readers love her as a woman who belongs to herself. The Greeks also feared her: she sent women sudden death as well as safe birth.",
+  "spark": "Little girls in ancient Greece once dressed up and danced as bears for Artemis. Best school trip in history.",
+  "sources": [
+   {
+    "name": "Artemis (Routledge), on the Linear B evidence",
+    "url": "https://perlego.com/book/1642962/artemis-pdf"
+   },
+   {
+    "name": "Museum Tusculanum Press: From Artemis to Diana",
+    "url": "https://hal-hprints.archives-ouvertes.fr/hprints-01056261v1/document"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "athena",
+  "title": "Athena, and the mother in the story",
+  "kind": "Ancient religion, Greece",
+  "names": "athena|athene|minerva|metis",
+  "words": "greek|greece|athens|parthenon|weaving|owl|war goddess",
+  "text": "Athena may be older than the city that shares her name. A tablet from Knossos on Crete, around 1400 BCE, records an offering to a-ta-na po-ti-ni-ja, which may mean the Lady of Athana, a place, rather than Lady Athena. In classical Greece she guards Athens and rules strategy, craft and weaving. In Hesiod’s poem, Zeus swallows her pregnant mother Metis, whose name means cunning wisdom, and Athena is born from his head. In Aeschylus’s play she sides with fathers because no mother bore her. Feminist readers point out that the myth hides a mother inside a father. That is a modern reading of an ancient text, and a fair one to discuss.",
+  "spark": "Athena had a mother. Zeus swallowed her. Her name was Metis, it means cunning wisdom, and she deserves to be mentioned.",
+  "sources": [
+   {
+    "name": "Harvard, Center for Hellenic Studies: From Athens to Crete and back",
+    "url": "https://classical-inquiries.chs.harvard.edu/from-athens-to-crete-and-back/"
+   },
+   {
+    "name": "University of Texas: Linear B and the origins of Greek religion",
+    "url": "https://sites.utexas.edu/scripts/wp-content/uploads/sites/3428/2020/05/1998-TGP-LinearBandtheOriginsofGreekReligion.pdf"
+   },
+   {
+    "name": "Hesiod, Theogony"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "hecate",
+  "title": "Hecate at the crossroads",
+  "kind": "Ancient religion, Greece and Caria",
+  "names": "he[ck]ate?|hekate|heckate",
+  "words": "greek|greece|crossroads?|witch\\w*|triple goddess|crone|maiden|torch\\w*|magic|moon goddess",
+  "text": "Hecate probably came to the Greeks from Caria, in what is now southwest Turkey, where her great sanctuary stood at Lagina, though her origins are debated. In Hesiod’s Theogony, around 700 BCE, she is no witch: Zeus honors her above all, and she gives success, victory and care of the young. The oldest images show one ordinary woman. The three-bodied form is credited to the sculptor Alcamenes in fifth century BCE Athens, and her ties to ghosts and sorcery grow from about then. A correction worth making: the maiden, mother and crone is not an ancient teaching about her. It was made popular by the poet Robert Graves in 1948 and became real and meaningful in modern paganism.",
+  "spark": "The maiden, mother and crone? A poet made that famous in 1948. The older Hecate was simply in charge.",
+  "sources": [
+   {
+    "name": "Ronald Hutton, Gresham College: Hecate, Mistress of Magic",
+    "url": "https://www.gresham.ac.uk/sites/default/files/transcript/R_2025_11_12_1137_Hutton_T.pdf"
+   },
+   {
+    "name": "Hesiod, Theogony"
+   },
+   {
+    "name": "World History Encyclopedia: Hecate",
+    "url": "https://www.worldhistory.org/hecate/"
+   },
+   {
+    "name": "University of Victoria: thesis on early Hekate",
+    "url": "https://dspace.library.uvic.ca/bitstreams/b69b3c79-4146-4966-af2f-b241450efbbd/download"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "demeter",
+  "title": "Demeter and the Mysteries",
+  "kind": "Ancient religion, Greece",
+  "names": "demeter|ceres",
+  "words": "greek|greece|eleusis|eleusinian|myster(?:y|ies)|harvest|grain|grief",
+  "text": "Demeter is the Greek goddess of grain. The Homeric Hymn to Demeter, from around 650 to 550 BCE, tells how Hades took her daughter Persephone with Zeus’s consent. Demeter searches, grieves, and lets nothing grow until the gods give way. At Eleusis near Athens this story stood behind secret rites held every year for over a thousand years. They were open to women and men, free and enslaved, if they spoke Greek and had no blood on their hands, and initiates came away with hope about death. The central secret was kept so well that we still don’t know it. The rites ended in the late fourth century CE, when emperors banned the old cults and Eleusis was sacked.",
+  "spark": "For about a thousand years people were let in on a secret at Eleusis, and not one of them properly spilled it. I couldn’t have done it.",
+  "sources": [
+   {
+    "name": "Fitzwilliam Museum, Cambridge: Eleusis, myth and mysteries",
+    "url": "https://fitzmuseum.cam.ac.uk/objects-and-artworks/highlights/context/stories-and-histories/eleusis-myth-and-mysteries"
+   },
+   {
+    "name": "Google Arts and Culture: The Eleusinian Mysteries",
+    "url": "https://artsandculture.google.com/story/igXxsW-t0JOvLQ"
+   },
+   {
+    "name": "Homeric Hymn to Demeter"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "persephone",
+  "title": "Persephone, taken and crowned",
+  "kind": "Ancient myth, Greece",
+  "names": "persephone|proserpin\\w*|kore",
+  "words": "greek|greece|hades|pomegranate|underworld|queen of the dead",
+  "text": "In the Homeric Hymn to Demeter, Persephone is picking flowers when Hades seizes her. Zeus had agreed to it; nobody asked her or her mother. She is let go, but because she has eaten pomegranate seed she must spend a third of each year below. That is the oldest full version. She is also a queen with real power: in Homer she is dread Persephone, ruling the dead beside Hades, and at Eleusis she was honored with her mother. Modern retellings where she goes down willingly, or chooses Hades, are new stories; no surviving ancient text tells it that way. They can still be meaningful, so long as nobody claims they are older than the abduction.",
+  "spark": "In the old hymn, nobody asked Persephone. Not the groom, not her father. The story only moves because her mother refuses to be reasonable.",
+  "sources": [
+   {
+    "name": "Homeric Hymn to Demeter"
+   },
+   {
+    "name": "Fitzwilliam Museum, Cambridge: Eleusis, myth and mysteries",
+    "url": "https://fitzmuseum.cam.ac.uk/objects-and-artworks/highlights/context/stories-and-histories/eleusis-myth-and-mysteries"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "medusa",
+  "title": "Medusa, before the monster",
+  "kind": "Ancient myth and art, Greece",
+  "names": "medusas?|gorgons?|gorgoneion",
+  "words": "greek|greece|perseus|poseidon|snakes? (?:hair|for hair)|ovid|turned to stone|evil eye",
+  "text": "In Hesiod, around 700 BCE, Medusa is one of three Gorgon sisters, the only mortal one, who lay with Poseidon in a soft meadow. Perseus beheads her, and Pegasus springs from her neck. In early Greek art she is a grinning, fanged face used on temples, shields and cups, probably to frighten harm away. From the fifth century BCE artists begin to make her beautiful. The version most people know is Roman: in Ovid’s Metamorphoses, finished about 8 CE, Neptune rapes her in Minerva’s temple, and the goddess turns her hair to snakes. That story is some seven centuries younger than Hesiod. The idea that Athena did it to protect her is modern, and for many survivors, a powerful one.",
+  "spark": "People once put Medusa’s face over the door to keep harm out. She wasn’t the monster. She was the security system.",
+  "sources": [
+   {
+    "name": "The Metropolitan Museum of Art: Medusa in Ancient Greek Art",
+    "url": "https://www.metmuseum.org/en/essays/medusa-in-ancient-greek-art"
+   },
+   {
+    "name": "The Metropolitan Museum of Art: Dangerous Beauty",
+    "url": "https://www.metmuseum.org/exhibitions/listings/2018/dangerous-beauty/exhibition-gallery"
+   },
+   {
+    "name": "Hesiod, Theogony"
+   },
+   {
+    "name": "Ovid, Metamorphoses, book 4"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "kali",
+  "title": "Kali, dark mother",
+  "kind": "Living religion, Hinduism",
+  "names": "kaa?li|chamunda",
+  "words": "hindu\\w*|india\\w*|tantra\\w*|shiva|bengal|devi|destroyer|shakti",
+  "text": "Kali is worshipped today by millions of Hindus, especially in Bengal. One of her earliest important texts is the Devi Mahatmya, from about the sixth century CE, where she bursts from the goddess Durga’s furious brow and drinks the blood of a demon whose every drop makes another demon. She wears severed heads and stands on the god Shiva. To her devotees she is Mother: she destroys evil and ego, and stands for time and freedom. British colonial writers painted her as a horror; in the early twentieth century she became a symbol of India’s independence movement. Western feminists adopted her later as an emblem of female rage. Speak of her with respect: she belongs to a living faith.",
+  "spark": "The British called Kali a horror. Her own people call her Ma. Mother. It depends whose side you were on.",
+  "sources": [
+   {
+    "name": "The Metropolitan Museum of Art: Household Gods, Kali",
+    "url": "https://www.metmuseum.org/perspectives/household-gods-kali-lithography"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "durga",
+  "title": "Durga, slayer of the buffalo demon",
+  "kind": "Living religion, Hinduism",
+  "names": "durga|mahishasura\\w*",
+  "words": "hindu\\w*|india\\w*|devi|navaratri|buffalo demon|shakti|warrior goddess",
+  "text": "Durga is the great warrior form of the Goddess in Hinduism. In the Devi Mahatmya, from around the fifth or sixth century CE, the gods cannot beat the buffalo demon Mahishasura, who can’t be killed by a man. Their combined fire becomes a goddess; each god hands her a weapon, and riding a lion she kills him. In the text she laughs, and she needs no husband to fight. The image is older than that text: small plaques of a goddess overcoming a buffalo are known from around the first centuries BCE and CE, at Nagar and Mathura. She is honored every autumn at Durga Puja and Navaratri. This is a living faith, so speak of her with respect.",
+  "spark": "Every god in heaven failed to stop one demon, so they handed their weapons to a woman. She laughed first. It’s in the text.",
+  "sources": [
+   {
+    "name": "Victoria and Albert Museum: Durga slaying the buffalo demon",
+    "url": "https://api.vam.ac.uk/v2/object/O66632"
+   },
+   {
+    "name": "eSamskriti: early images of Mahishasuramardini",
+    "url": "https://www.esamskriti.com/essays/textfile/15_6581_7684.txt"
+   },
+   {
+    "name": "The Metropolitan Museum of Art: Household Gods, Kali",
+    "url": "https://www.metmuseum.org/perspectives/household-gods-kali-lithography"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "sophia",
+  "title": "Sophia, Wisdom herself",
+  "kind": "Scripture and Gnostic texts",
+  "names": "sophia|chokh?mah|hokhmah|lady wisdom",
+  "words": "gnostic\\w*|wisdom|yaldabaoth|demiurge|proverbs|nag hammadi|aeons?|divine feminine|holy spirit",
+  "text": "Sophia is Greek for wisdom. In the Hebrew Bible, Proverbs 8, Wisdom speaks as a woman who was with God before the world was made. In several early Christian texts now called Gnostic, such as the Secret Book of John from about the second century, Sophia is a divine being who creates without her partner’s consent. The result is Yaldabaoth, an ignorant god who makes the material world and boasts he is the only one. She repents and helps to awaken humankind. Copies were found near Nag Hammadi in Egypt in 1945. The versions differ, and scholars debate whether Gnosticism is even one thing. Mainstream churches rejected these texts; Orthodox Christians still honor Holy Wisdom, usually meaning Christ.",
+  "spark": "In one ancient Christian text, the world gets made because Wisdom had an idea and didn’t ask permission. Honestly, that tracks.",
+  "sources": [
+   {
+    "name": "Proverbs 8"
+   },
+   {
+    "name": "University of Nottingham: Feminine Imagery in Gnostic Christian Literature",
+    "url": "https://eprints.nottingham.ac.uk/56867/1/Feminine%20Imagery%20in%20Gnostic%20Christian%20Literature_Nottingham%20file.pdf"
+   },
+   {
+    "name": "Encyclopedia.com: Sophia",
+    "url": "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/sophia"
+   }
+  ]
+ },
+ {
+  "group": "Goddesses and ancient religions",
+  "id": "onegoddess",
+  "title": "Was there one Great Goddess?",
+  "kind": "History and debate",
+  "names": "great goddess|one goddess|same goddess|matriarch\\w*|gimbutas",
+  "words": "mother goddess|prehistor\\w*|goddess religion|venus of willendorf|all goddesses|patriarch\\w*|before patriarchy|triple goddess",
+  "text": "A popular idea says the whole ancient world once worshipped one Great Goddess in peaceful societies led by women, until men overthrew them. Marija Gimbutas argued a version of this from Neolithic figurines, and it inspired modern goddess spirituality. Most archaeologists and historians don’t accept it as history: figurines without writing can’t tell us what they meant, powerful goddesses were often worshipped where women had few rights, and goddesses from different lands had their own stories. What is well documented: goddesses were many, some were among the highest gods, some lost ground over time, and women did serve as priestesses and leaders. Seeing them all as one can be a sincere modern faith. It isn’t proof about the past.",
+  "spark": "I’d love to tell you women ruled the whole ancient world. I can’t prove it. What I can prove is better, because nobody can take it from you.",
+  "sources": [
+   {
+    "name": "Cynthia Eller, The Myth of Matriarchal Prehistory (Beacon Press, 2000)"
+   },
+   {
+    "name": "Oracc, University of Pennsylvania: Mother goddess",
+    "url": "https://oracc.museum.upenn.edu/amgg/listofdeities/mothergoddess/"
+   }
+  ]
+ }
+]

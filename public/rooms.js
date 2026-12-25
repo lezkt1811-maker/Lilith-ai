@@ -46,7 +46,7 @@ export function initRooms({ dialog, loadMind, begin, sendLetter, readAloud, getL
           lastSoul = i;
           go("soul", i, r.soul.say);
         }),
-        card(r.library.icon, r.library.name, "Her history, women’s history, and all 13 signs", () => open("library")),
+        card(r.library.icon, r.library.name, "Goddesses, women’s history, and all 13 signs", () => open("library")),
         card("📖", "The book", "The Gospel of Lilith and Eve", () => open("book")),
         card("✨", site.name, "Your free true-sky birth chart", () => open("site")),
         card("💬", "Our conversation", "Read back what you two said", () => open("log")),
@@ -111,6 +111,7 @@ export function initRooms({ dialog, loadMind, begin, sendLetter, readAloud, getL
         el("details", { className: "entry" },
           el("summary", {}, el("strong", { textContent: x.title }), el("small", { textContent: x.kind })),
           p(x.text),
+          x.sources && el("p", { className: "sources" }, "Sources: ", ...x.sources.flatMap((s, i) => [i ? " · " : "", s.url ? el("a", { href: s.url, target: "_blank", rel: "noopener", textContent: s.name }) : s.name])),
           button("Ask her about this", () => go("library", library.indexOf(x), `Tell me about this: ${x.title}.`)));
       const draw = () => {
         const q = find.value.trim().toLowerCase();

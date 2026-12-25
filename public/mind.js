@@ -1,6 +1,8 @@
 // Puts together what Lilith needs to know for the reply she's about to give. Used by the page and
 // the Worker. Her character, library, guidance and book are plain files in mind/: edit those.
-export const MIND_FILES = ["persona.txt", "library.json", "astrology.json", "guide.json", "book.json", "site.json"];
+export const MIND_FILES = ["persona.txt", "library.json", "astrology.json", "guide.json", "book.json", "site.json",
+  // more collections for the library go at the end; each is a list of entries like library.json
+  "goddesses.json"];
 
 const CRISIS = /\b(suicid\w*|kill(?:ing)? myself|end(?:ing)? (?:my life|it all)|take my own life|(?:want|wanna|going) (?:to )?die\b|better off (?:dead|without me)|(?:don'?t|do not) want to (?:live|be here|be alive|wake up|exist)|no reason to live|(?:hurt|harm|cut)(?:ting|ing)? myself|self[- ]?harm\w*)/i;
 const DANGER = /\b(?:hits?|beats?|punch(?:es|ed)?|slap(?:s|ped)?|chok(?:es|ed)|strangl(?:es|ed)|kick(?:s|ed)?|shov(?:es|ed)|rap(?:es|ed)|assault(?:s|ed)?|threaten(?:s|ed)?|stalk(?:s|ed|ing)?) me\b|\b(?:afraid|scared|terrified) of (?:him|her|them|my (?:husband|wife|boyfriend|girlfriend|partner|ex|dad|father|mom|mother))\b|\b(?:won'?t|doesn'?t|wouldn'?t|never) lets? me (?:leave|go|out|work|see|have)|\b(?:takes?|took|controls?|checks?|tracks?|hid|hides) (?:all )?my (?:phone|money|paycheck|keys|car|location|passport|messages)\b|\babus(?:e[ds]?|ive|er|ing)\b|domestic violence|he(?:'s| is) going to (?:hurt|kill)/i;
@@ -11,7 +13,16 @@ const PROVOKED = /\b(?:kneel|obey|know your place|submit to|shut up|get back to 
 const said = (turns, n) => turns.filter((t) => t.role === "user").slice(-n).map((t) => String(t.content));
 
 /** The files, in the order of MIND_FILES, as one object. */
-export const makeMind = ([persona, library, astrology, guide, book, site]) => ({ persona, library: [...library, ...astrology], guide, book, site });
+export const makeMind = ([persona, library, astrology, guide, book, site, ...more]) => ({
+  persona,
+  // the word patterns are prepared once here, so looking things up stays quick with hundreds of entries
+  library: [...library, ...astrology, ...more.flat()].map((e) => ({ ...e, find: new RegExp(`\\b(?:${e.words})\\b`, "gi"), called: e.names ? new RegExp(`\\b(?:${e.names})\\b`, "gi") : null })),
+  guide,
+  book,
+  site,
+});
+/** How well a library entry fits. Being called by name counts most, so a broad word like "ancient" can't crowd it out. */
+const fit = (e, text) => (text.match(e.find) || []).length + (e.called ? 6 * Math.min(2, (text.match(e.called) || []).length) : 0);
 
 /** "crisis", "assault", "danger", "eating" or "". Looks back a few messages, so care doesn't stop after one reply. */
 export function careFor(turns) {
@@ -47,11 +58,11 @@ export function mindFacts(mind, turns, room, chart) {
   if (rule && (!care || room.id === "letters")) out.push(`# Where you are\n${rule.replace("{t}", topic)}`);
 
   const hits = library
-    .map((e) => ({ e, score: e.title === topic ? 99 : (text.match(new RegExp(`\\b(?:${e.words})\\b`, "gi")) || []).length }))
+    .map((e) => ({ e, score: e.title === topic ? 99 : fit(e, text) }))
     .filter((h) => h.score && !(care && h.score < 99))
     .sort((a, b) => b.score - a.score)
     .slice(0, about ? 6 : 4);
-  if (hits.length) out.push(`# Library notes that may fit\nUse only what helps, in your own words.\n${hits.map(({ e }) => `- ${e.title} (${e.kind}): ${e.text}`).join("\n")}`);
+  if (hits.length) out.push(`# Library notes that may fit\nUse only what helps, in your own words.\n${hits.map(({ e }) => `- ${e.title} (${e.kind}): ${e.text}${e.sources ? ` [Sources, only if asked: ${e.sources.map((s) => s.name).join("; ")}]` : ""}`).join("\n")}`);
 
   if (book.title && !care) {
     const asked = /\b(?:books?|gospel|amazon|author|read more)\b/i.test(now);
