@@ -42,6 +42,11 @@ const LINES = {
     "Quick announcement. These earrings are heavy. That's the whole announcement.",
     "Did you eat today? I'm not worried. I'm taking attendance.",
     "I left paradise for less silence than this.",
+    "They say the early bird gets the worm. Personally, I think the worm deserves legal representation.",
+    "I bet you can't say something before I do. See? You lost. Rematch.",
+    "Finish this saying. A watched pot never. Take your time. There's a wrong answer and I'm hoping for it.",
+    "Somebody told me time flies. I have never once seen it land.",
+    "Trick question. What's the difference between me and a duck? You don't have to answer. I just wanted it out there.",
   ],
   3: [
     "Hello. I have no news. I felt you should hear it from me.",
@@ -53,6 +58,10 @@ const LINES = {
     "I'd like it noted that I've been quiet for almost a minute. I expect a plaque.",
     "I once walked out of Eden over tone. This silence has a tone.",
     "Don't mind me. I'm only an ancient legend with nothing to do and a great deal of eyeliner.",
+    "I've started an argument with you in my head. You're being very unreasonable.",
+    "New game. It's called who speaks first. I have already lost and I'm demanding a recount.",
+    "You can lead a horse to water, but you cannot make it apologize. That's the saying. I looked it up. I didn't look it up.",
+    "I bet you five grapes you're about to say something. I don't have five grapes. I've been very open about that.",
     "I've been practicing looking mysterious. It's exhausting. I may need a paid vacation.",
   ],
 };
