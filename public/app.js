@@ -81,8 +81,14 @@ function note(text, ms = 5000, important = false) {
 // ---------- speech output ----------
 const voice = new Voice();
 voice.onSlow = () => {
-  if (canAskFaster()) note("Her voice is slow on this phone · tap 🔊 to speed it up", 9000, true);
+  if (!canAskFaster()) return;
+  // On Wi-Fi, fetch the faster version by herself. On mobile data, it's the visitor's choice.
+  if (navigator.connection?.type === "wifi" && !navigator.connection.saveData) {
+    note("Speeding up her voice for this phone…", 5000);
+    voice.kokoro.faster();
+  } else note("Her voice is slow on this phone · on Wi-Fi, tap 🔊 then ⚡", 9000, true);
 };
+voice.kokoro.onbusy = (on) => (lilith.busy = on);
 // How she's speaking right now: one of the STYLES in voice.js, chosen once for each reply.
 let style = "everyday";
 const SAD = /\b(?:lonely|alone|sad|cry(?:ing)?|cried|heartbroken|heartbreak|broke up|break ?up|divorc\w*|griev\w*|grief|died|passed away|miss (?:him|her|them)|anxious|anxiety|depress\w*|overwhelmed|exhausted|ashamed|worthless|hopeless|feel(?:ing)? (?:so )?(?:lost|empty|numb|down|low|broken)|betrayed|cheat(?:ed|ing) on|hurt(?:s|ing)?|scared|afraid|struggling)\b/i;
@@ -493,8 +499,10 @@ async function sendUserMessage(text) {
     for (;;) {
       m = sentenceBuf.match(sentence);
       if (!(m && (m[2] || final))) m = sentenceBuf.length > 160 ? sentenceBuf.match(clause) : null;
+      // On a slow phone, long sentences go in shorter pieces, so she's never silent for long.
+      if (voice.slowness > 0.9 && (m ? m[1].length : sentenceBuf.length) > 80) m = sentenceBuf.match(/^([^.!?]{35,}?[,;:—–])(\s+)(?=[^\d\s])/) || m;
       // Her opening words go out at the first natural pause, so her voice starts sooner.
-      const early = !started && sentenceBuf.match(/^([^.!?]{16,}?[,;:—–])(\s+)(?=[^\d\s])/);
+      const early = !started && sentenceBuf.match(/^([^.!?]{8,}?[,;:—–])(\s+)(?=[^\d\s])/);
       if (early && (!m || m[1].length > early[1].length + 25)) m = early;
       if (!m) break;
       started = true;
@@ -995,6 +1003,7 @@ $("voiceBtn").addEventListener("click", () => {
   $("speaks").checked = voice.speaks;
   $("volume").value = getVolume() * 100;
   $("banterOn").checked = banter.on;
+  $("speedNote").textContent = voice.slowness ? `On this phone, 1 second of speech takes her ${voice.slowness.toFixed(1)} seconds to make.` : "";
   $("banterDelay").value = String(banter.delay);
   $("banterLevel").value = String(banter.level);
   $("faster").hidden = !canAskFaster();

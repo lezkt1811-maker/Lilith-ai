@@ -156,7 +156,11 @@ async function pump() {
   try {
     const phonemes = await toPhonemes(msg.text);
     const t0 = performance.now();
-    const { audio: data, sampling_rate } = await tts.generate(msg.text, { voice: VOICE, speed: (msg.speed || 1) / DEPTH });
+    const options = { voice: VOICE, speed: (msg.speed || 1) / DEPTH };
+    // the sounds are already worked out for her lips, so don't work them out twice
+    const { audio: data, sampling_rate } = phonemes
+      ? await tts.generate_from_ids(tts.tokenizer(phonemes, { truncation: true }).input_ids, options)
+      : await tts.generate(msg.text, options);
     const sr = Math.round(sampling_rate * DEPTH);
     const slowness = (performance.now() - t0) / 1000 / (data.length / sr); // over 1: slower than she talks
     self.postMessage({ type: "audio", id: msg.id, data, sr, phonemes, slowness }, [data.buffer]);
