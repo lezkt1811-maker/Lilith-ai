@@ -3,6 +3,8 @@
 //   POST /api/chat    { history, snapshot?, chart? } -> streamed reply (SSE)
 //   POST /api/chart   { images: [jpeg data URLs] } -> { chart }   (reads StarChart13 screenshots)
 //   POST /api/stt     recorded audio -> { text }        (hears people in Brave, Firefox...)
+//   POST /api/tts     { text } -> audio/mpeg            (her voice, the same one Medusa has; no key)
+//   GET  /api/line?t= one of her fixed lines, recorded once and kept, so it costs nothing to say
 //
 // She thinks with Google Gemini's free tier. When a model reaches its free limit she moves to the
 // next one, then to Cloudflare's own free AI, so she keeps talking.
@@ -21,6 +23,14 @@ const GEMINI_MODELS = [
 ];
 const BACKUP_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const HEARING_MODEL = "@cf/openai/whisper-large-v3-turbo";
+const VOICE_MODEL = "@cf/deepgram/aura-1"; // answers in about half a second
+const SPEAKER = "luna"; // the voice Medusa uses
+// Her voice and her backup brain share one free daily allowance (10,000 neurons) with Medusa, and
+// speaking uses it fastest: about 1,364 per 1,000 letters. Both of them count their letters in the
+// same place, and stop here, so talking stays free. The count starts over at midnight UTC. When it's
+// used up, new calls use the voice made on the visitor's own device.
+const VOICE_LETTERS_A_DAY = 5500;
+const ROOM_FOR_A_CALL = 400; // a new call isn't started on the fast voice with less than this left
 const ORIGINS = ["https://lezkt1811-maker.github.io", "https://starchart13.com", "https://www.starchart13.com"];
 // Google's terms don't allow the free tier for visitors in the EEA, UK or Switzerland:
 // they get the Cloudflare brain.
@@ -63,12 +73,13 @@ const restUntil = {}; // model -> time when it may be tried again
 const resting = (m) => (restUntil[m] || 0) > Date.now();
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
     const cors = {
       "Access-Control-Allow-Origin": ORIGINS.includes(origin) ? origin : ORIGINS[0],
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Max-Age": "86400", // otherwise the browser asks permission before almost every message
       Vary: "Origin",
     };
     const json = (data, status = 200) => Response.json(data, { status, headers: { ...cors, "Cache-Control": "no-store" } });
@@ -77,12 +88,13 @@ export default {
     const { pathname } = new URL(request.url);
     const gemini = !!env.GEMINI_API_KEY && !NO_FREE_GEMINI.has(request.cf?.country);
     if (pathname === "/api/health") {
-      return json({ ok: true, brain: gemini ? "gemini" : "cloudflare", stt: true });
+      return json({ ok: true, brain: gemini ? "gemini" : "cloudflare", stt: true, tts: !resting(VOICE_MODEL) && (await lettersUsed(env)) < VOICE_LETTERS_A_DAY - ROOM_FOR_A_CALL });
     }
+    if (pathname === "/api/line") return await keptLine(new URL(request.url).searchParams.get("t") || "", env, cors, json);
     if (request.method !== "POST") return json({ error: "Not found" }, 404);
     if (!ORIGINS.includes(origin)) return json({ error: "Lilith only answers on her own pages." }, 403);
     if (env.LIMITER) {
-      const { success } = await env.LIMITER.limit({ key: request.headers.get("CF-Connecting-IP") || "anon" });
+      const { success } = await env.LIMITER.limit({ key: `${request.headers.get("CF-Connecting-IP") || "anon"}${pathname}` });
       if (!success) return json({ error: "Slow down. I've got all night; give me a minute." }, 429);
     }
 
@@ -90,6 +102,7 @@ export default {
       if (pathname === "/api/chat") return await chat(request, env, gemini, cors, json);
       if (pathname === "/api/chart") return await readChart(request, env, json);
       if (pathname === "/api/stt") return await hear(request, env, json);
+      if (pathname === "/api/tts") return await say(request, env, ctx, cors, json);
       return json({ error: "Not found" }, 404);
     } catch (err) {
       console.error(pathname, err?.message);
@@ -265,4 +278,48 @@ function toBase64(bytes) {
   let s = "";
   for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));
   return btoa(s);
+}
+
+// ---------------- speaking ----------------
+let spoken = { day: "", letters: Infinity }; // the count as this copy of the Worker last saw it
+const utcDay = () => new Date().toISOString().slice(0, 10);
+/** Adds to today's count of spoken letters and returns the total. If it can't count, she doesn't spend. */
+async function lettersUsed(env, more = 0) {
+  try {
+    const day = utcDay();
+    const row = await env.DB.prepare("INSERT INTO voice (day, chars) VALUES (?1, ?2) ON CONFLICT (day) DO UPDATE SET chars = chars + ?2 RETURNING chars").bind(day, more).first();
+    spoken = { day, letters: row.chars };
+    return row.chars;
+  } catch (err) {
+    console.error("voice count", err.message);
+    return Infinity;
+  }
+}
+/** Her greeting and opening words are kept in the database (table "lines"), recorded in the same voice. */
+async function keptLine(text, env, cors, json) {
+  const row = await env.DB.prepare("SELECT sound FROM lines WHERE line = ?1").bind(`${SPEAKER}|${text}`).first().catch(() => null);
+  if (!row?.sound) return json({ error: "Not found" }, 404);
+  return new Response(new Uint8Array(row.sound), { headers: { ...cors, "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=2592000" } });
+}
+async function say(request, env, ctx, cors, json) {
+  const body = await request.json().catch(() => ({}));
+  const text = typeof body.text === "string" ? body.text.trim().slice(0, 400) : "";
+  if (!text) return json({ error: "text is required" }, 400);
+  const usedUp = () => json({ error: "Her fast voice is used up for today", usedUp: true }, 429);
+  if (resting(VOICE_MODEL)) return usedUp();
+  const room = spoken.day === utcDay() && spoken.letters + text.length < VOICE_LETTERS_A_DAY - 500;
+  const count = lettersUsed(env, text.length);
+  // Well under the limit: count and speak at the same time. Near it, or unsure: count first.
+  if (room) ctx.waitUntil(count);
+  else if ((await count) > VOICE_LETTERS_A_DAY) return usedUp();
+  try {
+    const res = await env.AI.run(VOICE_MODEL, { text, speaker: SPEAKER }, { returnRawResponse: true });
+    if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 300)}`);
+    return new Response(res.body, { headers: { ...cors, "Content-Type": "audio/mpeg" } });
+  } catch (err) {
+    console.error(VOICE_MODEL, err.message);
+    if (!/neuron|allocation/i.test(err.message)) return json({ error: "Her voice needs a moment" }, 502);
+    restUntil[VOICE_MODEL] = Date.now() + 3600e3;
+    return usedUp();
+  }
 }
