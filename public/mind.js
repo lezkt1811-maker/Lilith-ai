@@ -70,7 +70,12 @@ export function mindFacts(mind, turns, room, chart) {
   }
   // Uninvited Commentary Mode (see banter.js); never when someone needs care
   const humor = guide.banter?.levels?.[room?.humor];
-  if (humor && !care) out.push(`${guide.banter.rule}\n${humor}`);
+  if (humor && !care) {
+    // a few different comic moves each time, so she never settles into one kind of joke
+    const deck = [...(guide.banter.moves || [])];
+    const hand = Array.from({ length: room.humor <= 3 ? Math.min(deck.length, room.humor + 1) : 0 }, () => deck.splice(Math.floor(Math.random() * deck.length), 1)[0]);
+    out.push([guide.banter.rule, humor, ...(hand.length ? [guide.banter.movesIntro, ...hand.map((m) => `- ${m}`)] : [])].join("\n"));
+  }
   if (guide.last && !care) out.push(guide.last);
   if (humor && !care) out.push(guide.banter.later);
   return out.length ? `\n\n${out.join("\n\n")}` : "";
