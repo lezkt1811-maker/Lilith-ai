@@ -602,13 +602,13 @@ async function startCall({ first = "", keep = false } = {}) {
     { role: "user", content: "(The caller has just joined the video call.)" },
     { role: "assistant", content: GREETING },
   ];
-  micOn = canHear() && !LIVE; // on stage the host types the comments, and the live app needs the microphone
+  micOn = canHear();
   call.classList.toggle("mic-on", micOn);
   $("micBtn").setAttribute("aria-pressed", String(micOn));
   if (!micOn && !LIVE) openTyping(true);
   // ask for the microphone now, while we're inside the tap
   // (in AI vs AI mode the mic stays free until she has finished her greeting)
-  if (useCloudEars() && !aiMode && !LIVE) ears.prepare(voice.ctx).catch(micBlocked);
+  if (useCloudEars() && !aiMode) ears.prepare(voice.ctx).catch(micBlocked);
   nightWind(1.8, 0.07);
 
   // Lilith greets you first
@@ -1117,7 +1117,7 @@ function showHostBar(on) {
   call.classList.toggle("host-hidden", !on);
 }
 function countWaiting() {
-  $("liveCount").textContent = waitingRoom.length ? `${waitingRoom.length} waiting for her` : "Type a comment, or paste it";
+  $("liveCount").textContent = waitingRoom.length ? `${waitingRoom.length} waiting for her` : "Talk to her, or type here";
 }
 async function keepAwake() {
   try {

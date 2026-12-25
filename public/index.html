@@ -26,8 +26,8 @@
       } catch {}
     })();
   </script>
-  <script type="importmap">{"imports":{"./app.js":"./app.js?v=24f54018","./banter.js":"./banter.js?v=24f54018","./chart.js":"./chart.js?v=24f54018","./claude.js":"./claude.js?v=24f54018","./config.js":"./config.js?v=24f54018","./ears.js":"./ears.js?v=24f54018","./fire.js":"./fire.js?v=24f54018","./kokoro-worker.js":"./kokoro-worker.js?v=24f54018","./lilith.js":"./lilith.js?v=24f54018","./lips.js":"./lips.js?v=24f54018","./mesh.js":"./mesh.js?v=24f54018","./mind.js":"./mind.js?v=24f54018","./request.js":"./request.js?v=24f54018","./rooms.js":"./rooms.js?v=24f54018","./say.js":"./say.js?v=24f54018","./sky.js":"./sky.js?v=24f54018","./voice.js":"./voice.js?v=24f54018"}}</script>
-  <link rel="stylesheet" href="style.css?v=127e4076" />
+  <script type="importmap">{"imports":{"./app.js":"./app.js?v=f5e59b1b","./banter.js":"./banter.js?v=f5e59b1b","./chart.js":"./chart.js?v=f5e59b1b","./claude.js":"./claude.js?v=f5e59b1b","./config.js":"./config.js?v=f5e59b1b","./ears.js":"./ears.js?v=f5e59b1b","./fire.js":"./fire.js?v=f5e59b1b","./kokoro-worker.js":"./kokoro-worker.js?v=f5e59b1b","./lilith.js":"./lilith.js?v=f5e59b1b","./lips.js":"./lips.js?v=f5e59b1b","./mesh.js":"./mesh.js?v=f5e59b1b","./mind.js":"./mind.js?v=f5e59b1b","./request.js":"./request.js?v=f5e59b1b","./rooms.js":"./rooms.js?v=f5e59b1b","./say.js":"./say.js?v=f5e59b1b","./sky.js":"./sky.js?v=f5e59b1b","./voice.js":"./voice.js?v=f5e59b1b"}}</script>
+  <link rel="stylesheet" href="style.css?v=97ce71cc" />
   <link rel="preload" as="image" href="lilith.jpg?v=66737dd1" />
   <!-- open connections early so her first reply and voice start faster -->
   <link rel="preconnect" href="https://api.anthropic.com" crossorigin />
@@ -96,12 +96,12 @@
     <!-- Live show (add ?live to the address): the host passes her viewers' comments -->
     <form id="liveForm" class="live-form" hidden>
       <div class="live-top">
-        <span id="liveCount" role="status">Type a comment, or paste it</span>
+        <span id="liveCount" role="status">Talk to her, or type here</span>
         <button type="button" id="liveHide">Hide this</button>
       </div>
       <div class="live-row">
-        <input id="liveWho" autocomplete="off" placeholder="Name" maxlength="30" aria-label="Viewer's name" />
-        <input id="liveAsk" autocomplete="off" placeholder="Their comment" maxlength="400" aria-label="Viewer's comment" />
+        <input id="liveWho" autocomplete="off" placeholder="Name?" maxlength="30" aria-label="Viewer's name" />
+        <input id="liveAsk" autocomplete="off" placeholder="Say something to Lilith" maxlength="400" aria-label="Viewer's comment" />
         <button type="submit" aria-label="Give it to Lilith">➤</button>
       </div>
     </form>
@@ -234,6 +234,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=24f54018"></script>
+  <script type="module" src="app.js?v=f5e59b1b"></script>
 </body>
 </html>
