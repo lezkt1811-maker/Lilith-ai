@@ -500,7 +500,8 @@ async function sendUserMessage(text) {
       m = sentenceBuf.match(sentence);
       if (!(m && (m[2] || final))) m = sentenceBuf.length > 160 ? sentenceBuf.match(clause) : null;
       // On a slow phone, long sentences go in shorter pieces, so she's never silent for long.
-      if (voice.slowness > 0.9 && (m ? m[1].length : sentenceBuf.length) > 80) m = sentenceBuf.match(/^([^.!?]{35,}?[,;:—–])(\s+)(?=[^\d\s])/) || m;
+      if (voice.slowness > 0.9 && (m ? m[1].length : sentenceBuf.length) > 70)
+        m = sentenceBuf.match(/^([^.!?]{24,}?[,;:—–])(\s+)(?=[^\d\s])/) || sentenceBuf.match(/^([^.!?,;:]{38,}?)(\s+)(?=(?:and|but|because|who|which|that|when|while|so|or|than|before|after|until|where|if|like)\s[^.!?]{12,})/) || m;
       // Her opening words go out at the first natural pause, so her voice starts sooner.
       const early = !started && sentenceBuf.match(/^([^.!?]{8,}?[,;:—–])(\s+)(?=[^\d\s])/);
       if (early && (!m || m[1].length > early[1].length + 25)) m = early;
@@ -970,7 +971,7 @@ function preloadVoice() {
     else if (s.type === "progress" && s.phase === "gpu") fasterNote(`Downloading… ${s.progress}%`);
     else if (s.type === "upgraded") {
       fasterNote("Done. She answers faster on this phone now.");
-      voice.slowness = 0;
+      voice.slowness = 0; // measured again from her next words
     } else if (s.type === "upgrade-skipped") {
       console.info("GPU voice not used:", s);
       const never = /not faster|no WebGPU|silent audio/.test(s.message);
@@ -1003,12 +1004,13 @@ $("voiceBtn").addEventListener("click", () => {
   $("speaks").checked = voice.speaks;
   $("volume").value = getVolume() * 100;
   $("banterOn").checked = banter.on;
-  $("speedNote").textContent = voice.slowness ? `On this phone, 1 second of speech takes her ${voice.slowness.toFixed(1)} seconds to make.` : "";
+  $("speedNote").textContent = voice.slowCount ? `On this phone, 1 second of speech takes her ${voice.slowness.toFixed(1)} seconds to make.` : "";
   $("banterDelay").value = String(banter.delay);
   $("banterLevel").value = String(banter.level);
   $("faster").hidden = !canAskFaster();
   $("voiceDialog").showModal();
 });
+document.querySelector(".top-right").addEventListener("click", (e) => e.stopPropagation()); // or the tap would interrupt her
 $("voiceDone").addEventListener("click", () => $("voiceDialog").close());
 $("voiceDialog").addEventListener("click", (e) => e.target === $("voiceDialog") && $("voiceDialog").close());
 $("speaks").addEventListener("change", (e) => {

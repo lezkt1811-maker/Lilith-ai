@@ -163,6 +163,8 @@ export class Voice {
     this.levelBuf = null;
     this.paused = false;
     this.speaks = getSpeaks(); // off: her replies are captions only
+    // seconds of work for each second of speech here, remembered from last time; phones start with a guess
+    this.slowness = Number(store.get("lilith.slowness")) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 1.1 : 0);
     this.onSlow = null; // called once if this device makes her voice slower than she talks
     this.timers = new Set();
     this.kokoro = new KokoroClient();
@@ -267,7 +269,8 @@ export class Voice {
       const made = await this.kokoro.generate(text, style.speed);
       buffer = this.trimmed(made.data, made.sr);
       phonemes = made.phonemes;
-      this.slowness = this.slowness ? this.slowness * 0.6 + made.slowness * 0.4 : made.slowness;
+      this.slowness = this.slowness ? this.slowness * 0.5 + made.slowness * 0.5 : made.slowness;
+      store.set("lilith.slowness", this.slowness.toFixed(2));
       this.slowCount = (this.slowCount || 0) + 1;
       if (this.slowCount === 2 && this.slowness > 0.9) this.onSlow?.(this.slowness);
     }
