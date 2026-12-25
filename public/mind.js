@@ -53,7 +53,8 @@ export function mindFacts(mind, turns, room, chart) {
     .slice(0, about ? 6 : 4);
   if (hits.length) out.push(`# Library notes that may fit\nUse only what helps, in your own words.\n${hits.map(({ e }) => `- ${e.title} (${e.kind}): ${e.text}`).join("\n")}`);
 
-  if (book.title && !care) {
+  const selling = room?.id !== "live"; // a live show never sells anything, even when a viewer asks
+  if (book.title && !care && selling) {
     const asked = /\b(?:books?|gospel|amazon|author|read more)\b/i.test(now);
     const fits = new RegExp(`\\b(?:${book.words})\\b`, "i").test(text);
     const told = turns.some((t) => t.role === "assistant" && t.content.includes(book.title));
@@ -63,7 +64,7 @@ export function mindFacts(mind, turns, room, chart) {
       out.push(`# Your book\nIf it fits naturally after you've answered, you may mention once, in one short sentence, that they might enjoy your book, ${book.title}. Don't describe it unless they ask. Skip it if they're upset or need practical help.`);
     } else out.push("Don't bring up the book in this reply.");
   }
-  if (site?.name && !care) {
+  if (site?.name && !care && selling) {
     const told = turns.some((t) => t.role === "assistant" && /star ?chart ?13/i.test(t.content));
     if (/\b(?:25|paid|pdf|written reading|full reading|personal(?:ized)? reading|buy a reading|price|cost)\b/i.test(now)) out.push(`# The paid reading\n${site.readingFacts} Say it plainly, once, no pressure; the button for it is under Explore. The free chart and talking with you cost nothing.`);
     else if (/\b(?:ophiuchus|opus|13|thirteen|my chart|birth chart|my (?:real |true |sun |moon |rising )?sign|rising|ascendant|houses?|tropical|true[- ]sky)\b/i.test(now) && !told && !chart) out.push(`If it helps, mention once that they can make their free true-sky chart at StarChart13 dot com, then show it to you with the Read my wheel button.`);
