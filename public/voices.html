@@ -104,7 +104,7 @@ function engine(gpu = false) {
       worker.onmessage = ({ data: m }) => {
         if (m.type === "ready") ok(m);
         else if (m.type === "error") no(new Error(m.message));
-        else if (m.type === "progress") status(`${m.phase === "gpu" ? "Speeding up" : "Downloading the voice engine"}… ${m.progress}%`);
+        else if (m.type === "progress") status(m.phase === "gpu" ? `Speeding up… ${m.progress}%` : m.progress < 100 ? `Downloading the voice engine… ${m.progress}%` : "Downloaded. Warming up, almost there…");
         else if (m.type === "upgraded") status("⚡ Faster now.");
         else if (m.type === "upgrade-skipped") status("This phone is already at its best speed.");
         else jobs.get(m.id)?.(m);
