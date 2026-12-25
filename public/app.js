@@ -146,7 +146,7 @@ function speak(sentence, { aside = false, aloud = false } = {}) {
       if (!replyDone && pendingUtterances === 0 && state === "speaking") setState("thinking");
       maybeBackToListening();
     },
-  }, aside ? "everyday" : style, aloud);
+  }, aside ? "everyday" : lilith.ignited ? "wrath" : style, aloud);
 }
 
 /**
@@ -457,7 +457,7 @@ async function sendUserMessage(text) {
   const lit = !care && remembers(text);
   style = styleFor(text, { care, angry: lit });
   if (lit) lilith.setFire(true);
-  else if (care) lilith.setFire(false);
+  else if (care) ignite(false); // no fire when someone needs gentleness
   capYou.textContent = text;
   capHer.textContent = "";
   spokenSoFar = "";
@@ -611,8 +611,7 @@ function endCall() {
   toggleCamera(false);
   openTyping(false);
   capYou.textContent = "";
-  lilith.setMad(false);
-  lilith.setFire(false);
+  ignite(false);
   setRoom(null);
   capHer.textContent = "Call ended. She was never one for long goodbyes.";
   setState("idle");
@@ -963,6 +962,11 @@ function showTransport() {
   $("pauseBtn").textContent = voice.paused ? "▶ Resume" : "⏸ Pause";
 }
 $("transport").addEventListener("click", (e) => e.stopPropagation()); // or the tap would interrupt her
+function ignite(on) {
+  lilith.ignite(on);
+  $("fireBtn").setAttribute("aria-pressed", String(on));
+}
+$("fireBtn").addEventListener("click", () => ignite(!lilith.ignited));
 $("sayBtn").addEventListener("click", () => readAloud(lastReply(), style));
 $("pauseBtn").addEventListener("click", () => {
   voice.paused ? voice.resume() : voice.pause();
