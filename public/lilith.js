@@ -106,6 +106,7 @@ export class Lilith {
     this.blinkStart = 0;
     this.flickAt = 0; // when her snake tongue last came out
     this.untilFlick = 3; // seconds of talking until the next time
+    this.busy = false; // her voice is being made right now
     this.smug = false; // she's saying something nobody asked for
     this.gaze = this.brow = this.smirk = 0; // side-eye (-1..1), a raised eyebrow, half a smile
     this.pose = { gaze: 0, brow: 0, smirk: 0 };
@@ -338,7 +339,8 @@ export class Lilith {
 
   // ---------- animation ----------
   frame(ts) {
-    if (ts - this.last < 1000 / FPS[this.state] - 3) return void requestAnimationFrame((n) => this.frame(n));
+    // while her voice is being made, the phone's power goes to that
+    if (ts - this.last < 1000 / Math.min(FPS[this.state], this.busy ? (this.state === "thinking" ? 10 : 24) : 60) - 3) return void requestAnimationFrame((n) => this.frame(n));
     const passed = Math.min(1, (ts - this.last) / 1000); // real time, even when a slow phone skips frames
     const dt = Math.min(0.05, passed);
     this.last = ts;

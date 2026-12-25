@@ -14,11 +14,11 @@ const CLOUD_KEY_STORE = "lilith.groqKey";
 
 /** How she speaks about different things: pace, loudness, and the breath after each sentence (seconds). */
 export const STYLES = {
-  everyday: { speed: 0.95, gain: 1, pause: 0.12 }, // warm, conversational
-  wrath: { speed: 1.03, gain: 1.18, pause: 0.06 }, // wrongs done to women: forceful
-  stars: { speed: 0.87, gain: 1, pause: 0.32 }, // astrology: measured, mystical
-  comfort: { speed: 0.87, gain: 0.9, pause: 0.28 }, // support: gentle
-  deep: { speed: 0.89, gain: 0.97, pause: 0.36 }, // philosophy: slow, reflective
+  everyday: { speed: 1.04, gain: 1, pause: 0.2 }, // warm, conversational
+  wrath: { speed: 1.1, gain: 1.18, pause: 0.14 }, // wrongs done to women: forceful
+  stars: { speed: 0.95, gain: 1, pause: 0.36 }, // astrology: measured, mystical
+  comfort: { speed: 0.94, gain: 0.9, pause: 0.36 }, // support: gentle
+  deep: { speed: 0.96, gain: 0.97, pause: 0.42 }, // philosophy: slow, reflective
 };
 const LOUDNESS = 0.11; // every line is brought to the same level before its style is applied
 const WAIT_FOR_VOICE = 6000; // ms to hold a sentence while her voice downloads, before captions take over
@@ -47,6 +47,11 @@ export const getSpeaks = () => store.get("lilith.speaks") !== "0";
 export const setSpeaks = (on) => store.set("lilith.speaks", on ? "1" : "0");
 /** Her voice has been downloaded to this device before. */
 export const voiceSaved = () => store.get("lilith.voiceSaved") === "1";
+// If the page died while trying the faster version, this phone can't take it: don't try again.
+if (store.get("lilith.gpuTrying")) {
+  store.set("lilith.gpuTrying", "");
+  store.set("lilith.gpuVoice", "no");
+}
 const wantsFaster = () => store.get("lilith.gpuVoice") === "1";
 /** The faster version hasn't been downloaded or ruled out here yet. */
 export const canAskFaster = () => !!navigator.gpu && !store.get("lilith.gpuVoice");
@@ -83,6 +88,7 @@ class KokoroClient {
         this.resolveReady();
         this.onstatus?.(m);
       } else if (m.type === "progress" || m.type === "upgraded" || m.type === "upgrade-skipped") {
+        if (m.type !== "progress") store.set("lilith.gpuTrying", "");
         this.onstatus?.(m);
       } else if (m.type === "error") {
         this.fail(m.message, m);
@@ -90,6 +96,7 @@ class KokoroClient {
         const p = this.pending.get(m.id);
         if (!p) return; // cancelled
         this.pending.delete(m.id);
+        if (!this.pending.size) this.onbusy?.(false);
         m.type === "audio-error" ? p.reject(new Error(m.message)) : p.resolve(m);
       }
     };
@@ -115,6 +122,7 @@ class KokoroClient {
   /** Downloads the bigger, faster version for phones with a capable graphics chip. */
   faster() {
     store.set("lilith.gpuVoice", "1");
+    store.set("lilith.gpuTrying", "1");
     this.load();
     this.worker?.postMessage({ type: "load", allowGpu: true });
   }
@@ -122,6 +130,7 @@ class KokoroClient {
     return new Promise((resolve, reject) => {
       const id = this.nextId++;
       this.pending.set(id, { resolve, reject });
+      this.onbusy?.(true);
       this.worker.postMessage({ type: "speak", id, text, speed });
     });
   }
@@ -129,6 +138,7 @@ class KokoroClient {
     this.worker?.postMessage({ type: "cancel" });
     for (const p of this.pending.values()) p.reject(new DOMException("aborted", "AbortError"));
     this.pending.clear();
+    this.onbusy?.(false);
   }
 }
 
@@ -229,22 +239,37 @@ export class Voice {
     this.made = { text, sound: await this.sound({ text, style: STYLES[style] }) };
   }
 
+  /** Every line comes with about a second of silence around it. Cut it, so she starts and answers sooner. */
+  trimmed(data, rate) {
+    let peak = 0;
+    for (const v of data) peak = Math.max(peak, Math.abs(v));
+    let from = 0;
+    let to = data.length - 1;
+    while (from < to && Math.abs(data[from]) < peak * 0.03) from++;
+    while (to > from && Math.abs(data[to]) < peak * 0.02) to--;
+    from = Math.max(0, from - Math.round(rate * 0.04));
+    to = Math.min(data.length, to + Math.round(rate * 0.09));
+    const buffer = this.ctx.createBuffer(1, Math.max(1, to - from), rate);
+    buffer.copyToChannel(data.subarray(from, to), 0);
+    return buffer;
+  }
+
   async sound({ text, style }) {
     if (this.made?.text === text) return this.made.sound;
     let buffer;
     let phonemes;
     if (lines[text]) {
-      buffer = await this.ctx.decodeAudioData((await lines[text].bytes).slice(0));
+      const whole = await this.ctx.decodeAudioData((await lines[text].bytes).slice(0));
+      buffer = this.trimmed(whole.getChannelData(0), whole.sampleRate);
       phonemes = lines[text].phonemes;
     } else {
       await this.kokoro.whenReady(); // waits while her voice downloads
       const made = await this.kokoro.generate(text, style.speed);
-      buffer = this.ctx.createBuffer(1, made.data.length, made.sr);
-      buffer.copyToChannel(made.data, 0);
+      buffer = this.trimmed(made.data, made.sr);
       phonemes = made.phonemes;
       this.slowness = this.slowness ? this.slowness * 0.6 + made.slowness * 0.4 : made.slowness;
       this.slowCount = (this.slowCount || 0) + 1;
-      if (this.slowCount === 3 && this.slowness > 1.1) this.onSlow?.(this.slowness);
+      if (this.slowCount === 2 && this.slowness > 0.9) this.onSlow?.(this.slowness);
     }
     let track = null;
     try {
