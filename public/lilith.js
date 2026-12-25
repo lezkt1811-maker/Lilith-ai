@@ -6,7 +6,7 @@
 import { FaceMesh } from "./mesh.js";
 import { Fire } from "./fire.js";
 
-const IMAGE_URL = "lilith.jpg?v=66737dd1";
+const IMAGE_URL = "lilith.jpg?v=8192def8";
 
 // Everything specific to the portrait lives here. To use another picture, replace lilith.jpg
 // and update these positions (in the image's own pixels).
@@ -14,9 +14,12 @@ const F = {
   w: 1024,
   h: 1536,
   focus: { x: 540, y: 460 }, // kept in the middle of the screen, left to right
-  face: { top: 70, bottom: 690 }, // horns to just under the chin, jaw open: no text is ever placed here
+  face: { top: 40, bottom: 758 }, // horns to just under the chin, jaw open: no text is ever placed here
   closeUp: 710, // held upright, show about this much of the painting's width
   pivotY: 1200, // her head sways around this point (the chest)
+  // Her face was painted small, so it was enlarged around this point, and her hair eased back to make
+  // room. Everything about her eyes and mouth below is measured on the small face; see faceScale().
+  zoom: { x: 540, y: 468, by: 1.28 },
   // each eye: its two corners, and how high/low the middle of the upper and lower lid pulls
   eyes: [
     { a: [450, 407], b: [525, 432], up: 378, down: 432 },
@@ -27,7 +30,7 @@ const F = {
     { x: 483.5, y: 411 },
     { x: 628.5, y: 427 },
   ],
-  crown: { x: 545, y: 184, r: 62 }, // the crescent moon in her hair
+  crown: { x: 546, y: 144, r: 60 }, // the crescent moon in her hair
   fire: { x: 980, y: 640, r: 210 },
   // lip: the line between her lips; chin: her jawline; top/bottom: the area that moves;
   // reach: how far to each side; halfW: half the width of her lips; open: how far they part;
@@ -36,8 +39,19 @@ const F = {
   // The line between her lips isn't straight: [x, y] along it.
   lipLine: [[430, 562], [480, 562], [490, 567], [500, 570], [510, 572], [520, 573], [530, 575], [540, 577.5], [550, 578], [560, 577], [570, 578], [580, 576.5], [590, 573], [596, 571], [650, 571]],
   // Where her hair drifts: below the horns, around (never over) her face, chest and tattooed arm.
-  hairWave: { from: 250, full: 420, fade: 960, to: 1080, face: { x: 545, y: 440, rx: 158, ry: 262 }, body: { x: 650, from: 640, to: 730 } },
+  hairWave: { from: 250, full: 420, fade: 960, to: 1080, face: { x: 545, y: 440, rx: 200, ry: 318 }, body: { x: 690, from: 700, to: 790 } },
 };
+/** Where a point measured on the small face is in the painting. */
+const inPainting = ([x, y]) => [F.zoom.x + (x - F.zoom.x) * F.zoom.by, F.zoom.y + (y - F.zoom.y) * F.zoom.by];
+/** Lets a drawing made for the small face land on the enlarged one. */
+function faceScale(ctx, draw) {
+  const { x, y, by } = F.zoom;
+  ctx.save();
+  ctx.translate(x - x * by, y - y * by);
+  ctx.scale(by, by);
+  draw();
+  ctx.restore();
+}
 /** How far her real lip line is above or below the level one, at x. */
 const lipBend = (x) => {
   const p = F.lipLine;
@@ -173,8 +187,8 @@ export class Lilith {
     const { w, h } = F;
     try {
       const m = F.mouth;
-      this.mesh = new FaceMesh(this.img, { x: m.x - m.reach, y: m.top, w: m.reach * 2, h: m.bottom - m.top }, m.lip, bend);
-      this.browMesh = new FaceMesh(this.img, F.brow, F.brow.y + F.brow.h - 41);
+      this.mesh = new FaceMesh(this.img, { x: m.x - m.reach, y: m.top, w: m.reach * 2, h: m.bottom - m.top }, m.lip, (p) => inPainting(bend(p)));
+      this.browMesh = new FaceMesh(this.img, F.brow, F.brow.y + F.brow.h - 41, inPainting);
     } catch (err) {
       console.info("Mouth drawn without WebGL:", err.message);
     }
@@ -387,13 +401,17 @@ export class Lilith {
 
     // 3. a glance, an eyebrow, and lips that part when she speaks
     this.idlePose(ts, dt);
-    this.drawLook(ctx);
-    this.drawMouth(ctx, t, dt);
+    faceScale(ctx, () => {
+      this.drawLook(ctx);
+      this.drawMouth(ctx, t, dt);
+    });
 
     // 4. blinking
     this.drawFire(ctx, t);
-    this.drawIrises(ctx);
-    this.drawBlink(ctx, ts);
+    faceScale(ctx, () => {
+      this.drawIrises(ctx);
+      this.drawBlink(ctx, ts);
+    });
 
     // 5. glowing eyes, crown and fire
     this.drawGlow(ctx, t);
@@ -536,14 +554,15 @@ export class Lilith {
         ctx.quadraticCurveTo(mid, down - 3, a[0] + 8, a[1]);
         ctx.clip();
         const x = a[0] - 10;
-        ctx.drawImage(this.img, x, 380, b[0] - a[0] + 20, 75, x + dx, 380, b[0] - a[0] + 20, 75);
+        const w = b[0] - a[0] + 20;
+        ctx.drawImage(this.img, ...inPainting([x, 380]), w * F.zoom.by, 75 * F.zoom.by, x + dx, 380, b[0] - a[0] + 20, 75);
         ctx.restore();
       }
     }
     if (this.brow > 0.02 && this.browMesh && !this.browMesh.lost) {
       const { box } = this.browMesh;
       const hump = (v, size) => Math.sin(Math.PI * Math.min(1, Math.max(0, v / size)));
-      this.browMesh.draw(ctx, (x, y) => [x, y - 13 * this.brow * hump(x - box.x, box.w) * hump(y - box.y, box.h) ** 1.3], this.s * this.dpr);
+      this.browMesh.draw(ctx, (x, y) => [x, y - 13 * this.brow * hump(x - box.x, box.w) * hump(y - box.y, box.h) ** 1.3], this.s * this.dpr * F.zoom.by);
     }
   }
 
@@ -612,7 +631,7 @@ export class Lilith {
     }
     if (open > 0.6 || bite > 0.05) this.drawInside(ctx, upperEdge, lowerEdge, { open, teeth, bite, tongueUp, round });
 
-    if (this.mesh && !this.mesh.lost) this.mesh.draw(ctx, moved, this.s * this.dpr);
+    if (this.mesh && !this.mesh.lost) this.mesh.draw(ctx, moved, this.s * this.dpr * F.zoom.by);
     else this.drawColumns(ctx, moved);
 
     if (bite > 0.15) this.drawTeeth(ctx, upperEdge, Math.min(0.8, bite * 0.85), 2.4 + 2.6 * bite, true);
@@ -750,7 +769,7 @@ export class Lilith {
         const [bx] = move(x + 2, y0, upper);
         const [, by] = move(x, y1, upper);
         const from = bend([x, y0])[1]; // the same slice in the painting, where her lips curve
-        ctx.drawImage(this.img, x, from, 2, Math.max(1, bend([x, y1])[1] - from), ax, ay, bx - ax + 0.6, by - ay + 0.4);
+        ctx.drawImage(this.img, ...inPainting([x, from]), 2 * F.zoom.by, Math.max(1, bend([x, y1])[1] - from) * F.zoom.by, ax, ay, bx - ax + 0.6, by - ay + 0.4);
       }
     }
   }
@@ -800,28 +819,30 @@ export class Lilith {
     // light from her eyes: soft gold usually, blazing red when she's angry
     const pulse = 0.88 + 0.12 * Math.sin(t * (2.2 + this.mad * 3)) + this.mouth * 0.22;
     const g = this.m.glow * pulse * (1 + this.fire * 0.4) * (1 - (this.blinkK || 0) * 0.95);
-    for (const e of F.irises) {
-      for (const [radius, tall, rgb, a, mode] of [
-        [24, 0.6, "255,200,80", 0.36 * (1 - this.mad), "color-dodge"],
-        [70, 0.8, "255,160,40", 0.13 * (1 - this.mad), "screen"],
-        [30, 0.65, "255,70,40", this.mad, "color-dodge"],
-        [62, 0.8, "255,30,14", 0.75 * this.mad, "screen"],
-        [150, 1, "255,16,4", 0.2 * this.mad, "screen"],
-      ]) {
-        if (a < 0.01) continue;
-        ctx.save();
-        ctx.globalCompositeOperation = mode;
-        ctx.translate(e.x, e.y);
-        ctx.scale(1, tall);
-        const r = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
-        r.addColorStop(0, `rgba(${rgb},${Math.min(1, g * a).toFixed(3)})`);
-        r.addColorStop(0.45, `rgba(${rgb},${Math.min(1, g * a * 0.6).toFixed(3)})`);
-        r.addColorStop(1, `rgba(${rgb},0)`);
-        ctx.fillStyle = r;
-        ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
-        ctx.restore();
+    faceScale(ctx, () => {
+      for (const e of F.irises) {
+        for (const [radius, tall, rgb, a, mode] of [
+          [24, 0.6, "255,200,80", 0.36 * (1 - this.mad), "color-dodge"],
+          [70, 0.8, "255,160,40", 0.13 * (1 - this.mad), "screen"],
+          [30, 0.65, "255,70,40", this.mad, "color-dodge"],
+          [62, 0.8, "255,30,14", 0.75 * this.mad, "screen"],
+          [150, 1, "255,16,4", 0.2 * this.mad, "screen"],
+        ]) {
+          if (a < 0.01) continue;
+          ctx.save();
+          ctx.globalCompositeOperation = mode;
+          ctx.translate(e.x, e.y);
+          ctx.scale(1, tall);
+          const r = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+          r.addColorStop(0, `rgba(${rgb},${Math.min(1, g * a).toFixed(3)})`);
+          r.addColorStop(0.45, `rgba(${rgb},${Math.min(1, g * a * 0.6).toFixed(3)})`);
+          r.addColorStop(1, `rgba(${rgb},0)`);
+          ctx.fillStyle = r;
+          ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+          ctx.restore();
+        }
       }
-    }
+    });
     ctx.globalCompositeOperation = "screen";
     const flicker = 0.5 + 0.2 * Math.sin(t * 7.3) + 0.16 * Math.sin(t * 12.1 + 1) + 0.12 * Math.sin(t * 3.1);
     for (const [spot, rgb, a] of [
@@ -853,7 +874,7 @@ export class Lilith {
           this.plain = true;
         }
       };
-      mask.src = "fire-mask.jpg?v=dbb42f72";
+      mask.src = "fire-mask.jpg?v=9525a140";
     }
     if (k > 0) {
       // she goes dark, glowing red, brightest at the edges where the fire is
