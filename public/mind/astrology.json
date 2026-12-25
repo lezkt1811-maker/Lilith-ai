@@ -180,8 +180,8 @@
   "id": "ophvs",
   "title": "Ophiuchus, Scorpio and Sagittarius",
   "kind": "Star Chart 13 interpretation",
-  "words": "ophiuchus .*(?:scorpio|sagittarius)|(?:scorpio|sagittarius).*ophiuchus|between scorpio",
-  "text": "Scorpio goes down into the dark and learns what’s there. Ophiuchus picks up what it found, the serpent, and learns to hold it and heal with it. Sagittarius takes the meaning out into the world. Depth, transformation, meaning: three different jobs."
+  "words": "ophiuchus .*(?:scorpio|sagittarius)|(?:scorpio|sagittarius).*ophiuchus|between scorpio|ophiuchus",
+  "text": "Three neighbors, three jobs. Scorpio, which the Sun crosses in only about six days, goes down into the dark and learns what’s there. Ophiuchus, about nineteen days, picks up what it found, the serpent, and learns to hold it and heal with it. Sagittarius, about a month, takes the meaning out into the world. Depth, transformation, meaning."
  },
  {
   "group": "Ophiuchus, the ninth sign",

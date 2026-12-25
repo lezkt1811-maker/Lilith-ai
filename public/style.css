@@ -318,6 +318,8 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 /* keep captions readable while she burns */
 .captions p:not(:empty) { text-shadow: 0 1px 3px #000, 0 0 10px #000; }
 @media (max-width: 370px) { .wheel-btn { padding: 0 10px; font-size: 13px; } .pills { gap: 5px; } }
-.room-dialog .care { position: static; order: 1; transform: none; width: auto; margin: 10px 12px 0; flex: none; }
-.room-dialog .room-body { order: 2; }
-.room-dialog .care { position: relative; }
+.room-dialog .care { position: relative; inset: auto; transform: none; order: 1; flex: none; width: auto; margin: 10px 12px 0; }
+.room-dialog .care p { color: #2a120a; }
+.room-dialog .care a { color: #fff; }
+.room-dialog .care button { width: 44px; height: 44px; }
+.room-dialog .room-body { order: 2; flex: 1; min-height: 0; }
