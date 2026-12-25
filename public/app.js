@@ -454,6 +454,7 @@ async function sendUserMessage(text) {
   log.push({ who: "you", text });
   const care = careFor(history);
   showCare(care);
+  lilith.gentle = !!care;
   const lit = !care && remembers(text);
   style = styleFor(text, { care, angry: lit });
   if (lit) lilith.setFire(true);
