@@ -3,7 +3,7 @@
 //   POST /api/chat    { history, snapshot?, chart? } -> streamed reply (SSE)
 //   POST /api/chart   { images: [jpeg data URLs] } -> { chart }   (reads StarChart13 screenshots)
 //   POST /api/stt     recorded audio -> { text }        (hears people in Brave, Firefox...)
-//   POST /api/tts     { text } -> audio/mpeg            (her voice, the same one Medusa has; no key)
+//   POST /api/tts     { text } -> audio/mpeg            (her voice; no key)
 //   GET  /api/line?t= one of her fixed lines, recorded once and kept, so it costs nothing to say
 //
 // She thinks with Google Gemini's free tier. When a model reaches its free limit she moves to the
@@ -24,11 +24,11 @@ const GEMINI_MODELS = [
 const BACKUP_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const HEARING_MODEL = "@cf/openai/whisper-large-v3-turbo";
 const VOICE_MODEL = "@cf/deepgram/aura-1"; // answers in about half a second
-const SPEAKER = "luna"; // the voice Medusa uses
+const SPEAKER = "athena"; // a mature woman
 // Her voice and her backup brain share one free daily allowance (10,000 neurons) with Medusa, and
 // speaking uses it fastest: about 1,364 per 1,000 letters. Both of them count their letters in the
 // same place, and stop here, so talking stays free. The count starts over at midnight UTC. When it's
-// used up, new calls use the voice made on the visitor's own device.
+// used up, she carries on in the voice built into the visitor's phone.
 const VOICE_LETTERS_A_DAY = 5500;
 const ROOM_FOR_A_CALL = 400; // a new call isn't started on the fast voice with less than this left
 const ORIGINS = ["https://lezkt1811-maker.github.io", "https://starchart13.com", "https://www.starchart13.com"];
@@ -301,6 +301,15 @@ async function keptLine(text, env, cors, json) {
   if (!row?.sound) return json({ error: "Not found" }, 404);
   return new Response(new Uint8Array(row.sound), { headers: { ...cors, "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=2592000" } });
 }
+/** The first time she says one of her fixed lines, it's kept, so it's free from then on. */
+async function keepLine(text, res, env) {
+  try {
+    const sound = await res.arrayBuffer();
+    await env.DB.prepare("INSERT OR IGNORE INTO lines (line, sound) SELECT ?1, ?2 WHERE (SELECT count(*) FROM lines) < 400").bind(`${SPEAKER}|${text}`, sound).run();
+  } catch (err) {
+    console.error("keep", err.message);
+  }
+}
 async function say(request, env, ctx, cors, json) {
   const body = await request.json().catch(() => ({}));
   const text = typeof body.text === "string" ? body.text.trim().slice(0, 400) : "";
@@ -315,6 +324,7 @@ async function say(request, env, ctx, cors, json) {
   try {
     const res = await env.AI.run(VOICE_MODEL, { text, speaker: SPEAKER }, { returnRawResponse: true });
     if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 300)}`);
+    if (body.keep === true && text.length < 160) ctx.waitUntil(keepLine(text, res.clone(), env));
     return new Response(res.body, { headers: { ...cors, "Content-Type": "audio/mpeg" } });
   } catch (err) {
     console.error(VOICE_MODEL, err.message);
