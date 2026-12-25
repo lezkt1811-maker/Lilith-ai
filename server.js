@@ -16,39 +16,12 @@ const client = new Anthropic(); // reads ANTHROPIC_API_KEY (or an `ant auth logi
 
 const MODEL = process.env.LILITH_MODEL || DEFAULT_MODEL;
 const PORT = Number(process.env.PORT) || 3000;
-const VOICE_KEY = process.env.GROQ_API_KEY || ""; // instant voice (Groq Orpheus, free key)
 
 app.use(express.json({ limit: "8mb" })); // room for one webcam snapshot
 app.use(express.static(path.join(here, "public")));
 
 // The page checks this to know a server (with its own API key) is available.
-app.get("/api/health", (_req, res) => res.json({ ok: true, model: MODEL, tts: !!VOICE_KEY }));
-
-// Instant voice: proxies Groq's Orpheus text-to-speech so the key stays on the server.
-const VOICES = new Set(["hannah", "autumn", "diana"]);
-app.post("/api/tts", async (req, res) => {
-  if (!VOICE_KEY) return res.status(501).json({ error: "GROQ_API_KEY is not set" });
-  const text = typeof req.body?.text === "string" ? req.body.text.trim().slice(0, 200) : "";
-  if (!text) return res.status(400).json({ error: "text is required" });
-  const voice = VOICES.has(req.body?.voice) ? req.body.voice : "autumn";
-  try {
-    const upstream = await fetch("https://api.groq.com/openai/v1/audio/speech", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${VOICE_KEY}` },
-      body: JSON.stringify({ model: "canopylabs/orpheus-v1-english", voice, input: text, response_format: "wav" }),
-    });
-    if (!upstream.ok) {
-      const detail = await upstream.text().catch(() => "");
-      console.error("Groq voice error", upstream.status, detail);
-      return res.status(upstream.status).json({ error: { message: detail.slice(0, 300) } });
-    }
-    res.set("Content-Type", "audio/wav");
-    res.send(Buffer.from(await upstream.arrayBuffer()));
-  } catch (err) {
-    console.error(err);
-    res.status(502).json({ error: "Could not reach the voice service" });
-  }
-});
+app.get("/api/health", (_req, res) => res.json({ ok: true, model: MODEL }));
 
 app.post("/api/chat", async (req, res) => {
   let messages;
@@ -99,5 +72,5 @@ app.post("/api/chat", async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`🌙 Lilith is awake at http://localhost:${PORT}  (model: ${MODEL}, voice: ${VOICE_KEY ? "Groq instant" : "free in-browser"})`);
+  console.log(`🌙 Lilith is awake at http://localhost:${PORT}  (model: ${MODEL})`);
 });
