@@ -585,9 +585,21 @@ function tick() {
   $("timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/** Her server's voice, while there's some of today's free amount left. */
+const fastVoice = () => !!serverInfo().tts;
+voice.onUsedUp = () => {
+  serverInfo().tts = false;
+  if (LIVE) voice.choose(false, serverUrl); // the show goes on, in the voice made on this device
+  preloadVoice();
+  note(LIVE ? "Her fast voice is used up for today" : "Her fast voice is used up for today. Hang up and call again to hear her slower one.", 12000, true);
+};
 function readyVoice() {
   voice.unlock(); // we're inside the tap, so audio may start
-  preloadVoice(); // downloads once, the first time she's needed
+  detectMode().then(() => {
+    voice.choose(fastVoice(), serverUrl);
+    if (!voice.fast) preloadVoice(); // downloads once, the first time it's needed
+    if (voice.fast) voice.kokoro.phonemes("Hello."); // gets her lips ready
+  });
 }
 async function startCall({ first = "", keep = false } = {}) {
   inCall = true;
@@ -673,7 +685,7 @@ const jokesFit = () => !/^none\b/i.test(forLater) && !careFor(history) && !heavy
 
 async function buttIn() {
   if (gettingReady || !quietNow() || !jokesFit()) return;
-  if (voice.speaks && !voice.kokoro.failed && !voice.kokoro.ready) return; // her voice is still downloading
+  if (voice.speaks && voice.waiting) return; // her voice is still downloading
   const line = forLater || spareLine(banter.level);
   if (!line) return;
   forLater = line;
@@ -975,7 +987,9 @@ detectMode().then((m) => {
   call.classList.toggle("has-key", !!(getKey() || getCloudKey()));
   warmup();
   // Already on this device: get it ready now, so her first answer comes sooner.
-  if (voiceSaved()) preloadVoice();
+  voice.choose(fastVoice(), serverUrl);
+  if (!voice.fast && voiceSaved()) preloadVoice();
+  setTimeout(() => voice.fetchLines(), 300);
 });
 
 // ---------- her voice ----------
@@ -986,7 +1000,7 @@ function preloadVoice() {
     else if (s.type === "faster") {
       console.info(`voice now on the graphics chip (${s.warmupMs}ms)`);
       note("Her voice just got faster ⚡", 3000);
-      voice.slowness = 0; // measured again from her next words
+      voice.pace = 0; // measured again from her next words
     } else if (s.type === "rescue") {
       note("One second, fixing her voice…", 6000);
     } else if (s.type === "ready") {
@@ -1015,7 +1029,7 @@ $("voiceBtn").addEventListener("click", () => {
   $("volume").value = getVolume() * 100;
   $("banterOn").checked = banter.on;
   $("soundNote").textContent = voice.speaks ? "" : "Her voice is turned off. Tick the box to hear her.";
-  $("speedNote").textContent = voice.slowCount ? `On this phone, 1 second of speech takes her ${voice.slowness.toFixed(1)} seconds to make.` : "";
+  $("speedNote").textContent = !voice.fast && voice.slowCount ? `On this phone, 1 second of speech takes her ${voice.slowness.toFixed(1)} seconds to make.` : "";
   $("banterDelay").value = String(banter.delay);
   $("banterLevel").value = String(banter.level);
   $("voiceDialog").showModal();

@@ -1,8 +1,9 @@
-// Lilith's voice. She has exactly one: "Nocturne", a blend of two Kokoro voices, lowered a little.
-// It's free, open source, and made on the visitor's own device by kokoro-worker.js, so nothing she
-// says is sent anywhere to be spoken. A few lines (her greeting, "let me think") are recorded in
-// voice/ so they play at once.
-// If her voice is still downloading or can't load, her words are shown as captions instead.
+// Lilith's voice: "Luna", the same one Medusa has. It's made by her own server (Cloudflare's free
+// allowance), so the phone only plays it and she answers fast. Her greeting and opening words are
+// recorded there once and cost nothing to say.
+// When the day's free amount is used up, new calls use "Nocturne", a free voice made on the visitor's
+// own device by kokoro-worker.js (slower). A call keeps the voice it started with.
+// If neither is available, her words are shown as captions instead.
 //
 // speak(sentence, { onstart, onend, onlevel, onprogress }, style) queues one sentence.
 // onlevel(0..1, { wide, round }) reports mouth shapes about 60×/s so her lips follow the sound.
@@ -219,6 +220,21 @@ class KokoroClient {
     const [line] = this.pending.values();
     if (line && this.ready) this.stuck = setTimeout(() => this.rescue("a line never came"), patience(this.engine, line.text));
   }
+  /** The speech sounds in a sentence, for her lips when her server makes the sound. Needs no voice download. */
+  phonemes(text) {
+    try {
+      this.speller ||= Object.assign(this.makeWorker(), { waiting: new Map() });
+      const { speller } = this;
+      speller.onmessage = ({ data: m }) => speller.waiting.get(m.id)?.(m.phonemes || "");
+      return new Promise((resolve) => {
+        const id = this.nextId++;
+        speller.waiting.set(id, (p) => (speller.waiting.delete(id), resolve(p)));
+        speller.postMessage({ type: "phonemes", id, text });
+      });
+    } catch {
+      return Promise.resolve("");
+    }
+  }
   cancel() {
     clearTimeout(this.stuck);
     this.worker?.postMessage({ type: "cancel" });
@@ -229,16 +245,22 @@ class KokoroClient {
 }
 
 // ---------------- recorded lines ----------------
-let lines = {}; // what she says -> { file, phonemes }
+let lines = {}; // what she says -> { file, phonemes, and the sound in each voice }
 const LINES_URL = new URL("./voice/", import.meta.url);
 fetch(new URL("lines.json", LINES_URL), { cache: "no-cache" })
   .then((r) => (r.ok ? r.json() : {}))
   .then((l) => {
     lines = l;
-    for (const line of Object.values(l)) line.bytes = fetch(new URL(line.file, LINES_URL)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))));
-    for (const line of Object.values(l)) line.bytes.catch(() => {});
   })
   .catch(() => {});
+
+const soundOf = (url) => {
+  const p = fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`recorded line ${r.status}`))));
+  p.catch(() => {});
+  return p;
+};
+/** The recorded sound of a line, in the voice being used. */
+const recording = (text, url) => (url ? (lines[text].fast ||= soundOf(`${url("api/line")}?t=${encodeURIComponent(text)}`)) : (lines[text].bytes ||= soundOf(new URL(lines[text].file, LINES_URL))));
 
 export class Voice {
   constructor() {
@@ -250,10 +272,37 @@ export class Voice {
     this.paused = false;
     this.speaks = getSpeaks(); // off: her replies are captions only
     // seconds of work for each second of speech here, remembered from last time; phones start with a guess
-    this.slowness = Number(store.get("lilith.slowness")) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 1.1 : 0);
+    this.pace = Number(store.get("lilith.slowness")) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 1.1 : 0);
     this.onSilent = null; // called when she speaks but can't be heard, with the reason
     this.timers = new Set();
     this.kokoro = new KokoroClient();
+    this.fast = true; // her server's voice; false: the one made on this device
+    this.url = (path) => path; // full address of her server's functions
+    this.onUsedUp = null; // called when the server's free amount for today runs out
+  }
+
+  /** Which voice to use, decided when a call starts. */
+  choose(fast, url) {
+    this.fast = fast;
+    this.url = url;
+    this.usedUp = false;
+  }
+  /** Gets her recorded lines ready in the background, most needed first, a few at a time. */
+  async fetchLines() {
+    const url = this.fast ? this.url : null;
+    const all = Object.keys(lines);
+    for (let i = 0; i < all.length; i += 6) await Promise.allSettled(all.slice(i, i + 6).map((t) => recording(t, url)));
+  }
+  /** True while she can't make new sentences yet because the device's voice is still downloading. */
+  get waiting() {
+    return !this.fast && !this.kokoro.failed && !this.kokoro.ready;
+  }
+  get broken() {
+    return this.fast ? this.usedUp : this.kokoro.failed;
+  }
+  /** How many seconds of work each second of speech takes: only matters for the device's voice. */
+  get slowness() {
+    return this.fast ? 0 : this.pace;
   }
 
   /** Start downloading her voice in the background. onstatus gets progress/ready/error. */
@@ -316,7 +365,7 @@ export class Voice {
     text = sayable(text.trim()); // says Ophiuchus, 1989 and 13-sign properly
     if (!text) return;
     const item = { text, cb, style: STYLES[style] || STYLES.everyday, ctrl: new AbortController() };
-    item.silent = !this.ctx || !(this.speaks || aloud) || (this.kokoro.failed && !(text in lines));
+    item.silent = !this.ctx || !(this.speaks || aloud) || (this.broken && !(text in lines));
     // The sound is made ahead of its turn, and her lip movements are worked out with it.
     item.ready = item.silent ? Promise.resolve(null) : this.sound(item);
     item.ready.catch(() => {}); // handled when it's this item's turn
@@ -326,7 +375,7 @@ export class Voice {
 
   /** Makes a line ahead of time, so it plays the moment it's wanted. */
   async prepare(text, style = "everyday") {
-    if (!this.speaks || !this.ctx || this.kokoro.failed) return;
+    if (!this.speaks || !this.ctx || this.broken) return;
     text = sayable(text.trim());
     this.made = { text, sound: await this.sound({ text, style: STYLES[style] }) };
   }
@@ -346,21 +395,55 @@ export class Voice {
     return buffer;
   }
 
-  async sound({ text, style }) {
+  /** A new sentence from her server. One more try after a hiccup, so a bad moment on the network doesn't cost her a sentence. */
+  async fetchSpeech(text, signal, again = true) {
+    let res = null;
+    try {
+      res = await fetch(this.url("api/tts"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }), signal: signal && AbortSignal.any ? AbortSignal.any([signal, AbortSignal.timeout(9000)]) : signal });
+      if (res.ok) return await res.arrayBuffer();
+    } catch (err) {
+      if (signal?.aborted) throw err;
+    }
+    const why = res ? await res.json().catch(() => ({})) : {};
+    if (why.usedUp) {
+      if (!this.usedUp) {
+        this.usedUp = true;
+        this.onUsedUp?.();
+      }
+      throw new Error("used up for today");
+    }
+    if (!again) throw new Error(`voice ${res?.status || "unreachable"}`);
+    await new Promise((r) => setTimeout(r, 400));
+    if (signal?.aborted) throw new DOMException("aborted", "AbortError");
+    return this.fetchSpeech(text, signal, false);
+  }
+  async decoded(bytes) {
+    const whole = await this.ctx.decodeAudioData(bytes.slice(0)); // decoding empties the copy it's given
+    return this.trimmed(whole.getChannelData(0), whole.sampleRate);
+  }
+
+  async sound({ text, style, ctrl }) {
     if (this.made?.text === text) return this.made.sound;
     let buffer;
     let phonemes;
+    const fast = this.fast;
     if (lines[text]) {
-      const whole = await this.ctx.decodeAudioData((await lines[text].bytes).slice(0));
-      buffer = this.trimmed(whole.getChannelData(0), whole.sampleRate);
       phonemes = lines[text].phonemes;
+      buffer = await recording(text, fast ? this.url : null).then((b) => this.decoded(b)).catch(() => null);
+    }
+    if (buffer) {
+      // recorded: nothing to make
+    } else if (fast) {
+      const sounds = this.kokoro.phonemes(text); // for her lips
+      buffer = await this.decoded(await this.fetchSpeech(text, ctrl?.signal));
+      phonemes = await Promise.race([sounds, new Promise((r) => setTimeout(r, 350, ""))]); // never held up for it
     } else {
       await this.kokoro.whenReady(); // waits while her voice downloads
       const made = await this.kokoro.generate(text, style.speed);
       buffer = this.trimmed(made.data, made.sr);
       phonemes = made.phonemes;
-      this.slowness = this.slowness ? this.slowness * 0.5 + made.slowness * 0.5 : made.slowness;
-      store.set("lilith.slowness", this.slowness.toFixed(2));
+      this.pace = this.pace ? this.pace * 0.5 + made.slowness * 0.5 : made.slowness;
+      store.set("lilith.slowness", this.pace.toFixed(2));
       this.slowCount = (this.slowCount || 0) + 1;
     }
     let track = null;
@@ -400,7 +483,7 @@ export class Voice {
     let made = null;
     try {
       // If her voice is still downloading, don't keep her words waiting: show this one instead.
-      const late = this.kokoro.ready || item.text in lines ? new Promise((r) => setTimeout(r, STUCK_VOICE)) : new Promise((r) => setTimeout(r, WAIT_FOR_VOICE)).then(() => (this.kokoro.ready ? item.ready : null));
+      const late = !this.waiting || item.text in lines ? new Promise((r) => setTimeout(r, STUCK_VOICE)) : new Promise((r) => setTimeout(r, WAIT_FOR_VOICE)).then(() => (this.kokoro.ready ? item.ready : null));
       made = await Promise.race([item.ready, late]);
     } catch (err) {
       if (item.ctrl.signal.aborted || err?.name === "AbortError") return;
