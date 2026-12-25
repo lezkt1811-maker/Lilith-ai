@@ -42,6 +42,7 @@ const MOTION = {
   speaking: { wave: 3, speed: 1.2, glow: 0.8, crown: 0.34 },
 };
 
+const FLICK_MS = 950; // how long her snake tongue stays out
 const HAIR = 2 / 3;
 // Frames a second. Phones refresh up to 120 times a second, and drawing that often takes power away
 // from making her voice. While she thinks, her voice is being made: draw least.
@@ -83,6 +84,9 @@ export class Lilith {
     this.last = performance.now();
     this.nextBlink = this.last + 1800;
     this.blinkStart = 0;
+    this.flickAt = 0; // when her snake tongue last came out
+    this.untilFlick = 3; // seconds of talking until the next time
+    this.gentle = false; // someone is hurting: the tongue stays in
 
     this.canvas = document.createElement("canvas");
     this.canvas.className = "lilith-canvas";
@@ -429,11 +433,84 @@ export class Lilith {
     ctx.drawImage(this.waveLayer, 0, 0, w, h);
   }
 
+  /** How far her snake tongue is out (0..1). It flicks as she talks, best of all in the breath between phrases. */
+  snakeTongue(dt) {
+    const now = performance.now();
+    if (this.state === "speaking" && !this.gentle) {
+      this.untilFlick -= dt;
+      const breath = this.shape.pause > 0.5 || this.mouth < 0.06 || now - this.levelAt > 120;
+      if (this.untilFlick < (breath ? 0 : -2.5)) {
+        this.flickAt = now;
+        this.untilFlick = 5 + Math.random() * 6;
+      }
+    }
+    const p = this.flickAt ? (now - this.flickAt) / FLICK_MS : 1;
+    return p >= 1 ? 0 : smooth(0, 0.16, p) * (1 - smooth(0.78, 1, p));
+  }
+
+  /** A thin forked tongue, slipping out over her lower lip and quivering. */
+  drawSnakeTongue(ctx, out, open) {
+    const mo = F.mouth;
+    const p = (performance.now() - this.flickAt) / 1000;
+    const quiver = Math.sin(p * 34);
+    const L = out * (74 + 13 * quiver);
+    const top = mo.lip + open * 0.35;
+    const bend = 5 * Math.sin(p * 13) * out;
+    const FORK = 0.56;
+    const at = (u, side) => {
+      const f = Math.max(0, (u - FORK) / (1 - FORK));
+      const spread = side * (13 + 3 * quiver) * f ** 1.35 * out;
+      return [mo.x + bend * u * u + spread, top + L * u - 5 * f * f * out, u < FORK ? 6.4 - 3 * (u / FORK) : 2.9 * (1 - f) + 0.3];
+    };
+    const shape = new Path2D();
+    for (const side of [-1, 1]) {
+      const left = [];
+      const right = [];
+      for (let i = 0; i <= 22; i++) {
+        const [x, y, w] = at(i / 22, side);
+        left.push([x - w, y]);
+        right.unshift([x + w, y]);
+      }
+      const half = new Path2D();
+      for (const [x, y] of [...left, ...right]) half.lineTo(x, y);
+      half.closePath();
+      shape.addPath(half);
+    }
+    ctx.save();
+    ctx.shadowColor = "rgba(20,0,4,0.75)"; // its shadow on her chin
+    ctx.shadowBlur = 5 * this.s * this.dpr;
+    ctx.shadowOffsetY = 3 * this.s * this.dpr;
+    const g = ctx.createLinearGradient(0, top, 0, top + Math.max(1, L));
+    g.addColorStop(0, "#1c0106");
+    g.addColorStop(0.24, "#7d0c1c");
+    g.addColorStop(0.6, "#a51a2a");
+    g.addColorStop(1, "#3d040d");
+    ctx.fillStyle = g;
+    ctx.fill(shape);
+    ctx.shadowColor = "transparent";
+    ctx.lineCap = "round"; // wet shine down one side
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(255,170,130,0.38)";
+    ctx.beginPath();
+    for (let u = 0.28; u <= 0.8; u += 0.06) {
+      const [x, y, w] = at(u, -1);
+      ctx.lineTo(x - w * 0.3, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
   drawMouth(ctx, t, dt) {
+    const out = this.snakeTongue(dt);
     this.energy = Math.max(0, this.energy - dt * 3.2);
     // Where the mouth should be right now. No sound, no movement.
     const live = performance.now() - this.levelAt < 200;
-    const want = live ? { ...REST, ...this.shape, jaw: this.level } : REST;
+    const want = live ? { ...REST, ...this.shape, jaw: this.level } : { ...REST };
+    if (out > 0) { // lips part to let the tongue through
+      want.jaw = Math.max(want.jaw, 0.24 * out);
+      want.press *= 1 - out;
+      want.bite *= 1 - out;
+    }
     const { jaw } = want;
     // Lip-synced shapes arrive already smooth; everything else is eased.
     const ease = Math.min(1, dt * (live && want.synced ? 60 : 24));
@@ -490,6 +567,7 @@ export class Lilith {
     else this.drawColumns(ctx, move);
 
     if (bite > 0.15) this.drawTeeth(ctx, upperEdge, Math.min(0.8, bite * 0.85), 2.4 + 2.6 * bite, true);
+    if (out > 0.02) this.drawSnakeTongue(ctx, out, open);
   }
 
   /** Inside of her mouth: darkness, tongue, teeth. */
