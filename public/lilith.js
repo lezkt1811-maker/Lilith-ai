@@ -1,20 +1,24 @@
 // Live portrait: brings the painted Lilith to life on a <canvas>.
 // Her lips follow the sounds she makes, she blinks and nods, her green cat eyes blaze red when she is angry, fangs and a snake tongue show as she talks, her long hair
-// drifts, fire burns behind her, and her crescent crown lights up while she thinks.
+// drifts, candles flicker in her chamber, fire rages behind her when she is lit, and her crescent crown lights up while she thinks.
 //   new Lilith(container) · setState("idle"|"listening"|"thinking"|"speaking") · setLevel(level, shape)
 
 import { FaceMesh } from "./mesh.js";
 import { Fire } from "./fire.js";
 
-const IMAGE_URL = "lilith.jpg?v=8d7015c2";
+const IMAGE_URL = "lilith.webp?v=4cdb0a29"; // Lilith herself, cut out
+const CHAMBER_URL = "chamber.jpg?v=aa5cb68e"; // the room behind her
 
-// Everything specific to the portrait lives here. To use another picture, replace lilith.jpg
+// Everything specific to the portrait lives here. To use another picture, replace lilith.webp
 // and update these positions (in the image's own pixels).
 const F = {
   w: 1104,
   h: 1500,
   focus: { x: 534, y: 480 }, // kept in the middle of the screen, left to right
   face: { top: 0, bottom: 648 }, // horn tips to just under the chin, jaw open: always in view
+  shown: 1120, // horns to just under her bust: how much of the picture's height is in view
+  horns: 700, // never closer than this much of its width, so all four horns fit
+  chamber: { x: 298, candles: [[34, 610], [86, 555], [140, 525], [192, 570]], moon: [918, 428] }, // x: how much further left the room starts
   pivotY: 1200, // her head sways around this point (the chest)
   crown: { x: 531, y: 215, r: 62 }, // the crescent moon
   fire: { x: 108, y: 780, r: 150 },
@@ -132,19 +136,22 @@ export class Lilith {
     this.canvas = document.createElement("canvas");
     this.canvas.className = "lilith-canvas";
     this.canvas.setAttribute("role", "img");
-    this.canvas.setAttribute("aria-label", "Lilith: a woman with long dark hair, four great curved horns, a crescent moon crown, glowing green cat eyes, fangs and a crimson robe, with fire beside her");
+    this.canvas.setAttribute("aria-label", "Lilith: a woman with long dark hair, four great curved horns, a crescent moon crown, glowing green cat eyes, fangs and a crimson robe, in a candlelit stone chamber with a moonlit window");
     container.appendChild(this.canvas);
     this.ctx = this.canvas.getContext("2d");
 
     this.embers = Array.from({ length: 26 }, () => this.newEmber(true));
 
     this.img = new Image();
-    this.img.onload = () => {
+    this.chamber = new Image();
+    this.img.src = IMAGE_URL;
+    this.chamber.src = CHAMBER_URL;
+    const loaded = (img) => new Promise((done) => ((img.onload = done), (img.onerror = done)));
+    Promise.all([loaded(this.img), loaded(this.chamber)]).then(() => {
       this.prepare();
       this.resize();
       requestAnimationFrame((ts) => this.frame(ts));
-    };
-    this.img.src = IMAGE_URL;
+    });
 
     new ResizeObserver(() => this.resize()).observe(container);
   }
@@ -193,12 +200,6 @@ export class Lilith {
     } catch (err) {
       console.info("Mouth drawn without WebGL:", err.message);
     }
-
-    // Soft blurred backdrop for the empty space on wide screens.
-    this.backdrop = makeCanvas(184, 276);
-    const b = this.backdrop.getContext("2d");
-    b.filter = "blur(10px) brightness(0.45) saturate(1.3)";
-    b.drawImage(this.img, 0, 0, 184, 276);
 
     // The drifting hair is drawn at two thirds size: it looks the same and is much lighter on phones.
     const hw = Math.round(w * HAIR);
@@ -301,12 +302,11 @@ export class Lilith {
     this.canvas.height = Math.round(this.ch * dpr);
     this.dpr = dpr;
 
-    // Show the whole painting, horns to waist, whenever the frame is tall enough for it. In a short
-    // frame (typing, with the keyboard up) keep her face a good size and let the bottom go.
+    // Show her from the tips of her horns to just under her bust. In a short frame (typing, with the
+    // keyboard up) keep her face a good size and let the bottom go.
     const face = F.face;
-    const whole = this.ch / (F.h - face.top - 25);
     const fits = this.ch / (face.bottom - face.top);
-    this.s = Math.min(Math.max(whole, (this.cw * 0.86) / F.w), fits);
+    this.s = Math.min(Math.max(this.ch / F.shown, (this.cw * 0.8) / F.w), this.cw / F.horns, fits);
     const s = this.s;
     const iw = F.w * s;
     const ox = this.cw / 2 - F.focus.x * s;
@@ -318,12 +318,13 @@ export class Lilith {
   }
 
   /** Continues the finished picture past its left and right edges, like a folded mirror. */
-  mirrorSides(ctx) {
+  mirrorSides(ctx, strength) {
     const { gap, cw, ch, dpr } = this;
     const w = Math.min(gap, cw / 2 - gap);
     if (gap <= 0 || w <= 0) return;
     for (const [from, to] of [[gap, gap], [cw - gap - w, cw - gap]]) {
       ctx.save();
+      ctx.globalAlpha = strength;
       ctx.translate(to, 0);
       ctx.scale(-1, 1);
       ctx.drawImage(this.canvas, from * dpr, 0, w * dpr, ch * dpr, from === gap ? 0 : -w, 0, w, ch);
@@ -362,8 +363,8 @@ export class Lilith {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, this.cw, this.ch);
 
-    // backdrop + vignette
-    ctx.drawImage(this.backdrop, 0, 0, this.cw, this.ch);
+    const blaze = this.fire * this.fire * (3 - 2 * this.fire);
+    this.drawChamber(ctx, t, blaze);
 
     // gentle breathing and head movement (more while she talks)
     const talking = this.state === "speaking";
@@ -409,13 +410,49 @@ export class Lilith {
 
     ctx.restore();
 
-    this.mirrorSides(ctx);
+    if (blaze > 0) this.mirrorSides(ctx, blaze); // the flames carry on to the sides
 
-    // 6. floating embers
-    this.drawEmbers(ctx, dt);
+    // 6. embers, only while there's fire
+    if (blaze > 0) {
+      ctx.globalAlpha = blaze;
+      this.drawEmbers(ctx, dt);
+      ctx.globalAlpha = 1;
+    }
     if (this.fire > 0.05 && !this.calm) this.drawSparks(ctx, dt);
 
     requestAnimationFrame((n) => this.frame(n));
+  }
+
+  /** Her room: stone, velvet, a moonlit window and candles that flicker. It dims when the fire takes over. */
+  drawChamber(ctx, t, blaze) {
+    const { s, cw, ch } = this;
+    const room = this.chamber;
+    ctx.fillStyle = "#140a08";
+    ctx.fillRect(0, 0, cw, ch);
+    if (!room.naturalWidth) return;
+    ctx.save();
+    ctx.translate(this.ox, this.oy);
+    ctx.scale(s, s);
+    // fill the frame even when it is wider than the room
+    const wide = Math.max(1, cw / s / room.naturalWidth, (ch - this.oy) / s / room.naturalHeight);
+    ctx.drawImage(room, F.focus.x - (F.focus.x + F.chamber.x) * wide, 0, room.naturalWidth * wide, room.naturalHeight * wide);
+    ctx.globalCompositeOperation = "screen";
+    F.chamber.candles.forEach(([x, y], i) => {
+      const cx = F.focus.x + (x - F.focus.x) * wide;
+      const a = (this.calm ? 0.2 : 0.2 + 0.05 * Math.sin(t * (5.3 + i) + i * 2) + 0.05 * Math.sin(t * (9.1 - i) + i)) * (1 - blaze);
+      if (a <= 0) return;
+      const r = ctx.createRadialGradient(cx, y * wide, 0, cx, y * wide, 95 * wide);
+      r.addColorStop(0, `rgba(255,170,80,${a.toFixed(3)})`);
+      r.addColorStop(0.3, `rgba(255,120,40,${(a * 0.45).toFixed(3)})`);
+      r.addColorStop(1, "rgba(255,90,20,0)");
+      ctx.fillStyle = r;
+      ctx.fillRect(cx - 95 * wide, (y - 95) * wide, 190 * wide, 190 * wide);
+    });
+    ctx.restore();
+    if (blaze > 0) {
+      ctx.fillStyle = `rgba(16,2,0,${(0.55 * blaze).toFixed(3)})`;
+      ctx.fillRect(0, 0, cw, ch);
+    }
   }
 
   drawWaves(ctx, t) {
@@ -840,7 +877,7 @@ export class Lilith {
     const flicker = 0.5 + 0.2 * Math.sin(t * 7.3) + 0.16 * Math.sin(t * 12.1 + 1) + 0.12 * Math.sin(t * 3.1);
     for (const [spot, rgb, a] of [
       [F.crown, this.fire > 0.3 ? "255,60,16" : "255,196,90", (this.m.crown + this.fire * 0.3) * (0.8 + 0.2 * Math.sin(t * 2.6))],
-      [F.fire, "255,120,30", (0.42 + this.mad * 0.35) * flicker],
+      [F.fire, "255,120,30", 0.77 * this.fire * flicker],
     ]) {
       const R = spot.r * 1.6;
       const r = ctx.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, R);
@@ -875,10 +912,10 @@ export class Lilith {
       ctx.globalCompositeOperation = "multiply";
       const mix = (a, b) => Math.round(a + (b - a) * k);
       ctx.fillStyle = `rgb(${mix(255, 176)},${mix(255, 34)},${mix(255, 26)})`;
-      ctx.fillRect(-60, -60, F.w + 120, F.h + 120);
+      ctx.fillRect(-900, -60, F.w + 1800, F.h + 120);
       ctx.restore();
     }
-    if (this.flames && !this.calm) this.flames.draw(ctx, F.w, F.h, t, k);
+    if (this.flames && !this.calm && k > 0) this.flames.draw(ctx, F.w, F.h, t, k);
     if (this.plain && !this.calm && k > 0) this.drawPlainFlames(ctx, t, k);
     if (!k) return;
     // light thrown on her from both sides (and all there is when effects are calm)

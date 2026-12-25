@@ -36,7 +36,8 @@ public/mind/site.json       Star Chart 13 links and buttons
 public/mind.js              Picks the few pages she needs for each reply
 public/rooms.js             The Explore screens · fire.js: her flames
 public/lilith.js      Her moving portrait (positions of eyes and mouth are in F at the top)
-public/lilith.jpg     Her portrait
+public/lilith.webp    Her portrait, cut out
+public/chamber.jpg    Her chamber, behind her
 public/lips.js        Turns the sounds she says into mouth shapes · mesh.js bends the painting
 public/sky.js         Exact 13-sign dates, worked out by code · say.js: how words are pronounced
 public/app.js         The call: listening, replying, speaking, interrupting, camera

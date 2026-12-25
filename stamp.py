@@ -7,7 +7,7 @@ tag = lambda *files: hashlib.sha256(b"".join(f.read_bytes() for f in files)).hex
 
 js = pub / "lilith.js"
 text = js.read_text()
-for name in ("lilith.jpg", "fire-mask.jpg"):
+for name in ("lilith.webp", "chamber.jpg", "fire-mask.jpg"):
     text = re.sub(rf'"{re.escape(name)}(\?v=\w+)?"', f'"{name}?v={tag(pub / name)}"', text)
 js.write_text(text)
 
@@ -19,7 +19,7 @@ html = page.read_text()
 html = re.sub(r'  <script type="importmap">.*?</script>\n', "", html)
 html = html.replace('  <link rel="stylesheet"', f'  <script type="importmap">{maps}</script>\n  <link rel="stylesheet"', 1)
 html = re.sub(r'href="style\.css(\?v=\w+)?"', f'href="style.css?v={tag(pub / "style.css")}"', html)
-html = re.sub(r'href="lilith\.jpg(\?v=\w+)?"', f'href="lilith.jpg?v={tag(pub / "lilith.jpg")}"', html)
+html = re.sub(r'href="lilith\.webp(\?v=\w+)?"', f'href="lilith.webp?v={tag(pub / "lilith.webp")}"', html)
 html = re.sub(r'src="app\.js(\?v=\w+)?"', f'src="app.js?v={version}"', html)
 page.write_text(html)
 print("version", version)

@@ -15,10 +15,8 @@ void main(){
   float n2 = fbm(vec2((v.x - sway) * 38.0 + 4.0, v.y * 12.0 - t * 3.8));
   float ridge = 1.0 - abs(2.0 * n - 0.95) * 2.1; // thin bright filaments
   float body = 0.18 + 0.7 * ridge + 0.85 * n2;
-  // always: only in the open sky behind her
+  // in the open space behind her
   float behind = texture2D(sky, vec2(v.x, 1.0 - v.y)).r * max(0.0, body - 0.28) * (1.0 + 0.4 * k);
-  // and a low burn at the edges of the picture
-  behind += smoothstep(0.24, 0.46, side) * max(0.0, body - 0.62) * 0.55 * (1.0 - k);
   // lit: hottest just outside her hair, dying out as it climbs past the horns
   float band = smoothstep(0.15, 0.33, side) * (1.0 - 0.35 * smoothstep(0.34, 0.5, side));
   float low = (1.0 - smoothstep(0.02, 0.4, v.y)) * 0.6;
@@ -26,7 +24,7 @@ void main(){
   float f = max(band, low) * (0.46 + 0.62 * height) * body - 0.52;
   vec2 face = (v - vec2(0.485, 0.67)) / vec2(0.14, 0.125); // keep her face clear
   f *= smoothstep(0.85, 1.6, length(face));
-  f = max(0.0, f * 1.6 * (0.25 + 0.75 * k)) * k + behind;
+  f = max(0.0, f * 1.6 * (0.25 + 0.75 * k)) * k + behind * k;
   f = f / (f + 0.62); // never burns out to a flat white
   vec3 c = mix(vec3(0.62, 0.02, 0.01), vec3(1.0, 0.16, 0.02), smoothstep(0.08, 0.4, f));
   c = mix(c, vec3(1.0, 0.46, 0.06), smoothstep(0.36, 0.64, f) * (1.0 - 0.3 * k));
@@ -64,15 +62,12 @@ export class Fire {
     this.power = gl.getUniformLocation(program, "k");
   }
 
-  /** Paint the flames over a w x h picture. strength: 0 (only behind her) .. 1 (the Wrath); time in seconds. */
+  /** Paint the flames over a w x h picture. strength: 0 (none) .. 1 (the Wrath); time in seconds. */
   draw(ctx, w, h, time, strength) {
     const { gl } = this;
-    // when it only burns behind her, every other frame is enough, which leaves more power for her voice
-    if (strength > 0 || (this.turn = !this.turn)) {
-      gl.uniform1f(this.time, time % 600);
-      gl.uniform1f(this.power, strength);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    }
+    gl.uniform1f(this.time, time % 600);
+    gl.uniform1f(this.power, strength);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
     ctx.save();
     ctx.globalCompositeOperation = "screen";
     ctx.drawImage(this.canvas, 0, 0, w, h);
