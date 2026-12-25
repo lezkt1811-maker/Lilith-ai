@@ -1,9 +1,10 @@
-// Lilith's voice: "Luna", the same one Medusa has. It's made by her own server (Cloudflare's free
+// Lilith's voice: "Athena", a mature woman. It's made by her own server (Cloudflare's free
 // allowance), so the phone only plays it and she answers fast. Her greeting and opening words are
 // recorded there once and cost nothing to say.
-// When the day's free amount is used up, new calls use "Nocturne", a free voice made on the visitor's
-// own device by kokoro-worker.js (slower). A call keeps the voice it started with.
-// If neither is available, her words are shown as captions instead.
+// When the day's free amount is used up, or a sentence doesn't arrive in time, she uses the voice built
+// into the visitor's phone, lowered to sound older. It's free, instant and never runs out.
+// A device without one makes "Nocturne" itself with kokoro-worker.js (slower). If nothing works, her
+// words are shown as captions instead.
 //
 // speak(sentence, { onstart, onend, onlevel, onprogress }, style) queues one sentence.
 // onlevel(0..1, { wide, round }) reports mouth shapes about 60×/s so her lips follow the sound.
@@ -23,6 +24,7 @@ export const STYLES = {
 };
 const LOUDNESS = 0.11; // every line is brought to the same level before its style is applied
 const STUCK_VOICE = 15000; // ms to wait for one line's sound before moving on with captions, so she never just stops
+const LATE_VOICE = 4000; // ms to wait for her server before the phone's own voice says the line
 const WAIT_FOR_VOICE = 6000; // ms to hold a sentence while her voice downloads, before captions take over
 
 let memory = {};
@@ -254,6 +256,17 @@ fetch(new URL("lines.json", LINES_URL), { cache: "no-cache" })
   })
   .catch(() => {});
 
+// ---------------- the voice built into the phone ----------------
+const synth = window.speechSynthesis;
+const PHONE_PITCH = 0.72; // lower than usual: an older woman
+const MAN = /\bmale\b|\b(?:david|mark|daniel|george|james|ryan|guy|alex|fred|arthur|gordon|rishi|aaron|thomas|oliver|eric|christopher|roger|steffan|andrew|brian)\b/i;
+/** The best English woman on this device, British first (like Athena). */
+function phoneVoice() {
+  const rank = (v) => (/^en[-_]GB/i.test(v.lang) ? 0 : /^en[-_]US/i.test(v.lang) ? 1 : 2) + (v.localService ? 0 : 0.5); // on the device: no waiting
+  return (synth?.getVoices() || []).filter((v) => /^en/i.test(v.lang) && !MAN.test(v.name)).sort((a, b) => rank(a) - rank(b))[0];
+}
+phoneVoice(); // some browsers only start loading their list when asked
+
 const soundOf = (url) => {
   const p = fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`recorded line ${r.status}`))));
   p.catch(() => {});
@@ -289,20 +302,25 @@ export class Voice {
   }
   /** Gets her recorded lines ready in the background, most needed first, a few at a time. */
   async fetchLines() {
+    if (this.phone) return;
     const url = this.fast ? this.url : null;
     const all = Object.keys(lines);
     for (let i = 0; i < all.length; i += 6) await Promise.allSettled(all.slice(i, i + 6).map((t) => recording(t, url)));
   }
   /** True while she can't make new sentences yet because the device's voice is still downloading. */
   get waiting() {
-    return !this.fast && !this.kokoro.failed && !this.kokoro.ready;
+    return !this.fast && !this.phone && !this.kokoro.failed && !this.kokoro.ready;
   }
   get broken() {
-    return this.fast ? this.usedUp : this.kokoro.failed;
+    return this.fast ? this.usedUp : !this.phone && this.kokoro.failed;
+  }
+  /** Her server's voice is used up, and this device has a voice of its own to carry on with. */
+  get phone() {
+    return !this.fast && !!phoneVoice();
   }
   /** How many seconds of work each second of speech takes: only matters for the device's voice. */
   get slowness() {
-    return this.fast ? 0 : this.pace;
+    return this.fast || this.phone ? 0 : this.pace;
   }
 
   /** Start downloading her voice in the background. onstatus gets progress/ready/error. */
@@ -353,11 +371,13 @@ export class Voice {
   pause() {
     if (!this.playing || this.paused) return;
     this.paused = true;
+    if (this.playing.spoken) synth.cancel(); // phones can't hold a sentence halfway: she says it again
     this.ctx?.suspend();
   }
   resume() {
     this.paused = false;
     this.ctx?.resume();
+    this.playing?.spoken?.();
   }
 
   /** aloud: say it even if she's set to captions only. */
@@ -365,7 +385,8 @@ export class Voice {
     text = sayable(text.trim()); // says Ophiuchus, 1989 and 13-sign properly
     if (!text) return;
     const item = { text, cb, style: STYLES[style] || STYLES.everyday, ctrl: new AbortController() };
-    item.silent = !this.ctx || !(this.speaks || aloud) || (this.broken && !(text in lines));
+    item.muted = !this.ctx || !(this.speaks || aloud);
+    item.silent = item.muted || this.phone || (this.broken && !(text in lines));
     // The sound is made ahead of its turn, and her lip movements are worked out with it.
     item.ready = item.silent ? Promise.resolve(null) : this.sound(item);
     item.ready.catch(() => {}); // handled when it's this item's turn
@@ -375,7 +396,7 @@ export class Voice {
 
   /** Makes a line ahead of time, so it plays the moment it's wanted. */
   async prepare(text, style = "everyday") {
-    if (!this.speaks || !this.ctx || this.broken) return;
+    if (!this.speaks || !this.ctx || this.broken || this.phone) return;
     text = sayable(text.trim());
     this.made = { text, sound: await this.sound({ text, style: STYLES[style] }) };
   }
@@ -396,10 +417,10 @@ export class Voice {
   }
 
   /** A new sentence from her server. One more try after a hiccup, so a bad moment on the network doesn't cost her a sentence. */
-  async fetchSpeech(text, signal, again = true) {
+  async fetchSpeech(text, signal, keep, again = true) {
     let res = null;
     try {
-      res = await fetch(this.url("api/tts"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }), signal: signal && AbortSignal.any ? AbortSignal.any([signal, AbortSignal.timeout(9000)]) : signal });
+      res = await fetch(this.url("api/tts"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, keep }), signal: signal && AbortSignal.any ? AbortSignal.any([signal, AbortSignal.timeout(9000)]) : signal });
       if (res.ok) return await res.arrayBuffer();
     } catch (err) {
       if (signal?.aborted) throw err;
@@ -415,7 +436,7 @@ export class Voice {
     if (!again) throw new Error(`voice ${res?.status || "unreachable"}`);
     await new Promise((r) => setTimeout(r, 400));
     if (signal?.aborted) throw new DOMException("aborted", "AbortError");
-    return this.fetchSpeech(text, signal, false);
+    return this.fetchSpeech(text, signal, keep, false);
   }
   async decoded(bytes) {
     const whole = await this.ctx.decodeAudioData(bytes.slice(0)); // decoding empties the copy it's given
@@ -435,7 +456,7 @@ export class Voice {
       // recorded: nothing to make
     } else if (fast) {
       const sounds = this.kokoro.phonemes(text); // for her lips
-      buffer = await this.decoded(await this.fetchSpeech(text, ctrl?.signal));
+      buffer = await this.decoded(await this.fetchSpeech(text, ctrl?.signal, text in lines));
       phonemes = await Promise.race([sounds, new Promise((r) => setTimeout(r, 350, ""))]); // never held up for it
     } else {
       await this.kokoro.whenReady(); // waits while her voice downloads
@@ -460,6 +481,7 @@ export class Voice {
     for (const item of this.queue) item.ctrl.abort();
     this.queue = [];
     if (this.playing) {
+      if (this.playing.spoken) synth.cancel();
       this.playing.ctrl.abort();
       try {
         this.playing.source?.stop();
@@ -483,7 +505,7 @@ export class Voice {
     let made = null;
     try {
       // If her voice is still downloading, don't keep her words waiting: show this one instead.
-      const late = !this.waiting || item.text in lines ? new Promise((r) => setTimeout(r, STUCK_VOICE)) : new Promise((r) => setTimeout(r, WAIT_FOR_VOICE)).then(() => (this.kokoro.ready ? item.ready : null));
+      const late = !this.waiting || item.text in lines ? new Promise((r) => setTimeout(r, this.fast && phoneVoice() ? LATE_VOICE : STUCK_VOICE)) : new Promise((r) => setTimeout(r, WAIT_FOR_VOICE)).then(() => (this.kokoro.ready ? item.ready : null));
       made = await Promise.race([item.ready, late]);
     } catch (err) {
       if (item.ctrl.signal.aborted || err?.name === "AbortError") return;
@@ -496,7 +518,7 @@ export class Voice {
       item.cb.onend?.();
       this.playNext();
     };
-    if (!made) return this.showOnly(item, next);
+    if (!made) return !item.muted && phoneVoice() ? this.sayWithPhone(item, next) : this.showOnly(item, next);
 
     const { buffer, track, level } = made;
     item.track = track;
@@ -529,6 +551,61 @@ export class Voice {
     item.startedAt = this.ctx.currentTime;
     item.duration = buffer.duration;
     this.trackLevel(item);
+  }
+
+  /** The phone's own voice says it. The page can't hear that sound, so her lips follow the letters. */
+  sayWithPhone(item, done) {
+    const { text, cb } = item;
+    let raf = 0;
+    let watch = 0;
+    const say = () => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = phoneVoice();
+      u.lang = u.voice.lang.replace("_", "-");
+      u.pitch = PHONE_PITCH;
+      u.rate = 1.05;
+      u.volume = getVolume();
+      let at = 0; // letters said, kept honest by the phone's word marks
+      let last = 0;
+      const mine = () => this.playing === item && item.utterance === u && !this.paused;
+      const lips = (now) => {
+        if (!mine()) return;
+        at = Math.min(text.length, at + ((now - last) / 1000) * 15);
+        last = now;
+        const c = text[Math.floor(at)]?.toLowerCase() || " ";
+        const open = { a: 0.85, o: 0.7, e: 0.5, i: 0.45, u: 0.4, y: 0.4 }[c] ?? (/[a-z]/.test(c) ? (/[mbp]/.test(c) ? 0 : 0.18) : 0);
+        cb.onprogress?.(at / text.length);
+        cb.onlevel?.(open, { wide: /[eisz]/.test(c) ? 0.6 : 0, round: /[ouw]/.test(c) ? 0.7 : 0 });
+        raf = requestAnimationFrame(lips);
+      };
+      const finish = (said) => {
+        if (!mine()) return;
+        item.utterance = null;
+        clearTimeout(watch);
+        cancelAnimationFrame(raf);
+        cb.onlevel?.(0);
+        said ? done() : ((item.spoken = null), this.showOnly(item, done));
+      };
+      u.onstart = () => {
+        if (!mine()) return;
+        clearTimeout(watch);
+        watch = setTimeout(() => (synth.cancel(), finish(true)), 4000 + text.length * 130); // some phones forget to say they're done
+        this.timers.add(watch);
+        if (!item.startedAt) cb.onstart?.();
+        item.startedAt = 1;
+        last = performance.now();
+        raf = requestAnimationFrame(lips);
+      };
+      u.onboundary = (e) => (at = e.charIndex || at);
+      u.onend = () => finish(true);
+      u.onerror = () => finish(!!item.startedAt);
+      item.utterance = u; // (kept, or some browsers lose it halfway)
+      watch = setTimeout(() => (synth.cancel(), finish(false)), 5000);
+      this.timers.add(watch);
+      synth.speak(u);
+    };
+    item.spoken = say;
+    if (!this.paused) say();
   }
 
   /** No voice available, or she's set to captions only: show the words for about as long as reading takes. */

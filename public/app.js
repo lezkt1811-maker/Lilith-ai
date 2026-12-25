@@ -1,6 +1,6 @@
 import { Lilith } from "./lilith.js";
 import { CloudEars } from "./ears.js";
-import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey, KeyError, serverInfo, serverUrl, warmup } from "./claude.js";
+import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey, KeyError, serverInfo, serverUrl, warmup, recheck } from "./claude.js";
 import { fixHeard, sayable } from "./say.js";
 import { careFor, provokes, remembers } from "./mind.js";
 import { getBanter, hushed, joking, serious, setBanter, spareLine, splitLater } from "./banter.js";
@@ -589,15 +589,20 @@ function tick() {
 const fastVoice = () => !!serverInfo().tts;
 voice.onUsedUp = () => {
   serverInfo().tts = false;
-  if (LIVE) voice.choose(false, serverUrl); // the show goes on, in the voice made on this device
-  preloadVoice();
-  note(LIVE ? "Her fast voice is used up for today" : "Her fast voice is used up for today. Hang up and call again to hear her slower one.", 12000, true);
+  voice.choose(false, serverUrl); // she carries on at once, in the phone's own voice
+  if (!voice.phone) preloadVoice();
 };
+// When the free amount starts over, she goes back to her own voice, between two answers.
+setInterval(async () => {
+  if (!inCall || voice.fast) return;
+  await recheck();
+  if (fastVoice() && !voice.playing && replyDone && !pendingUtterances) voice.choose(true, serverUrl);
+}, 60000);
 function readyVoice() {
   voice.unlock(); // we're inside the tap, so audio may start
   detectMode().then(() => {
     voice.choose(fastVoice(), serverUrl);
-    if (!voice.fast) preloadVoice(); // downloads once, the first time it's needed
+    if (!voice.fast && !voice.phone) preloadVoice(); // downloads once, the first time it's needed
     if (voice.fast) voice.kokoro.phonemes("Hello."); // gets her lips ready
   });
 }
@@ -989,7 +994,7 @@ detectMode().then((m) => {
   warmup();
   // Already on this device: get it ready now, so her first answer comes sooner.
   voice.choose(fastVoice(), serverUrl);
-  if (!voice.fast && voiceSaved()) preloadVoice();
+  if (!voice.fast && !voice.phone && voiceSaved()) preloadVoice();
   setTimeout(() => voice.fetchLines(), 300);
 });
 
