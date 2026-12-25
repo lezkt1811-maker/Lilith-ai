@@ -5,15 +5,16 @@ Video-call a **live Lilith**. She listens, talks back out loud, and knows her ow
 - **Hands-free voice conversation.** Just talk. Tap her (or press `Esc`) to interrupt.
 - **A living portrait.** Her lips form the actual sounds she says, she nods and blinks, her red eyes glow, her hair drifts, and her crescent crown lights up while she thinks.
 - **Her knowledge.** Lilitu, the huluppu tree, Isaiah, the Alphabet of Ben Sira, Kabbalah, the feminist reclaiming, Lilith and Eve, Black Moon Lilith, and the 13-sign sky with Ophiuchus. She says which parts are text, which are debated and which are modern.
+- **🔮 Read my wheel.** Add 2 StarChart13 screenshots (planet list and wheel) and she reads the chart, Black Moon Lilith included. Pictures are read once and not stored.
 - **Live captions**, typing instead of talking, an optional camera, and **AI vs AI mode** so she can talk with Medusa.
 
 ## Use it
 
 **https://lezkt1811-maker.github.io/Lilith-ai/**
 
-No key or sign-up needed. Her free brain is a Cloudflare Worker (`worker/lilith-call.js`, deployed as `lilith-call`). Her voice is Kokoro, a free voice that downloads once (about 90 MB) and runs on the visitor's own device.
+No key or sign-up needed. Her free brain is a Cloudflare Worker (`worker/lilith-call.js`, deployed as `lilith-call`). She speaks with Cloudflare's fast voice. It has a free daily amount shared with Medusa; when that's used up she switches to Kokoro, a free voice that downloads once (about 90 MB) and runs on the visitor's own device.
 
-Optional upgrade: add a secret named `GEMINI_API_KEY` to the `lilith-call` Worker and she thinks and speaks with Gemini's free tier instead.
+Optional upgrade: add a secret named `GEMINI_API_KEY` to the `lilith-call` Worker and she thinks with Gemini's free tier instead.
 
 To publish: **Settings → Pages → Deploy from a branch → `main` / `(root)`**.
 
@@ -27,10 +28,10 @@ public/lilith.jpg     Her portrait
 public/lips.js        Turns the sounds she says into mouth shapes · mesh.js bends the painting
 public/sky.js         Exact 13-sign dates, worked out by code · say.js: how words are pronounced
 public/app.js         The call: listening, replying, speaking, interrupting, camera
+public/chart.js       Works out signs, houses and aspects from a chart screenshot
 public/claude.js      Talks to her brain · voice.js: her voice · ears.js: her hearing
 worker/lilith-call.js Her free brain (Cloudflare Worker)
-server/               Optional Node server that keeps the keys private (npm install && npm start)
-docs/lilith-persona.md  Who she is
+server.js             Optional Node server that keeps the keys private (npm install && npm start)
 ```
 
 Lilith is an AI character and says so if you sincerely ask. Astrology here is for reflection.

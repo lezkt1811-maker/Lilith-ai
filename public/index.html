@@ -59,6 +59,8 @@
         </div>
       </header>
 
+      <button id="wheelBtn" class="wheel-btn" type="button">🔮 Read my wheel</button>
+
       <!-- Status and captions always sit below her chin, never over her face -->
       <div class="band">
         <div class="status" id="status" aria-live="polite">Tap “Call Lilith” to begin</div>
@@ -129,6 +131,27 @@
         <span class="spacer"></span>
         <button value="cancel" formnovalidate>Cancel</button>
         <button value="ok" class="primary">Save &amp; call</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Her chart, from screenshots -->
+  <dialog id="wheelDialog" class="key-dialog">
+    <form method="dialog" id="wheelForm">
+      <h2>Show Lilith your wheel</h2>
+      <p>Add 2 screenshots from <a href="https://starchart13.com" target="_blank" rel="noopener">starchart13.com</a>: your planet list and your wheel. She reads the exact numbers from the list.</p>
+      <input id="wheelFiles" type="file" accept="image/*" multiple hidden />
+      <div class="shots">
+        <button type="button" class="shot" data-slot="0"><span>＋<br />Planet list</span></button>
+        <button type="button" class="shot" data-slot="1"><span>＋<br />Wheel</span></button>
+      </div>
+      <p id="wheelNote" class="wheel-note" role="status" aria-live="polite"></p>
+      <p class="fine">Pictures are used once to read your chart and aren't saved.</p>
+      <div class="key-actions">
+        <button type="button" id="wheelForget" class="link" hidden>Forget my chart</button>
+        <span class="spacer"></span>
+        <button type="button" id="wheelCancel">Cancel</button>
+        <button type="submit" id="wheelGo" class="primary" disabled>Read my chart</button>
       </div>
     </form>
   </dialog>

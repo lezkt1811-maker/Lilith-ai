@@ -42,6 +42,9 @@ const MOTION = {
 };
 
 const HAIR = 2 / 3;
+// Frames a second. Phones refresh up to 120 times a second, and drawing that often takes power away
+// from making her voice. While she thinks, her voice is being made: draw least.
+const FPS = { idle: 30, listening: 30, thinking: 20, speaking: 40 };
 const REST = { jaw: 0, wide: 0, round: 0, press: 0, bite: 0, teeth: 0, tongueUp: 0, nod: 0, pause: 0 };
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (e0, e1, x) => {
@@ -250,6 +253,7 @@ export class Lilith {
 
   // ---------- animation ----------
   frame(ts) {
+    if (ts - this.last < 1000 / FPS[this.state] - 3) return void requestAnimationFrame((n) => this.frame(n));
     const dt = Math.min(0.05, (ts - this.last) / 1000);
     this.last = ts;
     this.t += dt;

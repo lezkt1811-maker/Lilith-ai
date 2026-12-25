@@ -1,8 +1,9 @@
 // Lilith's free brain, on Cloudflare Workers. Visitors need no key.
 //   GET  /api/health  what she can do right now
-//   POST /api/chat    { history, snapshot? } -> streamed reply (SSE)
+//   POST /api/chat    { history, snapshot?, chart? } -> streamed reply (SSE)
+//   POST /api/chart   { images: [jpeg data URLs] } -> { chart }   (reads StarChart13 screenshots)
 //   POST /api/stt     recorded audio -> { text }        (hears people in Brave, Firefox...)
-//   POST /api/tts     { text, voice } -> audio/wav      (Gemini voice; needs GEMINI_API_KEY)
+//   POST /api/tts     { text, voice } -> audio/mpeg     (Cloudflare's fast voice; no key)
 //
 // She thinks with Google Gemini's free tier. When a model reaches its free limit she moves to the
 // next one, then to Cloudflare's own free AI, so she keeps talking.
@@ -11,6 +12,7 @@
 // Variables and Secrets. Never put it in this file.
 import { LILITH_SYSTEM_PROMPT } from "../public/prompt.js";
 import { skyFacts } from "../public/sky.js";
+import { chartFacts, parseRows } from "../public/chart.js";
 
 const GOOGLE = "https://generativelanguage.googleapis.com/v1beta/";
 const GEMINI_MODELS = [
@@ -19,14 +21,22 @@ const GEMINI_MODELS = [
 ];
 const BACKUP_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const HEARING_MODEL = "@cf/openai/whisper-large-v3-turbo";
-const VOICE_MODEL = "gemini-3.8-flash-lite-tts";
-const VOICES = { hannah: "Sulafat", autumn: "Despina", diana: "Kore" };
+const VOICE_MODEL = "@cf/deepgram/aura-1"; // answers in about half a second
+const VOICES = { hannah: "luna", autumn: "asteria", diana: "hera" };
+// Her voice and her brain share one free daily allowance (10,000 neurons), and the voice uses it
+// fastest: about 1,364 per 1,000 letters. This many letters a day leaves enough for her to keep
+// thinking. The count is shared with Medusa, because they draw on the same allowance. After that the page makes her voice on the visitor's own device until midnight UTC.
+const VOICE_LETTERS_A_DAY = 4500;
 const ORIGINS = ["https://lezkt1811-maker.github.io", "https://starchart13.com", "https://www.starchart13.com"];
 // Google's terms don't allow the free tier for visitors in the EEA, UK or Switzerland:
 // they get the Cloudflare brain.
 const NO_FREE_GEMINI = new Set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH".split(" "));
 const MAX_TURNS = 30;
 const JPEG = "data:image/jpeg;base64,";
+const CHART_PROMPT = `These are screenshots of one StarChart13 astrology chart; a tall screenshot may be cut into overlapping pieces. Copy the planet list exactly as printed, one row per line, in this form:
+house|name|degrees|minutes|constellation|Rx
+Example: 4|Juno|12|7|Leo|Rx
+Leave the last part empty when the row has no Rx. Digits only for numbers. There are 13 signs, including Ophiuchus, and degrees can go above 30. List each row once. Skip anything you can't read; never guess, and don't read positions off a round wheel. If there is no list of rows, reply NONE. No other text.`;
 
 const restUntil = {}; // model -> time when it may be tried again
 const resting = (m) => (restUntil[m] || 0) > Date.now();
@@ -46,7 +56,7 @@ export default {
     const { pathname } = new URL(request.url);
     const gemini = !!env.GEMINI_API_KEY && !NO_FREE_GEMINI.has(request.cf?.country);
     if (pathname === "/api/health") {
-      return json({ ok: true, brain: gemini ? "gemini" : "cloudflare", stt: true, tts: gemini && !resting(VOICE_MODEL) });
+      return json({ ok: true, brain: gemini ? "gemini" : "cloudflare", stt: true, tts: !resting(VOICE_MODEL) && (await lettersUsed(env)) < VOICE_LETTERS_A_DAY });
     }
     if (request.method !== "POST") return json({ error: "Not found" }, 404);
     if (!ORIGINS.includes(origin)) return json({ error: "Lilith only answers on her own pages." }, 403);
@@ -57,8 +67,9 @@ export default {
 
     try {
       if (pathname === "/api/chat") return await chat(request, env, gemini, cors, json);
+      if (pathname === "/api/chart") return await readChart(request, env, json);
       if (pathname === "/api/stt") return await hear(request, env, json);
-      if (pathname === "/api/tts") return await say(request, env, gemini, cors, json);
+      if (pathname === "/api/tts") return await say(request, env, cors, json);
       return json({ error: "Not found" }, 404);
     } catch (err) {
       console.error(pathname, err?.message);
@@ -79,7 +90,7 @@ async function chat(request, env, gemini, cors, json) {
   const frame = typeof body.snapshot === "string" && body.snapshot.startsWith(JPEG) && body.snapshot.length < 1.5e6 ? body.snapshot.slice(JPEG.length) : "";
 
   const today = new Date().toLocaleDateString("en-US", { timeZone: "America/Chicago", dateStyle: "full" });
-  const system = `${LILITH_SYSTEM_PROMPT}\n\nToday's date is ${today}.${skyFacts(turns)}${frame ? "" : "\nThere is no camera frame: you can't see the caller, their clothes or their room, so don't mention them."}`;
+  const system = `${LILITH_SYSTEM_PROMPT}\n\nToday's date is ${today}.${skyFacts(turns)}${chartFacts(body.chart)}${frame ? "" : "\nThere is no camera frame: you can't see the caller, their clothes or their room, so don't mention them."}`;
 
   const { readable, writable } = new TransformStream();
   const out = writable.getWriter();
@@ -173,6 +184,34 @@ async function readEvents(stream, onData) {
   }
 }
 
+// ---------------- reading a chart ----------------
+/** Reads the placements off the screenshots. Pictures are read once and never stored. */
+async function readChart(request, env, json) {
+  const body = await request.json().catch(() => ({}));
+  const images = (Array.isArray(body.images) ? body.images : []).filter((s) => typeof s === "string" && s.startsWith(JPEG) && s.length < 1.5e6).slice(0, 4);
+  if (!images.length) return json({ error: "Those pictures didn't come through. Try again." }, 400);
+  // all the pictures go in one request: read apart, she misses the rows below a cut
+  let reply;
+  try {
+    const r = await env.AI.run(BACKUP_MODEL, {
+      messages: [{ role: "user", content: [{ type: "text", text: CHART_PROMPT }, ...images.map((url) => ({ type: "image_url", image_url: { url } }))] }],
+      max_tokens: 1200,
+      temperature: 0,
+      chat_template_kwargs: { enable_thinking: false },
+    });
+    reply = r.choices?.[0]?.message?.content ?? r.response ?? "";
+  } catch (err) {
+    console.error("chart", err.message);
+    const used = /neuron|allocation/i.test(err.message);
+    return json({ error: used ? "Today's free chart readings are used up. Try again tomorrow." : "I couldn't read those just now. Try again in a moment." }, used ? 429 : 502);
+  }
+  const chart = parseRows(reply);
+  const has = (name) => chart.some((r) => r.name === name);
+  if (has("Sun") && has("Moon")) return json({ chart });
+  if (chart.length) return json({ error: "I can only see part of the list. Take the screenshot with every planet showing, then try again." }, 422);
+  return json({ error: "I can't find the list of planets. Add the screenshot that shows House, Name, Deg and Sign." }, 422);
+}
+
 // ---------------- hearing ----------------
 async function hear(request, env, json) {
   const bytes = new Uint8Array(await request.arrayBuffer());
@@ -194,30 +233,31 @@ function toBase64(bytes) {
 }
 
 // ---------------- speaking ----------------
-async function say(request, env, gemini, cors, json) {
-  const { text, voice } = await request.json().catch(() => ({}));
-  if (typeof text !== "string" || !text.trim()) return json({ error: { message: "text is required" } }, 400);
-  if (!gemini || resting(VOICE_MODEL)) return json({ error: { message: "Instant voice is resting" } }, 429);
-  const res = await fetch(`${GOOGLE}interactions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-    body: JSON.stringify({
-      model: VOICE_MODEL,
-      input: [{ type: "user_input", content: [{ type: "text", text: text.trim().slice(0, 400) }] }],
-      response_format: { type: "audio" },
-      generation_config: { speech_config: [{ voice: VOICES[voice] || VOICES.autumn }] },
-    }),
-  });
-  let audio;
-  if (res.ok) {
-    const d = await res.json();
-    audio = (d.steps || []).flatMap((s) => s.content || []).findLast((c) => c.type === "audio")?.data;
+/** Adds to today's count of spoken letters and returns the total. If it can't count, she doesn't spend. */
+async function lettersUsed(env, more = 0) {
+  try {
+    const day = new Date().toISOString().slice(0, 10);
+    const row = await env.DB.prepare("INSERT INTO voice (day, chars) VALUES (?1, ?2) ON CONFLICT (day) DO UPDATE SET chars = chars + ?2 RETURNING chars").bind(day, more).first();
+    return row.chars;
+  } catch (err) {
+    console.error("voice count", err.message);
+    return Infinity;
   }
-  if (!audio) {
-    const err = res.ok ? new Error("no audio in reply") : await googleError(res);
+}
+
+async function say(request, env, cors, json) {
+  const body = await request.json().catch(() => ({}));
+  const text = typeof body.text === "string" ? body.text.trim().slice(0, 400) : "";
+  if (!text) return json({ error: { message: "text is required" } }, 400);
+  const rest = () => json({ error: { message: "Instant voice is resting" } }, 429);
+  if (resting(VOICE_MODEL) || (await lettersUsed(env, text.length)) > VOICE_LETTERS_A_DAY) return rest();
+  try {
+    const res = await env.AI.run(VOICE_MODEL, { text, speaker: VOICES[body.voice] || VOICES.autumn }, { returnRawResponse: true });
+    if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 300)}`);
+    return new Response(res.body, { headers: { ...cors, "Content-Type": "audio/mpeg" } });
+  } catch (err) {
     console.error(VOICE_MODEL, err.message);
-    restUntil[VOICE_MODEL] = Date.now() + (err.rest || 60) * 1000;
-    return json({ error: { message: "Instant voice is resting" } }, 429);
+    restUntil[VOICE_MODEL] = Date.now() + (/neuron|allocation/i.test(err.message) ? 3600 : 20) * 1000;
+    return rest();
   }
-  return new Response(Uint8Array.from(atob(audio), (c) => c.charCodeAt(0)), { headers: { ...cors, "Content-Type": "audio/wav" } });
 }

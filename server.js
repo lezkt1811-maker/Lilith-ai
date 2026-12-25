@@ -2,7 +2,7 @@ import express from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildMessages, buildParams, DEFAULT_MODEL, REFUSAL_LINE } from "../public/request.js";
+import { buildMessages, buildParams, DEFAULT_MODEL, REFUSAL_LINE } from "./public/request.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -13,7 +13,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const VOICE_KEY = process.env.GROQ_API_KEY || ""; // instant voice (Groq Orpheus, free key)
 
 app.use(express.json({ limit: "8mb" })); // room for one webcam snapshot
-app.use(express.static(path.join(here, "..", "public")));
+app.use(express.static(path.join(here, "public")));
 
 // The page checks this to know a server (with its own API key) is available.
 app.get("/api/health", (_req, res) => res.json({ ok: true, model: MODEL, tts: !!VOICE_KEY }));

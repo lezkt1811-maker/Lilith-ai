@@ -1,5 +1,5 @@
 {
-  "name": "lilith-ai-server",
+  "name": "lilith-ai",
   "version": "0.1.0",
   "description": "A live, talking Lilith on a video call: her legend, Black Moon Lilith and the 13-sign sky.",
   "type": "module",
