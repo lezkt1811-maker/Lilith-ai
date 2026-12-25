@@ -2,6 +2,7 @@
 
 Video-call a **live Lilith**. She listens, talks back out loud, and knows her own story, from the night spirits of Mesopotamia to the garden, the Red Sea and the women who took her name back. She works just like [Medusa](https://github.com/lezkt1811-maker/Medusa-Chatbot), with her own face, voice and background.
 
+- **Uninvited Commentary Mode.** When a call goes quiet, she says one unnecessary thing. Turn it off or tune it under 🔊. Her comic side is written in `public/mind/guide.json`, her spare lines in `public/banter.js`.
 - **Hands-free voice conversation.** Just talk. Tap her (or press `Esc`) to interrupt.
 - **A living portrait.** Her lips form the actual sounds she says, she nods and blinks, her golden cat eyes blaze red when she's angry, she has fangs and a snake tongue that flicks out as she talks, and fire burns behind her. The 🔥 button sets her ablaze any time.
 - **Her knowledge.** Lilitu, the huluppu tree, Isaiah, the Alphabet of Ben Sira, Kabbalah, the feminist reclaiming, Lilith and Eve, Black Moon Lilith, and the 13-sign sky with Ophiuchus. She says which parts are text, which are debated and which are modern.

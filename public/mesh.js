@@ -9,7 +9,7 @@ const COLS = 48;
 export class FaceMesh {
   /** source: the painting · box: { x, y, w, h } the part that moves · lip: y of the lip line
    *  bend: fits the level sheet to a lip line that curves */
-  constructor(source, box, lip, bend = (p) => p) {
+  constructor(source, box, lip, bend = ([x, y]) => [x, y]) {
     this.box = box;
     this.canvas = document.createElement("canvas");
     const gl = (this.gl = this.canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true }));

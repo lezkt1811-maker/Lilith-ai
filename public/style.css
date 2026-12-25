@@ -237,6 +237,9 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 #voiceDialog { padding: 20px; }
 @media (orientation: landscape) and (max-height: 500px) { .transport { position: fixed; right: 16px; bottom: 90px; flex-direction: column; } }
 .key-dialog .volume { width: 100%; height: 34px; padding: 0; margin-bottom: 10px; accent-color: var(--neon-amber); }
+.set-title { margin: 14px 0 8px; font-size: 17px; }
+.pick-row { display: grid; grid-template-columns: 84px 1fr; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 14px; }
+.pick-row select { width: 100%; min-width: 0; min-height: 44px; }
 .wide-btn { display: block; width: 100%; min-height: 46px; margin-bottom: 10px; padding: 8px 14px; border-radius: 10px; border: 0; cursor: pointer; background: #6b231a; color: var(--text); font: 600 15px system-ui, sans-serif; }
 .toggle-row { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 14px; font-size: 13px; color: #fae6d2; line-height: 1.4; cursor: pointer; }
 .key-dialog .toggle-row input { padding: 0; width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--neon-pink); }

@@ -22,6 +22,7 @@ const F = {
     { a: [450, 407], b: [525, 432], up: 378, down: 432 },
     { a: [592, 440], b: [664, 430], up: 391, down: 449 },
   ],
+  brow: { x: 578, y: 322, w: 112, h: 92 }, // the eyebrow she raises
   irises: [
     { x: 483.5, y: 411 },
     { x: 628.5, y: 427 },
@@ -60,6 +61,7 @@ const MOTION = {
   speaking: { wave: 3, speed: 1.2, glow: 0.8, crown: 0.34 },
 };
 
+const LOOK = 6; // how far her eyes slide in a side-eye
 const FLICK_MS = 950; // how long her snake tongue stays out
 const HAIR = 2 / 3;
 // Frames a second. Phones refresh up to 120 times a second, and drawing that often takes power away
@@ -104,6 +106,11 @@ export class Lilith {
     this.blinkStart = 0;
     this.flickAt = 0; // when her snake tongue last came out
     this.untilFlick = 3; // seconds of talking until the next time
+    this.smug = false; // she's saying something nobody asked for
+    this.gaze = this.brow = this.smirk = 0; // side-eye (-1..1), a raised eyebrow, half a smile
+    this.pose = { gaze: 0, brow: 0, smirk: 0 };
+    this.poseEnds = 0;
+    this.nextPose = this.last + 5000;
     this.gentle = false; // someone is hurting: the tongue stays in
 
     this.canvas = document.createElement("canvas");
@@ -166,6 +173,7 @@ export class Lilith {
     try {
       const m = F.mouth;
       this.mesh = new FaceMesh(this.img, { x: m.x - m.reach, y: m.top, w: m.reach * 2, h: m.bottom - m.top }, m.lip, bend);
+      this.browMesh = new FaceMesh(this.img, F.brow, F.brow.y + F.brow.h - 41);
     } catch (err) {
       console.info("Mouth drawn without WebGL:", err.message);
     }
@@ -260,10 +268,10 @@ export class Lilith {
     this.goldEye ||= this.catIris("#fff3a0", "#eda321", "#5c2503");
     this.redEye ||= this.catIris("#ffd9a0", "#ff1c10", "#8a0204");
     for (const e of F.irises) {
-      ctx.drawImage(this.goldEye, e.x - 17, e.y - 11, 34, 22);
+      ctx.drawImage(this.goldEye, e.x - 17 + this.gaze * LOOK, e.y - 11, 34, 22);
       if (this.mad < 0.01) continue;
       ctx.globalAlpha = Math.min(1, this.mad);
-      ctx.drawImage(this.redEye, e.x - 17, e.y - 11, 34, 22);
+      ctx.drawImage(this.redEye, e.x - 17 + this.gaze * LOOK, e.y - 11, 34, 22);
       ctx.globalAlpha = 1;
     }
   }
@@ -375,7 +383,9 @@ export class Lilith {
     // 2. her hair drifts: wavy copy of the hair, masked away from her face
     this.drawWaves(ctx, t);
 
-    // 3. lips part when she speaks
+    // 3. a glance, an eyebrow, and lips that part when she speaks
+    this.idlePose(ts, dt);
+    this.drawLook(ctx);
     this.drawMouth(ctx, t, dt);
 
     // 4. blinking
@@ -484,6 +494,57 @@ export class Lilith {
     ctx.restore();
   }
 
+  /** Little signs that she has opinions: while it's quiet she glances aside, lifts a brow, or smirks. */
+  idlePose(ts, dt) {
+    const quiet = this.state === "idle" || this.state === "listening";
+    if (this.gentle || this.calm) {
+      this.pose = { gaze: 0, brow: 0, smirk: 0 };
+    } else if (this.smug && this.state === "speaking") {
+      this.pose = { gaze: 0, brow: 0.9, smirk: 0.55 };
+      this.poseEnds = ts + 1400; // holds the look for a moment after the joke
+    } else if (ts > this.poseEnds) {
+      this.pose = { gaze: 0, brow: 0, smirk: 0 };
+      if (quiet && ts > this.nextPose) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        this.pose = [
+          { gaze: side, brow: 0, smirk: 0 },
+          { gaze: 0, brow: 1, smirk: 0 },
+          { gaze: 0, brow: 0.3, smirk: 1 },
+          { gaze: side, brow: 0.8, smirk: 0.7 },
+        ][Math.floor(Math.random() * 4)];
+        this.poseEnds = ts + 1100 + Math.random() * 1300;
+        this.nextPose = this.poseEnds + 5000 + Math.random() * 7000;
+      }
+    }
+    this.gaze = lerp(this.gaze, this.pose.gaze, Math.min(1, dt * 14));
+    this.brow = lerp(this.brow, this.pose.brow, Math.min(1, dt * 8));
+    this.smirk = lerp(this.smirk, this.pose.smirk, Math.min(1, dt * 6));
+  }
+
+  /** Slides her eyes sideways and lifts one eyebrow. */
+  drawLook(ctx) {
+    const dx = this.gaze * LOOK;
+    if (Math.abs(dx) > 0.3) {
+      for (const { a, b, up, down } of F.eyes) {
+        const mid = (a[0] + b[0]) / 2;
+        ctx.save();
+        ctx.beginPath(); // only inside the eye
+        ctx.moveTo(a[0] + 8, a[1]);
+        ctx.quadraticCurveTo(mid, up + 9, b[0] - 8, b[1]);
+        ctx.quadraticCurveTo(mid, down - 3, a[0] + 8, a[1]);
+        ctx.clip();
+        const x = a[0] - 10;
+        ctx.drawImage(this.img, x, 380, b[0] - a[0] + 20, 75, x + dx, 380, b[0] - a[0] + 20, 75);
+        ctx.restore();
+      }
+    }
+    if (this.brow > 0.02 && this.browMesh && !this.browMesh.lost) {
+      const { box } = this.browMesh;
+      const hump = (v, size) => Math.sin(Math.PI * Math.min(1, Math.max(0, v / size)));
+      this.browMesh.draw(ctx, (x, y) => [x, y - 13 * this.brow * hump(x - box.x, box.w) * hump(y - box.y, box.h) ** 1.3], this.s * this.dpr);
+    }
+  }
+
   drawMouth(ctx, t, dt) {
     const out = this.snakeTongue(dt);
     this.energy = Math.max(0, this.energy - dt * 3.2);
@@ -502,7 +563,7 @@ export class Lilith {
     for (const k of ["wide", "round", "press", "bite", "teeth", "tongueUp"]) this[k] = lerp(this[k], want[k], ease);
     this.nodNow = lerp(this.nodNow, want.nod, Math.min(1, dt * 14));
     const { mouth, wide, round, press, bite, teeth, tongueUp } = this;
-    if (mouth < 0.012 && wide < 0.02 && round < 0.02 && press < 0.02 && bite < 0.02) return this.drawFangs(ctx, null, 0);
+    if (mouth < 0.012 && wide < 0.02 && round < 0.02 && press < 0.02 && bite < 0.02 && this.smirk < 0.02) return this.drawFangs(ctx, null, 0);
 
     const mo = F.mouth;
     const { lip } = mo;
@@ -535,7 +596,8 @@ export class Lilith {
         ny -= press * 5.4 * lips * Math.max(0, 1 - Math.abs(v - 11) / 12);
         ny += round * 3.2 * lips * smooth(4, 14, v) * (1 - smooth(16, 34, v));
       }
-      return [mo.x + nx - (ny - y) * mo.lean, ny];
+      const grin = this.smirk * near * Math.exp(-(((d - 50) / 24) ** 2)); // one corner of her mouth
+      return [mo.x + nx - (ny - y) * mo.lean + grin * 5, ny - grin * 9];
     };
     const moved = (x, y, upper) => bend(move(x, y, upper));
 

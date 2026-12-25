@@ -54,7 +54,7 @@
           Lilith <span class="muted">· the first to say no</span>
         </div>
         <div class="top-right">
-          <button id="voiceBtn" class="key-btn" type="button" title="Her voice" aria-label="Her voice: volume and speech">🔊</button>
+          <button id="voiceBtn" class="key-btn" type="button" title="Her voice and mood" aria-label="Her voice and mood">🔊</button>
           <button id="keyBtn" class="key-btn" type="button" title="Settings" aria-label="Settings and keys">⚙️</button>
           <div class="timer" id="timer">00:00</div>
         </div>
@@ -153,7 +153,7 @@
 
   <!-- Her voice -->
   <dialog id="voiceDialog" class="key-dialog" aria-labelledby="voiceTitle">
-    <h2 id="voiceTitle">Lilith's voice</h2>
+    <h2 id="voiceTitle">Lilith's voice and mood</h2>
     <label class="toggle-row">
       <input type="checkbox" id="speaks" />
       <span><strong>Speak her answers</strong> · turn this off to read quietly. The Speak button still works.</span>
@@ -164,6 +164,27 @@
     <button type="button" id="faster" class="wide-btn">⚡ Make her voice faster (310 MB, one time, use Wi-Fi)</button>
     <p id="fasterNote" class="fine" role="status"></p>
     <p class="fine">Her voice is free and made on your own device. It downloads once, about 92 MB.</p>
+    <h3 class="set-title">😏 Uninvited Commentary Mode</h3>
+    <label class="toggle-row">
+      <input type="checkbox" id="banterOn" />
+      <span><strong>Let her butt in</strong> · when the call goes quiet, she finds something unnecessary to say. Once, not over and over.</span>
+    </label>
+    <div class="pick-row">
+      <label for="banterDelay">How often</label>
+      <select id="banterDelay">
+        <option value="90">Now and then (90 seconds of quiet)</option>
+        <option value="45">Regular (45 seconds)</option>
+        <option value="25">Often (25 seconds)</option>
+      </select>
+    </div>
+    <div class="pick-row">
+      <label for="banterLevel">Comedy</label>
+      <select id="banterLevel">
+        <option value="1">Mild</option>
+        <option value="2">Medium</option>
+        <option value="3">Extra-persistent</option>
+      </select>
+    </div>
     <div class="key-actions"><span class="spacer"></span><button type="button" id="voiceDone" class="primary">Done</button></div>
   </dialog>
 
