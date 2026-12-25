@@ -2,6 +2,7 @@
 
 Video-call a **live Lilith**. She listens, talks back out loud, and knows her own story, from the night spirits of Mesopotamia to the garden, the Red Sea and the women who took her name back. She works just like [Medusa](https://github.com/lezkt1811-maker/Medusa-Chatbot), with her own face, voice and background.
 
+- **Live show mode.** Open `public/?live` for TikTok LIVE and the like: a clean picture, big captions, and a small bar where the host passes her viewers' comments. How she behaves on stage is `rooms.live` in `public/mind/guide.json`.
 - **Uninvited Commentary Mode.** When a call goes quiet, she says one unnecessary thing. Turn it off or tune it under 🔊. Her comic side is written in `public/mind/guide.json`, her spare lines in `public/banter.js`.
 - **Hands-free voice conversation.** Just talk. Tap her (or press `Esc`) to interrupt.
 - **A living portrait.** Her lips form the actual sounds she says, she nods and blinks, her golden cat eyes blaze red when she's angry, she has fangs and a snake tongue that flicks out as she talks, and fire burns behind her. The 🔥 button sets her ablaze any time.

@@ -337,3 +337,25 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 .room-dialog .care a { color: #fff; }
 .room-dialog .care button { width: 44px; height: 44px; }
 .room-dialog .room-body { order: 2; flex: 1; min-height: 0; }
+
+/* ---------- live show (?live): a clean picture for the audience, a small bar for the host ---------- */
+.show .top-right, .show .pills, .show .chart-link, .show .disclaimer, .show #micBtn, .show #camBtn, .show #typeBtn, .show #ccBtn, .show .type-form { display: none !important; }
+.show .topbar .muted { display: inline !important; color: #fff; }
+.show .tile.lilith { --controls: 150px; }
+.show .band { justify-content: flex-start; gap: 10px; }
+.show .captions { order: -1; }
+.show .captions p { font-size: clamp(21px, 5.8vw, 34px); font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.show .captions .cap-you:not(:empty) { justify-self: center; align-self: center; max-width: 100%; margin-bottom: 6px; padding: 7px 15px; border-radius: 14px; background: #f6e7d0; color: #2a120a; font-size: clamp(15px, 4.2vw, 22px) !important; font-style: normal; white-space: normal; text-shadow: none; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.show .in-call .status { display: none; }
+.show .in-call .controls { left: auto; right: 10px; transform: none; padding: 0; background: none; border: 0; box-shadow: none; }
+.show .in-call .call-btn { width: 44px; height: 44px; padding: 0; }
+.show .in-call .call-btn svg { width: 24px; height: 24px; }
+.show .in-call .transport { position: absolute; left: 12px; right: 64px; bottom: 16px; }
+.show .host-hidden .transport, .show .host-hidden .controls { display: none; }
+.live-form { position: absolute; z-index: 12; left: 10px; right: 10px; bottom: 68px; }
+.live-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; color: #f3dcc6; }
+.live-top span { padding: 3px 10px; border-radius: 999px; background: #140805c0; }
+.live-top button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #ffffff30; background: #140805c0; color: #fff; font: 600 13px system-ui, sans-serif; }
+.live-row { display: grid; grid-template-columns: 27% 1fr 50px; gap: 6px; }
+.live-row input { min-width: 0; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid #ffffff30; background: #140805ee; color: var(--text); font-size: 16px; }
+.live-row button { border: 0; border-radius: 14px; background: var(--neon-pink); color: #fff; font-size: 18px; }
