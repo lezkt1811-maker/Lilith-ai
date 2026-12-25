@@ -7,8 +7,8 @@ float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0)), f.x), f.y); }
 float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }
 void main(){
-  // v.y: 0 at the bottom of the painting, 1 at the top. Her face is near x 0.53, y 0.69.
-  float side = abs(v.x - 0.53);
+  // v.y: 0 at the bottom of the painting, 1 at the top. Her face is near x 0.485, y 0.67.
+  float side = abs(v.x - 0.485);
   float sway = (fbm(vec2(v.y * 4.0 - t * 0.9, t * 0.3)) - 0.5) * 0.09;
   // tall tongues of flame: noise stretched upward and torn by finer, faster noise
   float n = fbm(vec2((v.x + sway) * 17.0, v.y * 5.0 - t * 1.9));
@@ -24,7 +24,7 @@ void main(){
   float low = (1.0 - smoothstep(0.02, 0.4, v.y)) * 0.6;
   float height = 1.0 - smoothstep(0.30, 1.12, v.y + (n2 - 0.5) * 0.7);
   float f = max(band, low) * (0.46 + 0.62 * height) * body - 0.52;
-  vec2 face = (v - vec2(0.53, 0.68)) / vec2(0.19, 0.215); // keep her face clear
+  vec2 face = (v - vec2(0.485, 0.67)) / vec2(0.14, 0.125); // keep her face clear
   f *= smoothstep(0.85, 1.6, length(face));
   f = max(0.0, f * 1.6 * (0.25 + 0.75 * k)) * k + behind;
   f = f / (f + 0.62); // never burns out to a flat white
