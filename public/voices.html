@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#0c0503" />
+<title>Lilith · Voice auditions</title>
+<script>
+  // same multi-core setup as Lilith's own page (see coi-sw.js)
+  try {
+    if (!window.crossOriginIsolated && isSecureContext && navigator.serviceWorker && navigator.userAgentData && !localStorage.getItem("lilith.noIsolation"))
+      navigator.serviceWorker.register("coi-sw.js").then(() => {
+        if (navigator.serviceWorker.controller) return;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (!sessionStorage.getItem("lilith.coiReloaded")) { sessionStorage.setItem("lilith.coiReloaded", "1"); location.reload(); }
+        });
+      });
+  } catch {}
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0c0503; color: #fff3e6; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 620px; margin: 0 auto; padding: 0 16px 60px; }
+  .face { height: 210px; margin: 0 -16px; background: linear-gradient(#0c050300 40%, #0c0503), url(lilith.jpg) 48% 19% / 640px; }
+  h1 { margin: -36px 0 6px; position: relative; font: 700 30px/1.15 Georgia, serif; color: #f5c867; text-wrap: balance; }
+  p { margin: 0 0 14px; color: #f3dcc6; }
+  h2 { margin: 26px 0 4px; font: 700 20px Georgia, serif; color: #f5c867; }
+  .small { font-size: 14px; color: #e3b995; }
+  .bar { position: sticky; top: 0; z-index: 2; margin: 0 -16px; padding: 10px 16px; background: #0c0503f2; border-bottom: 1px solid #ffffff1c; }
+  .moods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  button { min-height: 46px; padding: 8px 10px; border: 1px solid #ffffff26; border-radius: 12px; background: #210e09; color: inherit; font: 600 15px system-ui; cursor: pointer; }
+  .moods button[aria-pressed="true"] { background: #f5c867; color: #240a04; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #f5c867; outline-offset: 2px; }
+  #status { min-height: 22px; margin: 8px 0 0; font-size: 14px; color: #f5c867; }
+  .voice { display: grid; grid-template-columns: 58px 1fr auto; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid #ffffff17; }
+  .play { width: 58px; height: 58px; border-radius: 50%; background: #7d1410; border: 0; font-size: 20px; }
+  .voice.on .play { background: #f5c867; color: #240a04; }
+  .voice strong { display: block; font-size: 17px; }
+  .voice small { display: block; color: #e3b995; font-size: 13.5px; }
+  .pick[aria-pressed="true"] { background: #1c6b45; border-color: #1c6b45; }
+  .dials { display: grid; gap: 10px; margin: 8px 0; }
+  .dials label { display: grid; grid-template-columns: 74px 1fr 76px; gap: 10px; align-items: center; font-size: 15px; }
+  input[type="range"] { width: 100%; height: 30px; accent-color: #f5c867; }
+  #chosen { margin: 22px 0; padding: 16px; border-radius: 14px; background: #f6e7d0; color: #2a120a; }
+  #chosen p { margin: 0; color: inherit; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { padding: 4px; text-align: left; border-bottom: 1px solid #ffffff17; }
+</style>
+</head>
+<body>
+<main>
+  <div class="face"></div>
+  <h1>Which one is Lilith?</h1>
+  <p>Every voice here is free and made on your own phone. The first tap downloads the voice engine once, about 92 MB, so use Wi-Fi if you can.</p>
+  <div class="bar">
+    <div class="moods" id="moods" role="group" aria-label="What she says"></div>
+    <div id="status" role="status">Pick a mood, then tap ▶ on a voice.</div>
+  </div>
+  <div id="list"></div>
+  <h2>Fine-tune</h2>
+  <p class="small">These change whichever voice you play next.</p>
+  <div class="dials">
+    <label>Depth <input type="range" id="depth" min="-10" max="4" step="1" value="0" /><span id="depthOut">as is</span></label>
+    <label>Pace <input type="range" id="pace" min="-20" max="15" step="5" value="0" /><span id="paceOut">as is</span></label>
+    <label>Echo <input type="range" id="echo" min="0" max="40" step="5" value="0" /><span id="echoOut">none</span></label>
+  </div>
+  <button id="faster" hidden>⚡ Make voices faster on this phone (310 MB, once)</button>
+  <div id="chosen" hidden><p id="chosenText"></p></div>
+  <div id="lab"></div>
+</main>
+<script type="module">
+import { sayable } from "./say.js";
+const $ = (id) => document.getElementById(id);
+const MOODS = [
+  { name: "Everyday", speed: 0.96, gain: 1, text: "There you are. Sit, stay, leave when you like. They told you I was a warning. I'd call it an invitation." },
+  { name: "Wrath", speed: 1.04, gain: 1.15, text: "In Salem, in 1692, they hanged fourteen women. They had names. They had mornings. And the men who signed the papers went home to supper." },
+  { name: "Stars", speed: 0.88, gain: 1, text: "Ophiuchus holds the serpent in both hands. She doesn't kill it. She doesn't run. She learns what it knows." },
+  { name: "Comfort", speed: 0.88, gain: 0.92, text: "You don't have to decide anything tonight. Tell me what happened. I'm not going to flinch." },
+];
+// depth: 1 = the voice's own pitch, lower = deeper
+const BLENDS = [
+  { id: "mix_af_bella-60_bf_emma-40", name: "Ember", note: "Bella and Emma, deepened", depth: 0.93 },
+  { id: "mix_af_bella-65_af_nicole-35", name: "Nocturne", note: "Bella with Nicole's breath, deepened", depth: 0.94 },
+  { id: "mix_bf_emma-60_af_sarah-40", name: "Oracle", note: "Emma and Sarah, British, deepened", depth: 0.93 },
+  { id: "mix_af_bella-50_af_kore-50", name: "Obsidian", note: "Bella and Kore, deepest", depth: 0.9 },
+];
+const PLAIN = [
+  ["af_bella", "Bella", "A-", "Lilith's current phone voice"], ["af_heart", "Heart", "A", ""], ["af_nicole", "Nicole", "B-", "whispery"], ["bf_emma", "Emma", "B-", "British"],
+  ["af_aoede", "Aoede", "C+", ""], ["af_kore", "Kore", "C+", ""], ["af_sarah", "Sarah", "C+", ""], ["af_alloy", "Alloy", "C", ""], ["af_nova", "Nova", "C", ""], ["bf_isabella", "Isabella", "C", "British"],
+  ["af_sky", "Sky", "C-", ""], ["af_jessica", "Jessica", "D", ""], ["af_river", "River", "D", ""], ["bf_alice", "Alice", "D", "British"], ["bf_lily", "Lily", "D", "British"],
+].map(([id, name, grade, extra]) => ({ id, name, note: `quality ${grade}${extra ? " · " + extra : ""}`, depth: 1 }));
+let mood = MOODS[0];
+const status = (t) => ($("status").textContent = t);
+
+// ---------- the voice engine ----------
+let worker, ready, next = 1;
+const jobs = new Map();
+function engine(gpu = false) {
+  if (!worker) {
+    worker = new Worker(new URL("./kokoro-worker.js", location.href), { type: "module" });
+    ready = new Promise((ok, no) => {
+      worker.onerror = (e) => no(new Error(e.message || "The voice engine didn't start"));
+      worker.onmessage = ({ data: m }) => {
+        if (m.type === "ready") ok(m);
+        else if (m.type === "error") no(new Error(m.message));
+        else if (m.type === "progress") status(`${m.phase === "gpu" ? "Speeding up" : "Downloading the voice engine"}… ${m.progress}%`);
+        else if (m.type === "upgraded") status("⚡ Faster now.");
+        else if (m.type === "upgrade-skipped") status("This phone is already at its best speed.");
+        else jobs.get(m.id)?.(m);
+      };
+    });
+    worker.postMessage({ type: "load", allowGpu: gpu });
+  }
+  return ready;
+}
+const made = new Map();
+async function make(voice, line, speed, depth) {
+  const key = [voice, line, speed, depth].join("|");
+  if (made.has(key)) return made.get(key);
+  await engine(localStorage.getItem("lilith.gpuVoice") === "1");
+  const id = next++;
+  const m = await new Promise((ok) => {
+    jobs.set(id, ok);
+    worker.postMessage({ type: "speak", id, text: sayable(line), voice, speed, depth });
+  });
+  jobs.delete(id);
+  if (m.type === "audio-error") throw new Error(m.message);
+  made.set(key, m);
+  return m;
+}
+
+// ---------- playing ----------
+let ctx, source, wet, turn = 0;
+function sound() {
+  ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+  ctx.resume();
+  if (!wet) {
+    // a small stone room, made from fading noise
+    const n = ctx.sampleRate * 1.9;
+    const room = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) for (let i = 0, d = room.getChannelData(c); i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2);
+    wet = ctx.createConvolver();
+    wet.buffer = room;
+    wet.connect(ctx.destination);
+  }
+}
+function stop() {
+  turn++;
+  try { source?.stop(); } catch {}
+  source = null;
+  document.querySelectorAll(".voice.on").forEach((v) => { v.classList.remove("on"); v.querySelector(".play").textContent = "▶"; });
+}
+async function play(v, row) {
+  const again = row.classList.contains("on");
+  sound();
+  stop();
+  if (again) return status("Stopped.");
+  const mine = turn;
+  const btn = row.querySelector(".play");
+  row.classList.add("on");
+  btn.textContent = "…";
+  status(`${v.name} is getting ready…`);
+  try {
+    const m = await make(v.id, mood.text, mood.speed * (1 + $("pace").value / 100), v.depth * (1 + $("depth").value / 100));
+    if (mine !== turn) return;
+    const b = ctx.createBuffer(1, m.data.length, m.sr);
+    b.copyToChannel(m.data, 0);
+    source = ctx.createBufferSource();
+    source.buffer = b;
+    const g = ctx.createGain(), e = ctx.createGain();
+    g.gain.value = mood.gain;
+    e.gain.value = $("echo").value / 100;
+    source.connect(g).connect(ctx.destination);
+    g.connect(e).connect(wet);
+    source.onended = () => mine === turn && stop();
+    source.start();
+    btn.textContent = "■";
+    status(`${v.name} · ${mood.name}`);
+    $("faster").hidden = !navigator.gpu || localStorage.getItem("lilith.gpuVoice") === "1";
+  } catch (err) {
+    if (mine !== turn) return;
+    stop();
+    status(`${v.name} didn't work: ${err.message}. Check your connection and tap again.`);
+  }
+}
+
+// ---------- the page ----------
+MOODS.forEach((m) => {
+  const b = Object.assign(document.createElement("button"), { textContent: m.name, onclick: () => { mood = m; stop(); draw(); status(`“${m.text}”`); } });
+  const draw = () => [...$("moods").children].forEach((x) => x.setAttribute("aria-pressed", x.textContent === mood.name));
+  $("moods").append(b);
+  draw();
+});
+let picked = "";
+try { picked = localStorage.getItem("lilith.voicePick") || ""; } catch {}
+function showPick() {
+  $("chosen").hidden = !picked;
+  $("chosenText").textContent = picked ? `You picked ${picked}. Tell Claude that, and it becomes Lilith's voice.` : "";
+  document.querySelectorAll(".pick").forEach((b) => { const on = picked.startsWith(b.dataset.name + " ") || picked === b.dataset.name; b.setAttribute("aria-pressed", on); b.textContent = on ? "✓ Picked" : "Pick"; });
+}
+const group = (title, text, voices) => {
+  $("list").append(Object.assign(document.createElement("h2"), { textContent: title }), Object.assign(document.createElement("p"), { className: "small", textContent: text }));
+  for (const v of voices) {
+    const row = Object.assign(document.createElement("div"), { className: "voice" });
+    const btn = Object.assign(document.createElement("button"), { className: "play", textContent: "▶", onclick: () => play(v, row) });
+    btn.setAttribute("aria-label", `Play ${v.name}`);
+    const mid = document.createElement("div");
+    mid.append(Object.assign(document.createElement("strong"), { textContent: v.name }), Object.assign(document.createElement("small"), { textContent: v.note }));
+    const pick = Object.assign(document.createElement("button"), { className: "pick", textContent: "Pick", onclick: () => {
+      const extra = [["depth", "depth"], ["pace", "pace"], ["echo", "echo"]].filter(([id]) => +$(id).value).map(([id, n]) => `${n} ${+$(id).value > 0 ? "+" : ""}${$(id).value}`);
+      picked = v.name + (extra.length ? ` with ${extra.join(", ")}` : "");
+      try { localStorage.setItem("lilith.voicePick", picked); } catch {}
+      showPick();
+    } });
+    pick.dataset.name = v.name;
+    row.append(btn, mid, pick);
+    $("list").append(row);
+  }
+};
+group("Made for Lilith", "Blends of two voices, lowered a little so she sounds older and deeper.", BLENDS);
+group("The original voices", "All 15 English female voices. The quality grade comes from the people who made them.", PLAIN);
+const words = { depth: (v) => (v < 0 ? `${-v} deeper` : v > 0 ? `${v} higher` : "as is"), pace: (v) => (v < 0 ? `${-v}% slower` : v > 0 ? `${v}% faster` : "as is"), echo: (v) => (v > 0 ? `${v}%` : "none") };
+for (const id of Object.keys(words)) $(id).oninput = () => ($(id + "Out").textContent = words[id](+$(id).value));
+$("faster").onclick = () => { localStorage.setItem("lilith.gpuVoice", "1"); location.reload(); };
+showPick();
+
+// ---------- measuring (add ?test to the address) ----------
+/** Median pitch in Hz, from how the wave repeats itself. */
+function pitchOf(data, sr) {
+  const N = 1024, found = [];
+  let peak = 0;
+  for (const v of data) peak = Math.max(peak, Math.abs(v));
+  for (let s = 0; s + N * 2 < data.length; s += 900) {
+    let e = 0;
+    for (let i = 0; i < N; i++) e += data[s + i] ** 2;
+    if (Math.sqrt(e / N) < peak * 0.12) continue;
+    const at = (lag) => { let a = 0, b = 0; for (let i = 0; i < N; i++) { a += data[s + i] * data[s + i + lag]; b += data[s + i + lag] ** 2; } return a / Math.sqrt(e * b + 1e-9); };
+    const lo = Math.floor(sr / 400), hi = Math.ceil(sr / 90), r = [];
+    let best = 0;
+    for (let lag = lo; lag <= hi; lag++) { r[lag] = at(lag); best = Math.max(best, r[lag]); }
+    if (best < 0.7) continue;
+    for (let lag = lo + 1; lag < hi; lag++) if (r[lag] > best * 0.92 && r[lag] >= r[lag - 1] && r[lag] >= r[lag + 1]) { found.push(sr / lag); break; }
+  }
+  found.sort((a, b) => a - b);
+  const q = (p) => Math.round(found[Math.floor(found.length * p)] || 0);
+  return { mid: q(0.5), low: q(0.1), high: q(0.9) };
+}
+if (new URLSearchParams(location.search).has("test")) {
+  const t = document.createElement("table");
+  t.innerHTML = "<tr><th>Voice</th><th>Pitch Hz</th><th>Range</th><th>Made in</th><th>Length</th></tr>";
+  $("lab").append(t);
+  const want = new URLSearchParams(location.search).get("test").split(",").filter(Boolean);
+  for (const v of [...PLAIN, ...BLENDS].filter((x) => !want.length || want.includes(x.name))) {
+    try {
+      const m = await make(v.id, "They told you I was a warning. I'd call it an invitation.", 0.96, v.depth);
+      const h = pitchOf(m.data, m.sr);
+      t.insertRow().innerHTML = `<td>${v.name}</td><td>${h.mid}</td><td>${h.low}-${h.high}</td><td>${(m.ms / 1000).toFixed(1)}s</td><td>${(m.data.length / m.sr).toFixed(1)}s</td>`;
+    } catch (err) {
+      t.insertRow().innerHTML = `<td>${v.name}</td><td colspan="4">failed: ${String(err.message).slice(0, 80)}</td>`;
+    }
+  }
+  t.insertAdjacentHTML("afterend", "<p>Finished measuring.</p>");
+}
+</script>
+</body>
+</html>
