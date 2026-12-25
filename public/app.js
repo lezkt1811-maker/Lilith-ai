@@ -93,6 +93,13 @@ voice.onSlow = () => {
     voice.kokoro.faster();
   } else note("Her voice is slow on this phone · on Wi-Fi, tap 🔊 then ⚡", 9000, true);
 };
+let toldSilent = 0;
+voice.onSilent = (why) => {
+  if (performance.now() - toldSilent < 20000) return;
+  toldSilent = performance.now();
+  note(why === "volume" ? "Her volume is all the way down · tap 🔊" : "Her sound is switched off · tap the screen once", 7000, true);
+};
+window.addEventListener("pointerdown", () => voice.ctx && !voice.paused && voice.ctx.state !== "running" && voice.ctx.resume().catch(() => {}), true);
 voice.kokoro.onbusy = (on) => (lilith.busy = on);
 // How she's speaking right now: one of the STYLES in voice.js, chosen once for each reply.
 let style = "everyday";
@@ -624,6 +631,7 @@ async function startCall({ first = "", keep = false } = {}) {
     log.push({ who: "her", text: GREETING });
     GREETING.match(SENTENCES).forEach((s) => speak(s));
   }
+  if (!voice.speaks) note("Her voice is turned off · tap 🔊 to turn it on", 9000, true);
   if (LIVE) stageOn();
   else if (!canHear()) note("This browser can't hear you · add a free Groq key in ⚙️, or type", 9000, true);
 }
@@ -1011,6 +1019,7 @@ $("voiceBtn").addEventListener("click", () => {
   $("speaks").checked = voice.speaks;
   $("volume").value = getVolume() * 100;
   $("banterOn").checked = banter.on;
+  $("soundNote").textContent = voice.speaks ? "" : "Her voice is turned off. Tick the box to hear her.";
   $("speedNote").textContent = voice.slowCount ? `On this phone, 1 second of speech takes her ${voice.slowness.toFixed(1)} seconds to make.` : "";
   $("banterDelay").value = String(banter.delay);
   $("banterLevel").value = String(banter.level);
@@ -1022,6 +1031,7 @@ $("voiceDone").addEventListener("click", () => $("voiceDialog").close());
 $("voiceDialog").addEventListener("click", (e) => e.target === $("voiceDialog") && $("voiceDialog").close());
 $("speaks").addEventListener("change", (e) => {
   voice.speaks = e.target.checked;
+  $("soundNote").textContent = voice.speaks ? "" : "Her voice is turned off. Tick the box to hear her.";
   setSpeaks(voice.speaks);
 });
 $("volume").addEventListener("input", (e) => voice.setVolume(e.target.value / 100));

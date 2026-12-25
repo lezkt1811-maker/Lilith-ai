@@ -32,6 +32,7 @@ function addVoice(engine) {
 }
 
 let tts = null;
+let cpuEngine = null; // the ordinary version, kept in case the faster one misbehaves
 let loading = null;
 let queue = [];
 let busy = false;
@@ -113,7 +114,7 @@ function load() {
     try {
       ({ KokoroTTS } = await import(KOKORO_URL));
       cpu = await create(KokoroTTS, { device: "wasm", dtype: "q8" }, "cpu");
-      tts = cpu.engine;
+      tts = cpuEngine = cpu.engine;
       cpuMs = cpu.ms;
       self.postMessage({
         type: "ready",
@@ -148,6 +149,15 @@ async function upgrade() {
   }
 }
 
+function hasSound(data) {
+  let peak = 0;
+  for (const v of data) {
+    if (!Number.isFinite(v)) return false;
+    if (Math.abs(v) > peak) peak = Math.abs(v);
+  }
+  return peak > 0.02 && peak < 4;
+}
+
 async function pump() {
   if (!tts || busy) return;
   const msg = queue.shift();
@@ -158,9 +168,18 @@ async function pump() {
     const t0 = performance.now();
     const options = { voice: VOICE, speed: (msg.speed || 1) / DEPTH };
     // the sounds are already worked out for her lips, so don't work them out twice
-    const { audio: data, sampling_rate } = phonemes
-      ? await tts.generate_from_ids(tts.tokenizer(phonemes, { truncation: true }).input_ids, options)
-      : await tts.generate(msg.text, options);
+    const say = () => (phonemes ? tts.generate_from_ids(tts.tokenizer(phonemes, { truncation: true }).input_ids, options) : tts.generate(msg.text, options));
+    let made = await say().catch((err) => {
+      if (tts === cpuEngine) throw err;
+      return null;
+    });
+    // Some phones' graphics chips make silence or noise: go back to the ordinary version for good.
+    if (tts !== cpuEngine && !(made && hasSound(made.audio))) {
+      tts = cpuEngine;
+      self.postMessage({ type: "upgrade-skipped", message: "silent audio" });
+      made = await say();
+    }
+    const { audio: data, sampling_rate } = made;
     const sr = Math.round(sampling_rate * DEPTH);
     const slowness = (performance.now() - t0) / 1000 / (data.length / sr); // over 1: slower than she talks
     self.postMessage({ type: "audio", id: msg.id, data, sr, phonemes, slowness }, [data.buffer]);

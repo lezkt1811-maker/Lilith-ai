@@ -165,6 +165,7 @@ export class Voice {
     this.speaks = getSpeaks(); // off: her replies are captions only
     // seconds of work for each second of speech here, remembered from last time; phones start with a guess
     this.slowness = Number(store.get("lilith.slowness")) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 1.1 : 0);
+    this.onSilent = null; // called when she speaks but can't be heard, with the reason
     this.onSlow = null; // called once if this device makes her voice slower than she talks
     this.timers = new Set();
     this.kokoro = new KokoroClient();
@@ -342,6 +343,16 @@ export class Voice {
       const t = setTimeout(() => (this.timers.delete(t), next()), this.queue.length ? item.style.pause * 1000 : 0);
       this.timers.add(t);
     };
+    if (!this.paused && this.ctx.state !== "running") {
+      // another app (a phone call, a recorder, TikTok) can switch a page's sound off
+      await Promise.race([this.ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 600))]);
+      if (item.ctrl.signal.aborted || this.playing !== item) return;
+      if (this.ctx.state !== "running") {
+        this.onSilent?.("blocked");
+        return this.showOnly(item, next);
+      }
+    }
+    if (getVolume() < 0.05) this.onSilent?.("volume");
     item.cb.onstart?.();
     source.start();
     item.startedAt = this.ctx.currentTime;
