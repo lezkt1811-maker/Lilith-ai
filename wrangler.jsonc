@@ -7,5 +7,7 @@
   "keep_vars": true,
   "observability": { "enabled": true },
   "ai": { "binding": "AI" },
+  // counts how many letters have been spoken today (shared with Medusa: one free allowance)
+  "d1_databases": [{ "binding": "DB", "database_name": "medusa-voice", "database_id": "b5d32028-157b-4ce8-9b50-4e9a1aea11c9" }],
   "ratelimits": [{ "name": "LIMITER", "namespace_id": "1314", "simple": { "limit": 40, "period": 60 } }]
 }

@@ -7,6 +7,7 @@ import { buildMessages, buildParams, REFUSAL_LINE } from "./request.js";
 import { LILITH_SYSTEM_PROMPT } from "./prompt.js";
 import { getCloudKey } from "./voice.js";
 import { skyFacts } from "./sky.js";
+import { chartFacts } from "./chart.js";
 import { BRAIN_URL } from "./config.js";
 
 const SDK_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.8.0/+esm";
@@ -80,12 +81,12 @@ export class KeyError extends Error {
 const abortError = () => new DOMException("aborted", "AbortError");
 
 /** Stream Lilith's reply. Calls onText(chunk) for each piece of text. */
-export async function streamReply({ history, snapshot, signal, onText }) {
+export async function streamReply({ history, snapshot, chart, signal, onText }) {
   await detectMode();
   if (mode === "server") {
     let said = false;
     try {
-      return await viaServer({ history, snapshot, signal, onText: (t) => ((said = true), onText(t)) });
+      return await viaServer({ history, snapshot, chart, signal, onText: (t) => ((said = true), onText(t)) });
     } catch (err) {
       // Shared free limit used up: carry on with this visitor's own key, if they added one.
       if (signal?.aborted || said || !(getKey() || getCloudKey())) throw err;
@@ -93,7 +94,7 @@ export async function streamReply({ history, snapshot, signal, onText }) {
   }
   // On static hosting: Claude if the visitor added an Anthropic key, otherwise the free Groq brain.
   if (getKey()) return viaBrowser({ history, snapshot, signal, onText });
-  if (getCloudKey()) return viaGroq({ history, signal, onText });
+  if (getCloudKey()) return viaGroq({ history, chart, signal, onText });
   throw new KeyError("need-key", "Add your free Groq key so Lilith can think.");
 }
 
@@ -109,11 +110,11 @@ const GROQ_MODELS = [
 ];
 const groqSkipUntil = {}; // model -> time before which it isn't retried (rate-limited this visit)
 
-async function viaGroq({ history, signal, onText }) {
+async function viaGroq({ history, chart, signal, onText }) {
   const apiKey = getCloudKey();
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
   const messages = [
-    { role: "system", content: `${LILITH_SYSTEM_PROMPT}\n\nToday's date is ${today}.${skyFacts(history)}` },
+    { role: "system", content: `${LILITH_SYSTEM_PROMPT}\n\nToday's date is ${today}.${skyFacts(history)}${chartFacts(chart)}` },
     ...buildMessages(history, null), // text only: the free models don't see the camera
   ];
 
@@ -187,11 +188,25 @@ async function viaGroq({ history, signal, onText }) {
   throw lastError || new Error("Lilith couldn't find a free voice to think with right now. Try again later.");
 }
 
-async function viaServer({ history, snapshot, signal, onText }) {
+/** Reads the planets off chart screenshots (JPEG data URLs). */
+export async function readChart(images) {
+  if ((await detectMode()) !== "server") throw new Error("I can't read pictures right now. Try again in a moment.");
+  const res = await fetch(serverUrl("api/chart"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ images }),
+    signal: AbortSignal.timeout(75000),
+  }).catch(() => null);
+  const data = await res?.json().catch(() => null);
+  if (!res?.ok || !data?.chart) throw new Error(data?.error || "I couldn't read those just now. Try again in a moment.");
+  return data.chart;
+}
+
+async function viaServer({ history, snapshot, chart, signal, onText }) {
   const res = await fetch(serverUrl("api/chat"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ history, snapshot }),
+    body: JSON.stringify({ history, snapshot, chart }),
     signal,
   });
   if (!res.ok || !res.body) {

@@ -190,6 +190,11 @@ export class Voice {
     this.kokoro.busy = on;
   }
 
+  /** True while a sentence can actually be heard. */
+  get sounding() {
+    return !!this.playing?.startedAt;
+  }
+
   get ready() {
     return this.mode !== "kokoro" || this.kokoro.ready;
   }
