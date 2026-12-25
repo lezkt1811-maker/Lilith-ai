@@ -1,7 +1,8 @@
 // Shared by server.js (Node) and claude.js (browser, GitHub Pages mode):
 // turns the call history into a Claude Messages API request.
-import { LILITH_SYSTEM_PROMPT } from "./prompt.js";
 import { skyFacts } from "./sky.js";
+import { chartFacts } from "./chart.js";
+import { mindFacts } from "./mind.js";
 
 // Haiku: the fastest Claude model, so Lilith answers quickly on a live call.
 export const DEFAULT_MODEL = "claude-haiku-5-5";
@@ -39,7 +40,8 @@ export function buildMessages(history, snapshot) {
 }
 
 /** Full streaming request body for client.messages.stream(). */
-export function buildParams(messages, model = DEFAULT_MODEL) {
+export function buildParams(messages, mind, { chart, room, model = DEFAULT_MODEL } = {}) {
+  const turns = messages.map((m) => (typeof m.content === "string" ? m : { role: m.role, content: m.content.find((c) => c.type === "text")?.text || "" }));
   const today = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     year: "numeric",
@@ -48,14 +50,14 @@ export function buildParams(messages, model = DEFAULT_MODEL) {
   });
   return {
     model,
-    max_tokens: 400, // short, natural spoken turns; also stops runaway rambling
+    max_tokens: room?.id === "letters" ? 700 : 400, // short, natural spoken turns; also stops runaway rambling
     // Fastest possible first word on a live call: no thinking step, low effort.
     thinking: { type: "disabled" },
     output_config: { effort: "low" },
     system: [
       // The big persona + astrology block is stable, so it is cached across turns.
-      { type: "text", text: LILITH_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
-      { type: "text", text: `Today's date is ${today}.${skyFacts(messages.filter((m) => typeof m.content === "string"))}` },
+      { type: "text", text: mind.persona, cache_control: { type: "ephemeral" } },
+      { type: "text", text: `Today's date is ${today}.${skyFacts(turns)}${chartFacts(chart)}${mindFacts(mind, turns, room, chart)}` },
     ],
     messages,
   };

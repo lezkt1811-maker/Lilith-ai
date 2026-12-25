@@ -4,7 +4,7 @@
 //  - "browser": the Worker can't be reached, so the caller uses their own free Groq key (or
 //    Anthropic key). Keys are kept only in this browser and sent only to those services.
 import { buildMessages, buildParams, REFUSAL_LINE } from "./request.js";
-import { LILITH_SYSTEM_PROMPT } from "./prompt.js";
+import { MIND_FILES, makeMind, mindFacts } from "./mind.js";
 import { getCloudKey } from "./voice.js";
 import { skyFacts } from "./sky.js";
 import { chartFacts } from "./chart.js";
@@ -71,6 +71,20 @@ export function clearKey() {
   } catch {}
 }
 
+let mindLoading = null;
+/** Her character, library, guidance and book, from the files in mind/. */
+export function loadMind() {
+  mindLoading ||= Promise.all(
+    MIND_FILES.map(async (f) => {
+      const res = await fetch(new URL(`mind/${f}`, import.meta.url));
+      if (!res.ok) throw new Error(`mind/${f} ${res.status}`);
+      return f.endsWith(".json") ? res.json() : res.text();
+    }),
+  ).then(makeMind);
+  mindLoading.catch(() => (mindLoading = null));
+  return mindLoading;
+}
+
 export class KeyError extends Error {
   constructor(code, message) {
     super(message);
@@ -81,20 +95,20 @@ export class KeyError extends Error {
 const abortError = () => new DOMException("aborted", "AbortError");
 
 /** Stream Lilith's reply. Calls onText(chunk) for each piece of text. */
-export async function streamReply({ history, snapshot, chart, signal, onText }) {
+export async function streamReply({ history, snapshot, chart, room, signal, onText }) {
   await detectMode();
   if (mode === "server") {
     let said = false;
     try {
-      return await viaServer({ history, snapshot, chart, signal, onText: (t) => ((said = true), onText(t)) });
+      return await viaServer({ history, snapshot, chart, room, signal, onText: (t) => ((said = true), onText(t)) });
     } catch (err) {
       // Shared free limit used up: carry on with this visitor's own key, if they added one.
       if (signal?.aborted || said || !(getKey() || getCloudKey())) throw err;
     }
   }
   // On static hosting: Claude if the visitor added an Anthropic key, otherwise the free Groq brain.
-  if (getKey()) return viaBrowser({ history, snapshot, signal, onText });
-  if (getCloudKey()) return viaGroq({ history, chart, signal, onText });
+  if (getKey()) return viaBrowser({ history, snapshot, chart, room, signal, onText });
+  if (getCloudKey()) return viaGroq({ history, chart, room, signal, onText });
   throw new KeyError("need-key", "Add your free Groq key so Lilith can think.");
 }
 
@@ -110,11 +124,12 @@ const GROQ_MODELS = [
 ];
 const groqSkipUntil = {}; // model -> time before which it isn't retried (rate-limited this visit)
 
-async function viaGroq({ history, chart, signal, onText }) {
+async function viaGroq({ history, chart, room, signal, onText }) {
+  const mind = await loadMind();
   const apiKey = getCloudKey();
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
   const messages = [
-    { role: "system", content: `${LILITH_SYSTEM_PROMPT}\n\nToday's date is ${today}.${skyFacts(history)}${chartFacts(chart)}` },
+    { role: "system", content: `${mind.persona}\n\nToday's date is ${today}.${skyFacts(history)}${chartFacts(chart)}${mindFacts(mind, history, room, chart)}` },
     ...buildMessages(history, null), // text only: the free models don't see the camera
   ];
 
@@ -202,11 +217,11 @@ export async function readChart(images) {
   return data.chart;
 }
 
-async function viaServer({ history, snapshot, chart, signal, onText }) {
+async function viaServer({ history, snapshot, chart, room, signal, onText }) {
   const res = await fetch(serverUrl("api/chat"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ history, snapshot, chart }),
+    body: JSON.stringify({ history, snapshot, chart, room }),
     signal,
   });
   if (!res.ok || !res.body) {
@@ -234,7 +249,8 @@ async function viaServer({ history, snapshot, chart, signal, onText }) {
   }
 }
 
-async function viaBrowser({ history, snapshot, signal, onText }) {
+async function viaBrowser({ history, snapshot, chart, room, signal, onText }) {
+  const mind = await loadMind();
   const apiKey = getKey();
   if (!apiKey) throw new KeyError("need-key", "An Anthropic API key is needed to talk to Lilith here.");
 
@@ -246,7 +262,7 @@ async function viaBrowser({ history, snapshot, signal, onText }) {
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
 
   try {
-    const stream = client.messages.stream(buildParams(buildMessages(history, snapshot)), { signal });
+    const stream = client.messages.stream(buildParams(buildMessages(history, snapshot), mind, { chart, room }), { signal });
     for await (const event of stream) {
       if (event.type === "content_block_delta" && event.delta.type === "text_delta") onText(event.delta.text);
     }

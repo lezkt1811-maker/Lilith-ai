@@ -4,6 +4,7 @@
 //   new Lilith(container) · setState("idle"|"listening"|"thinking"|"speaking") · setLevel(level, shape)
 
 import { FaceMesh } from "./mesh.js";
+import { Fire } from "./fire.js";
 
 const IMAGE_URL = "lilith.jpg";
 
@@ -65,6 +66,10 @@ export class Lilith {
     this.state = "idle";
     this.m = { ...MOTION.idle };
     this.mad = 0; // 0 calm (green eyes) .. 1 angry (red eyes)
+    this.fire = 0; // 0 none .. 1 the Wrath of Lilith, all around her
+    this.fireOn = false;
+    this.calm = false; // calm effects: a still glow instead of moving flames
+    this.sparks = [];
     this.madFor = 0; // seconds of anger left once she stops talking
     this.mouth = 0;
     // the shape of her mouth right now (see lips.js for what each one means)
@@ -100,6 +105,14 @@ export class Lilith {
   }
 
   // ---------- public API ----------
+  /** The Wrath of Lilith: flames rise while she speaks of what was done to women, and fade after. */
+  setFire(on) {
+    this.fireOn = on;
+  }
+  setCalm(on) {
+    this.calm = on;
+  }
+
   /** Angry or not: her eyes go from green to burning red, and cool off a few seconds after she stops talking. */
   setMad(on) {
     this.madFor = on ? 6 : 0;
@@ -327,7 +340,8 @@ export class Lilith {
     this.last = ts;
     this.t += dt;
     if (this.state === "listening" || this.state === "idle") this.madFor = Math.max(0, this.madFor - dt);
-    this.mad = lerp(this.mad, this.madFor > 0 ? 1 : 0, dt * 3.2);
+    this.fire = Math.max(0, Math.min(1, this.fire + (this.fireOn ? dt * 0.8 : -dt * 0.3)));
+    this.mad = lerp(this.mad, this.madFor > 0 || this.fireOn ? 1 : 0, dt * 3.2);
     const t = this.t;
     const target = MOTION[this.state];
     for (const k of Object.keys(this.m)) this.m[k] = lerp(this.m[k], target[k], dt * 2.5);
@@ -369,6 +383,7 @@ export class Lilith {
     this.drawMouth(ctx, t, dt);
 
     // 4. blinking
+    if (this.fire > 0) this.drawFire(ctx, t);
     this.drawIrises(ctx);
     this.drawBlink(ctx, ts);
 
@@ -381,6 +396,7 @@ export class Lilith {
 
     // 6. floating embers
     this.drawEmbers(ctx, dt);
+    if (this.fire > 0.05 && !this.calm) this.drawSparks(ctx, dt);
 
     requestAnimationFrame((n) => this.frame(n));
   }
@@ -590,7 +606,7 @@ export class Lilith {
     ctx.globalCompositeOperation = "screen";
     // light from her eyes: soft green usually, blazing red when she's angry
     const pulse = 0.88 + 0.12 * Math.sin(t * (2.2 + this.mad * 3)) + this.mouth * 0.22;
-    const g = this.m.glow * pulse * (1 - (this.blinkK || 0) * 0.95);
+    const g = this.m.glow * pulse * (1 + this.fire * 0.4) * (1 - (this.blinkK || 0) * 0.95);
     for (const e of F.irises) {
       for (const [radius, tall, rgb, a, mode] of [
         [24, 0.6, "120,255,90", 0.4 * (1 - this.mad), "color-dodge"],
@@ -616,7 +632,7 @@ export class Lilith {
     ctx.globalCompositeOperation = "screen";
     const flicker = 0.5 + 0.2 * Math.sin(t * 7.3) + 0.16 * Math.sin(t * 12.1 + 1) + 0.12 * Math.sin(t * 3.1);
     for (const [spot, rgb, a] of [
-      [F.crown, "255,196,90", this.m.crown * (0.8 + 0.2 * Math.sin(t * 2.6))],
+      [F.crown, "255,196,90", (this.m.crown + this.fire * 0.45) * (0.8 + 0.2 * Math.sin(t * 2.6))],
       [F.fire, "255,120,30", (0.42 + this.mad * 0.35) * flicker],
     ]) {
       const R = spot.r * 1.6;
@@ -626,6 +642,58 @@ export class Lilith {
       r.addColorStop(1, `rgba(${rgb},0)`);
       ctx.fillStyle = r;
       ctx.fillRect(spot.x - R, spot.y - R, R * 2, R * 2);
+    }
+    ctx.restore();
+  }
+
+  drawFire(ctx, t) {
+    const k = this.fire * this.fire * (3 - 2 * this.fire);
+    if (this.flames === undefined) {
+      try {
+        this.flames = new Fire();
+      } catch (err) {
+        console.info("Flames drawn as a glow:", err.message);
+        this.flames = null;
+      }
+    }
+    if (this.flames && !this.calm) this.flames.draw(ctx, F.w, F.h, t, k);
+    // light thrown on her from both sides (and all there is when effects are calm)
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    const flick = this.calm ? 0.9 : 0.75 + 0.15 * Math.sin(t * 9) + 0.1 * Math.sin(t * 14.3 + 2);
+    for (const [x, y, R, rgb, a] of [
+      [250, 900, 420, "255,40,140", 0.34],
+      [830, 900, 420, "120,50,255", 0.34],
+      [250, 420, 300, "60,130,255", 0.16],
+      [830, 420, 300, "220,20,50", 0.2],
+    ]) {
+      const r = ctx.createRadialGradient(x, y, 0, x, y, R);
+      r.addColorStop(0, `rgba(${rgb},${(a * k * flick).toFixed(3)})`);
+      r.addColorStop(1, `rgba(${rgb},0)`);
+      ctx.fillStyle = r;
+      ctx.fillRect(x - R, y - R, R * 2, R * 2);
+    }
+    ctx.restore();
+  }
+
+  drawSparks(ctx, dt) {
+    const hues = ["255,60,160", "190,90,255", "90,170,255", "255,60,70", "255,190,220"];
+    while (this.sparks.length < 34) this.sparks.push({ life: Math.random() * -2 });
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    for (const s of this.sparks) {
+      s.life -= dt;
+      if (s.life <= 0) {
+        if (!this.fireOn) continue;
+        const left = Math.random() < 0.5;
+        Object.assign(s, { life: 1.4 + Math.random() * 1.6, x: left ? Math.random() * 0.3 : 1 - Math.random() * 0.3, y: 0.35 + Math.random() * 0.5, v: 0.12 + Math.random() * 0.2, w: Math.random() * 6, r: 0.7 + Math.random() * 1.6, hue: hues[Math.floor(Math.random() * hues.length)] });
+      }
+      s.y -= s.v * dt;
+      s.w += dt * 4;
+      ctx.fillStyle = `rgba(${s.hue},${Math.min(1, s.life * 1.2).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc((s.x + Math.sin(s.w) * 0.012) * this.cw, s.y * this.ch, s.r, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }

@@ -10,14 +10,15 @@
 //
 // GEMINI_API_KEY is a secret: Cloudflare -> Workers -> lilith-ai -> Settings ->
 // Variables and Secrets. Never put it in this file.
-import { LILITH_SYSTEM_PROMPT } from "../public/prompt.js";
+import { MIND_FILES, makeMind, mindFacts } from "../public/mind.js";
 import { skyFacts } from "../public/sky.js";
 import { chartFacts, parseRows } from "../public/chart.js";
 
+const FIRST_WORD_MS = 4000; // if a Gemini model says nothing for this long, the next free model answers
 const GOOGLE = "https://generativelanguage.googleapis.com/v1beta/";
 const GEMINI_MODELS = [
+  ["gemini-3.5-flash-lite", "minimal"], // answers in about half a second
   ["gemini-3.8-flash", "low"],
-  ["gemini-3.5-flash-lite", "minimal"],
 ];
 const BACKUP_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const HEARING_MODEL = "@cf/openai/whisper-large-v3-turbo";
@@ -31,12 +32,39 @@ const ORIGINS = ["https://lezkt1811-maker.github.io", "https://starchart13.com",
 // Google's terms don't allow the free tier for visitors in the EEA, UK or Switzerland:
 // they get the Cloudflare brain.
 const NO_FREE_GEMINI = new Set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH".split(" "));
-const MAX_TURNS = 30;
+const MAX_TURNS = 60; // she remembers the whole of a long call
 const JPEG = "data:image/jpeg;base64,";
 const CHART_PROMPT = `These are screenshots of one StarChart13 astrology chart; a tall screenshot may be cut into overlapping pieces. Copy the planet list exactly as printed, one row per line, in this form:
 house|name|degrees|minutes|constellation|Rx
 Example: 4|Juno|12|7|Leo|Rx
 Leave the last part empty when the row has no Rx. Digits only for numbers. There are 13 signs, including Ophiuchus, and degrees can go above 30. List each row once. Skip anything you can't read; never guess, and don't read positions off a round wheel. If there is no list of rows, reply NONE. No other text.`;
+
+// Her character, library, guidance and book are plain files on her page. She rereads them every few
+// minutes, so changing a file in public/mind/ changes her without touching this Worker.
+const MIND = "https://lezkt1811-maker.github.io/Lilith-ai/public/mind/";
+const PLAIN_MIND = makeMind([
+  "You are Lilith, the first woman of legend, on a live voice call: calm, clever, warm and honest. Reply in one to three short spoken sentences with no lists or symbols. You are an AI character; say so if sincerely asked. If someone may be in danger or thinking about suicide, be kind and direct and point them to 911 or, in the US, to 988.",
+  [], [], {}, {}, {},
+]);
+let mind = null;
+let mindReadAt = 0;
+async function loadMind() {
+  if (mind && Date.now() - mindReadAt < 300000) return mind;
+  try {
+    const files = await Promise.all(
+      MIND_FILES.map(async (f) => {
+        const res = await fetch(MIND + f, { cf: { cacheTtl: 300, cacheEverything: true }, signal: AbortSignal.timeout(4000) });
+        if (!res.ok) throw new Error(`${f} ${res.status}`);
+        return f.endsWith(".json") ? res.json() : res.text();
+      }),
+    );
+    mind = makeMind(files);
+    mindReadAt = Date.now();
+  } catch (err) {
+    console.error("mind", err.message);
+  }
+  return mind || PLAIN_MIND;
+}
 
 const restUntil = {}; // model -> time when it may be tried again
 const resting = (m) => (restUntil[m] || 0) > Date.now();
@@ -84,13 +112,15 @@ async function chat(request, env, gemini, cors, json) {
   const turns = (Array.isArray(body.history) ? body.history : [])
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
     .slice(-MAX_TURNS)
-    .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
   while (turns.length && turns[0].role !== "user") turns.shift();
   if (turns.at(-1)?.role !== "user") return json({ error: "The last message must come from the caller." }, 400);
   const frame = typeof body.snapshot === "string" && body.snapshot.startsWith(JPEG) && body.snapshot.length < 1.5e6 ? body.snapshot.slice(JPEG.length) : "";
 
   const today = new Date().toLocaleDateString("en-US", { timeZone: "America/Chicago", dateStyle: "full" });
-  const system = `${LILITH_SYSTEM_PROMPT}\n\nToday's date is ${today}.${skyFacts(turns)}${chartFacts(body.chart)}${frame ? "" : "\nThere is no camera frame: you can't see the caller, their clothes or their room, so don't mention them."}`;
+  const room = body.room && typeof body.room === "object" ? { id: String(body.room.id || ""), n: Number(body.room.n) || 0 } : null;
+  const her = await loadMind();
+  const system = `${her.persona}\n\nToday's date is ${today}.${skyFacts(turns)}${chartFacts(body.chart)}${mindFacts(her, turns, room, body.chart)}${frame ? "" : "\nThere is no camera frame: you can't see the caller, their clothes or their room, so don't mention them."}`;
 
   const { readable, writable } = new TransformStream();
   const out = writable.getWriter();
@@ -125,8 +155,12 @@ async function chat(request, env, gemini, cors, json) {
 async function askGemini(env, model, thinkingLevel, system, turns, frame, onText) {
   const contents = turns.map((t) => ({ role: t.role === "user" ? "user" : "model", parts: [{ text: t.content }] }));
   if (frame) contents.at(-1).parts.unshift({ inlineData: { mimeType: "image/jpeg", data: frame } }, { text: "(Live camera frame of the caller.)" });
+  const began = Date.now();
+  const slow = new AbortController();
+  const timer = setTimeout(() => slow.abort(Object.assign(new Error("too slow"), { rest: 300 })), FIRST_WORD_MS);
   const res = await fetch(`${GOOGLE}models/${model}:streamGenerateContent?alt=sse`, {
     method: "POST",
+    signal: slow.signal,
     headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
@@ -134,11 +168,20 @@ async function askGemini(env, model, thinkingLevel, system, turns, frame, onText
       generationConfig: { maxOutputTokens: 1200, thinkingConfig: { thinkingLevel } },
     }),
   });
-  if (!res.ok) throw await googleError(res);
+  if (!res.ok) {
+    clearTimeout(timer);
+    throw await googleError(res);
+  }
+  let first = true;
   await readEvents(res.body, async (d) => {
     const c = d.candidates?.[0];
     const text = (c?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
-    if (text) await onText(text);
+    if (text) {
+      if (first) console.log(model, "first words after", Date.now() - began, "ms");
+      first = false;
+      clearTimeout(timer);
+      await onText(text);
+    }
     if (d.promptFeedback?.blockReason || c?.finishReason === "SAFETY") {
       await onText(" No. I've said that word to angels, so don't take it personally. Ask me something else.");
     }
@@ -147,9 +190,9 @@ async function askGemini(env, model, thinkingLevel, system, turns, frame, onText
 
 async function askCloudflare(env, system, turns, onText) {
   const stream = await env.AI.run(BACKUP_MODEL, {
-    messages: [{ role: "system", content: system }, ...turns],
+    messages: [{ role: "system", content: system }, ...turns.slice(turns.at(-24)?.role === "assistant" ? -23 : -24)],
     stream: true,
-    max_tokens: 400,
+    max_tokens: 700,
     chat_template_kwargs: { enable_thinking: false },
   });
   await readEvents(stream, async (d) => {

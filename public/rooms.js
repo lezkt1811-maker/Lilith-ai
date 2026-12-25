@@ -1,0 +1,177 @@
+// Everything behind "Explore": Lilith's Wisdom, the Shadow Mirror, letters, the library, the book,
+// the chart page and the written conversation. They all lead into the same conversation with her.
+const el = (tag, props = {}, ...kids) => {
+  const { dataset, ...rest } = props;
+  const n = Object.assign(document.createElement(tag), rest);
+  if (dataset) Object.assign(n.dataset, dataset);
+  n.append(...kids.filter(Boolean));
+  return n;
+};
+const link = (href, text, className = "big") => el("a", { href, className, target: "_blank", rel: "noopener", textContent: text });
+
+export function initRooms({ dialog, loadMind, begin, sendLetter, readAloud, getLog }) {
+  const body = dialog.querySelector(".room-body");
+  const title = dialog.querySelector("h2");
+  const back = dialog.querySelector(".room-back");
+  let writing = null; // the letter being answered, so it can be stopped
+  let lastSoul = -1;
+
+  const go = (id, n, text) => {
+    dialog.close();
+    begin(text, { id, n });
+  };
+  const show = (heading, nodes, home = true) => {
+    title.textContent = heading;
+    back.hidden = !home;
+    body.replaceChildren(...nodes);
+    body.scrollTop = 0;
+  };
+  const p = (textContent, className = "") => el("p", { textContent, className });
+  const button = (textContent, onclick, className = "choice") => el("button", { type: "button", textContent, onclick, className });
+
+  const views = {
+    home({ guide, site }) {
+      const card = (icon, name, line, onclick) =>
+        el("button", { type: "button", className: "card", onclick }, el("span", { className: "icon", textContent: icon, ariaHidden: "true" }), el("span", {}, el("strong", { textContent: name }), el("small", { textContent: line })));
+      const r = guide.rooms;
+      show("Explore with Lilith", [
+        card("🗣️", "Ask Lilith", "Talk about anything at all", () => go("", 0, "")),
+        card(r.wisdom.icon, r.wisdom.name, r.wisdom.line, () => open("wisdom")),
+        card(r.mirror.icon, r.mirror.name, r.mirror.line, () => open("mirror")),
+        card(r.letters.icon, r.letters.name, r.letters.line, () => open("letters")),
+        card(r.soul.icon, r.soul.name, r.soul.line, () => {
+          const n = r.soul.topics.length;
+          let i = Math.floor(Math.random() * n);
+          if (i === lastSoul) i = (i + 1) % n;
+          lastSoul = i;
+          go("soul", i, r.soul.say);
+        }),
+        card(r.library.icon, r.library.name, "Her history, women’s history, and all 13 signs", () => open("library")),
+        card("📖", "The book", "The Gospel of Lilith and Eve", () => open("book")),
+        card("✨", site.name, "Your free true-sky birth chart", () => open("site")),
+        card("💬", "Our conversation", "Read back what you two said", () => open("log")),
+      ], false);
+    },
+    topics({ guide }, id) {
+      const r = guide.rooms[id];
+      show(r.name, [
+        p(id === "mirror" ? "She asks one question at a time. There are no wrong answers, and you can stop whenever you like. Which pattern do you want to look at?" : "What’s on your mind?"),
+        ...r.topics.map((t, n) => button(t[0].toUpperCase() + t.slice(1), () => go(id, n, r.say.replace("{t}", t)))),
+      ]);
+    },
+    letters({ guide }) {
+      const text = el("textarea", { rows: 9, maxLength: 3500, placeholder: "Dear Lilith…", ariaLabel: "Your letter" });
+      const note = p("", "note");
+      note.setAttribute("role", "status");
+      const reply = el("div", { className: "letter", hidden: true });
+      const after = el("div", { className: "after", hidden: true });
+      const send = button("Send your letter", async () => {
+        const letter = text.value.trim();
+        if (!letter) return text.focus();
+        writing?.abort();
+        const mine = (writing = new AbortController());
+        send.disabled = true;
+        after.hidden = true;
+        reply.hidden = false;
+        reply.textContent = "";
+        note.textContent = "She’s reading it…";
+        try {
+          const answer = await sendLetter(letter, mine.signal, (all) => {
+            note.textContent = "";
+            reply.textContent = all;
+          });
+          after.replaceChildren(
+            button("🔊 Hear her read it", () => (dialog.close(), readAloud(answer))),
+            button("🗣️ Talk with her about it", () => (dialog.close(), begin("I wrote you that letter. Can we talk about it?", { id: "" }, { keep: true }))),
+          );
+          after.hidden = false;
+        } catch (err) {
+          if (mine.signal.aborted) return;
+          reply.hidden = !reply.textContent;
+          note.textContent = err.message || "She couldn’t answer just now. Your letter is still here; try again in a moment.";
+        } finally {
+          if (writing === mine) send.disabled = false;
+        }
+      }, "big");
+      show(guide.rooms.letters.name, [
+        p("Write what’s hard to say out loud. She’ll write back."),
+        text,
+        send,
+        note,
+        reply,
+        after,
+        p("How private is this? Your letter isn’t saved by this page, and it’s gone when you close it. To answer, it’s sent to Google’s Gemini or Cloudflare’s AI, and Google may review messages sent to its free service. So leave out real names, addresses and anything that could identify you. If someone checks your phone, use a device they can’t see.", "fine"),
+      ]);
+    },
+    library({ library }) {
+      const groups = Map.groupBy ? Map.groupBy(library, (x) => x.group) : library.reduce((m, x) => m.set(x.group, [...(m.get(x.group) || []), x]), new Map());
+      const find = el("input", { type: "search", placeholder: "Search: Ophiuchus, 13th house, Eve…", ariaLabel: "Search the library" });
+      const list = el("div");
+      const entry = (x) =>
+        el("details", { className: "entry" },
+          el("summary", {}, el("strong", { textContent: x.title }), el("small", { textContent: x.kind })),
+          p(x.text),
+          button("Ask her about this", () => go("library", library.indexOf(x), `Tell me about this: ${x.title}.`)));
+      const draw = () => {
+        const q = find.value.trim().toLowerCase();
+        if (q) {
+          const hits = library.filter((x) => `${x.title} ${x.kind} ${x.text}`.toLowerCase().includes(q));
+          list.replaceChildren(...(hits.length ? hits.map(entry) : [p("Nothing under that name. Ask her instead; she may know.")]));
+        } else list.replaceChildren(...[...groups].map(([name, items]) => el("details", { className: "group" }, el("summary", { textContent: `${name} (${items.length})` }), ...items.map(entry))));
+      };
+      find.oninput = draw;
+      draw();
+      show("The Lilith Library", [p("Each page says what kind of knowledge it is: ancient text, folklore, history, astronomy or interpretation."), find, list]);
+    },
+    book({ book }) {
+      const cover = book.cover
+        ? el("img", { className: "cover", src: book.cover, alt: `Cover of ${book.title}` })
+        : el("div", { className: "cover plate", ariaHidden: "true" }, el("span", { textContent: "☾" }), el("b", { textContent: book.title }), el("small", { textContent: book.author }));
+      show("The book", [
+        cover,
+        el("h3", { textContent: book.title }),
+        book.subtitle && p(book.subtitle, "sub"),
+        p(`by ${book.author}`, "sub"),
+        ...book.description.map((t) => p(t)),
+        link(book.amazonUrl, "Get the book on Amazon"),
+        button("Ask Lilith about the book", () => go("", 0, "Tell me about your book.")),
+      ].filter(Boolean));
+    },
+    site({ site }) {
+      show(site.name, [
+        el("h3", { textContent: site.heading }),
+        p(site.text),
+        link(site.chartUrl, site.chartButton),
+        link(site.readingUrl, site.readingButton, "big second"),
+        p("Already have your chart? Close this and tap Read my wheel. She’ll go through it with you, free."),
+      ]);
+    },
+    log() {
+      const log = getLog();
+      show("Our conversation", [
+        ...(log.length ? log.map((m) => el("div", { className: `msg ${m.who}` }, el("small", { textContent: m.who === "you" ? "You" : "Lilith" }), p(m.text))) : [p("You haven’t talked yet. Close this and tap Call Lilith.")]),
+        p("Kept only while this page is open.", "fine"),
+      ]);
+      body.scrollTop = body.scrollHeight;
+    },
+  };
+
+  async function open(view = "home") {
+    if (!dialog.open) dialog.showModal();
+    try {
+      const mind = await loadMind();
+      if (view === "wisdom" || view === "mirror") views.topics(mind, view);
+      else views[view](mind);
+    } catch {
+      show("Explore with Lilith", [p("This part didn’t load. Check your connection and try again.")], false);
+    }
+  }
+  back.onclick = () => open("home");
+  dialog.querySelector(".room-close").onclick = () => dialog.close();
+  dialog.addEventListener("click", (e) => e.target === dialog && dialog.close());
+  dialog.addEventListener("close", () => {
+    writing?.abort();
+    writing = null;
+  });
+  return { open };
+}
