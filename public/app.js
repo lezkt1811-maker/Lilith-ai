@@ -93,6 +93,7 @@ voice.onSilent = (why) => {
 };
 window.addEventListener("pointerdown", () => voice.ctx && !voice.paused && voice.ctx.state !== "running" && voice.ctx.resume().catch(() => {}), true);
 voice.kokoro.onbusy = (on) => (lilith.busy = on);
+voice.kokoro.inCall = () => inCall;
 // How she's speaking right now: one of the STYLES in voice.js, chosen once for each reply.
 let style = "everyday";
 const SAD = /\b(?:lonely|alone|sad|cry(?:ing)?|cried|heartbroken|heartbreak|broke up|break ?up|divorc\w*|griev\w*|grief|died|passed away|miss (?:him|her|them)|anxious|anxiety|depress\w*|overwhelmed|exhausted|ashamed|worthless|hopeless|feel(?:ing)? (?:so )?(?:lost|empty|numb|down|low|broken)|betrayed|cheat(?:ed|ing) on|hurt(?:s|ing)?|scared|afraid|struggling)\b/i;
@@ -634,6 +635,7 @@ function endCall() {
   ears.release();
   inCall = false;
   voice.inCall = false;
+  voice.kokoro.callEnded();
   clearInterval(timerId);
   call.classList.remove("in-call");
   $("callBtn").title = "Call Lilith";
@@ -980,13 +982,13 @@ detectMode().then((m) => {
 let voiceReady = false;
 function preloadVoice() {
   voice.preload((s) => {
-    if (s.type === "progress" && s.phase !== "gpu" && !voiceReady) note(`Loading Lilith's voice… ${s.progress}% (one time only)`, 4000);
-    else if (s.type === "upgraded") {
-      console.info(`voice now on the graphics chip: ${s.warmupMs}ms, was ${s.before}ms`);
+    if (s.type === "progress" && !voiceReady) note(`Loading Lilith's voice… ${s.progress}% (one time only)`, 4000);
+    else if (s.type === "faster") {
+      console.info(`voice now on the graphics chip (${s.warmupMs}ms)`);
       note("Her voice just got faster ⚡", 3000);
       voice.slowness = 0; // measured again from her next words
-    } else if (s.type === "upgrade-skipped") {
-      console.info("graphics chip not used:", s.message);
+    } else if (s.type === "rescue") {
+      note("One second, fixing her voice…", 6000);
     } else if (s.type === "ready") {
       voiceReady = true;
       console.info(`voice ready on ${s.device} (${s.threads} thread${s.threads === 1 ? "" : "s"}), warm-up ${s.warmupMs}ms`);
