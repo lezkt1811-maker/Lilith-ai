@@ -8,7 +8,7 @@
 // She thinks with Google Gemini's free tier. When a model reaches its free limit she moves to the
 // next one, then to Cloudflare's own free AI, so she keeps talking.
 //
-// GEMINI_API_KEY is a secret: Cloudflare -> Workers -> lilith-call -> Settings ->
+// GEMINI_API_KEY is a secret: Cloudflare -> Workers -> lilith-ai -> Settings ->
 // Variables and Secrets. Never put it in this file.
 import { LILITH_SYSTEM_PROMPT } from "../public/prompt.js";
 import { skyFacts } from "../public/sky.js";
