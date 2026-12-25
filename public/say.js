@@ -11,6 +11,7 @@ const SAY = [
   [/\bSenoy\b/gi, "seh noy"],
   [/\bSemangelof\b/gi, "seh mahn geh loff"],
   [/\bStar ?Chart ?13\b/gi, "Star Chart thirteen"],
+  [/(?<!\d ?)\bmm+\b/gi, "hmm"], // or it's spelled out: "em em"
   [/\bIAU\b/g, "I. A. U."],
 ];
 

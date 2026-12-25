@@ -54,7 +54,8 @@
           Lilith <span class="muted">· the first to say no</span>
         </div>
         <div class="top-right">
-          <button id="keyBtn" class="key-btn" type="button" title="Voice & keys" aria-label="Settings: voice and keys">⚙️</button>
+          <button id="voiceBtn" class="key-btn" type="button" title="Her voice" aria-label="Her voice: volume and speech">🔊</button>
+          <button id="keyBtn" class="key-btn" type="button" title="Settings" aria-label="Settings and keys">⚙️</button>
           <div class="timer" id="timer">00:00</div>
         </div>
       </header>
@@ -74,6 +75,11 @@
       <!-- Status and captions always sit below her chin, never over her face -->
       <div class="band">
         <div class="status" id="status" aria-live="polite">Tap “Call Lilith” to begin</div>
+        <div class="transport" id="transport">
+          <button id="sayBtn" type="button" hidden>🔊 Speak</button>
+          <button id="pauseBtn" type="button" hidden>⏸ Pause</button>
+          <button id="stopBtn" type="button" hidden>⏹ Stop</button>
+        </div>
         <div class="captions" id="captions" aria-live="polite">
           <p id="capYou" class="cap-you"></p>
           <p id="capHer" class="cap-her"></p>
@@ -116,20 +122,15 @@
   <dialog id="keyDialog" class="key-dialog">
     <form id="keyForm" method="dialog">
       <h2>🌙 Wake Lilith</h2>
-      <p class="anthropic-field">This page runs entirely in your browser, so Lilith needs a <strong>free Groq API key</strong> to think and speak. No credit card, no cost.</p>
-      <p class="server-field">Lilith is <strong>free, no key needed</strong>. Just close this and call her. Adding your own free Groq key is optional: it gives her a faster voice, and keeps her going if today's shared free limit runs out.</p>
+      <p class="anthropic-field">This page runs entirely in your browser, so Lilith needs a <strong>free Groq API key</strong> to think. No credit card, no cost.</p>
+      <p class="server-field">Lilith is <strong>free, no key needed</strong>. Just close this and call her. Adding your own free Groq key is optional: it keeps her going if today's shared free limit runs out.</p>
       <label class="field-label" for="cloudInput">🌙 Groq API key <span class="req">free · no credit card</span></label>
       <input id="cloudInput" type="password" placeholder="Paste your free Groq key (gsk_…)" autocomplete="off" spellcheck="false" />
-      <p class="fine">Get one free at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> (sign in, Create API Key). Then open the <a href="https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english" target="_blank" rel="noopener">Orpheus voice in the playground</a> once and accept its terms. Free keys have daily limits; if she runs out, try again later.</p>
+      <p class="fine">Get one free at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> (sign in, Create API Key). Free keys have daily limits; if she runs out, try again later.</p>
       <div class="anthropic-field">
         <label class="field-label" for="keyInput">Anthropic API key <span class="opt">optional · paid</span></label>
         <input id="keyInput" type="password" placeholder="sk-ant-... (optional)" autocomplete="off" spellcheck="false" />
         <p class="fine">Only if you want her to think with Claude instead (billed to your Anthropic account). Leave blank to stay free.</p>
-      </div>
-      <label class="field-label" for="voiceSelect">Her voice</label>
-      <div class="voice-row">
-        <select id="voiceSelect"></select>
-        <button type="button" id="previewVoice">▶ Hear</button>
       </div>
       <label class="toggle-row">
         <input type="checkbox" id="aiMode" />
@@ -147,6 +148,22 @@
         <button value="ok" class="primary">Save &amp; call</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- Her voice -->
+  <dialog id="voiceDialog" class="key-dialog" aria-labelledby="voiceTitle">
+    <h2 id="voiceTitle">Lilith's voice</h2>
+    <label class="toggle-row">
+      <input type="checkbox" id="speaks" />
+      <span><strong>Speak her answers</strong> · turn this off to read quietly. The Speak button still works.</span>
+    </label>
+    <label class="field-label" for="volume">Volume</label>
+    <input id="volume" class="volume" type="range" min="0" max="100" step="5" />
+    <button type="button" id="hearVoice" class="wide-btn">▶ Hear her</button>
+    <button type="button" id="faster" class="wide-btn">⚡ Make her voice faster (310 MB, one time, use Wi-Fi)</button>
+    <p id="fasterNote" class="fine" role="status"></p>
+    <p class="fine">Her voice is free and made on your own device. It downloads once, about 92 MB.</p>
+    <div class="key-actions"><span class="spacer"></span><button type="button" id="voiceDone" class="primary">Done</button></div>
   </dialog>
 
   <!-- Explore: rooms, letters, library, book -->

@@ -16,9 +16,9 @@ const KEY_STORE = "lilith.anthropicKey";
 let mode = null;
 let info = {};
 let base = ""; // where the server lives: "" is this same site
-/** Full address of one of the server's functions, e.g. "api/tts". */
+/** Full address of one of the server's functions, e.g. "api/stt". */
 export const serverUrl = (path) => base + path;
-/** What the server (if any) offers, e.g. { tts: true } when it has an ElevenLabs key. */
+/** What the server (if any) offers, e.g. { stt: true } when it can listen. */
 export const serverInfo = () => info;
 let memoryKey = ""; // used when localStorage is unavailable (private mode, etc.)
 let sdkPromise = null;

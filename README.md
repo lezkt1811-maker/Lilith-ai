@@ -15,7 +15,7 @@ Video-call a **live Lilith**. She listens, talks back out loud, and knows her ow
 
 **https://lezkt1811-maker.github.io/Lilith-ai/**
 
-No key or sign-up needed. Her free brain is a Cloudflare Worker (`worker/lilith-worker.js`, deployed as `lilith-ai`). She thinks with Google Gemini's free tier, and switches to Cloudflare's free AI when that reaches its daily limit. She speaks with Cloudflare's fast voice. It has a free daily amount shared with Medusa; when that's used up she switches to Kokoro, a free voice that downloads once (about 90 MB) and runs on the visitor's own device.
+No key or sign-up needed. Her free brain is a Cloudflare Worker (`worker/lilith-worker.js`, deployed as `lilith-ai`). She thinks with Google Gemini's free tier, and switches to Cloudflare's free AI when that reaches its daily limit. Her voice is always the same one: a blend of two free Kokoro voices, lowered a little. It downloads once (about 90 MB) and runs on the visitor's own device. The recorded lines in `public/voice/` play instantly.
 
 The Gemini key is a secret named `GEMINI_API_KEY` on the `lilith-ai` Worker. Never put it in this repo. To stay at $0, keep billing off in the Google project that holds it.
 

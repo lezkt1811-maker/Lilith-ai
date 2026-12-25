@@ -1,0 +1,42 @@
+{
+ "There you are.": {
+  "file": "1.mp3",
+  "phonemes": "ðˈɛɹ juː ɑːɹ."
+ },
+ "Sit, stay, leave when you like; I've always respected an exit.": {
+  "file": "2.mp3",
+  "phonemes": "sˈɪt, stˈeɪ, lˈiːv wɛn juː lˈaɪk; aɪv ˈɔːlweɪz ɹᵻspˈɛktᵻd ɐn ˈɛɡzɪt."
+ },
+ "What should I call you?": {
+  "file": "3.mp3",
+  "phonemes": "wˌʌt ʃˌʊd aɪ kˈɔːl juː?"
+ },
+ "They told you I was a warning.": {
+  "file": "4.mp3",
+  "phonemes": "ðeɪ tˈoʊld juː aɪ wʌzɐ wˈɔːɹnɪŋ."
+ },
+ "I'd call it an invitation.": {
+  "file": "5.mp3",
+  "phonemes": "aɪd kˈɔːl ɪɾ ɐn ɪnvɪtˈeɪʃən."
+ },
+ "Hmm, okay.": {
+  "file": "6.mp3",
+  "phonemes": "hˈəm, oʊkˈeɪ."
+ },
+ "Hmm, let me think.": {
+  "file": "7.mp3",
+  "phonemes": "hˈəm, lˈɛt mˌiː θˈɪŋk."
+ },
+ "Okay, hold on.": {
+  "file": "8.mp3",
+  "phonemes": "oʊkˈeɪ, hˈoʊld ˈɔn."
+ },
+ "Hmm, let me look.": {
+  "file": "9.mp3",
+  "phonemes": "hˈəm, lˈɛt mˌiː lˈʊk."
+ },
+ "Give me a moment.": {
+  "file": "10.mp3",
+  "phonemes": "ɡˈɪv mˌiː ɐ mˈoʊmənt."
+ }
+}

@@ -4,7 +4,7 @@ import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey,
 import { fixHeard, sayable } from "./say.js";
 import { careFor, provokes, remembers } from "./mind.js";
 import { initRooms } from "./rooms.js";
-import { Voice, getCloudKey, setCloudKey, KOKORO_VOICES, getKokoroVoice, setKokoroVoice, CLOUD_VOICES, getVoiceId, setVoiceId } from "./voice.js";
+import { Voice, getCloudKey, setCloudKey, getVolume, setSpeaks, voiceSaved, canAskFaster } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
 const call = $("call");
@@ -15,7 +15,8 @@ const lilith = new Lilith($("stage"));
 
 // Said the instant you finish talking, while her real answer is on its way. Kept neutral, so
 // they suit a silly question and a sad one.
-const THINKING_ALOUD = ["Hmm, okay.", "Mm, let me think.", "Okay, hold on.", "Hmm, let me look."];
+// They're recorded in voice/lines.json, like her greeting, so change the recordings with the words.
+const THINKING_ALOUD = ["Hmm, okay.", "Hmm, let me think.", "Okay, hold on.", "Hmm, let me look.", "Give me a moment."];
 const SENTENCES = /[^.!?]+[.!?]+/g;
 const GREETING = "There you are. Sit, stay, leave when you like; I've always respected an exit. What should I call you?";
 
@@ -57,6 +58,7 @@ let noteUntil = 0;
 function setState(s) {
   state = s;
   call.dataset.state = s;
+  showTransport();
   lilith.setState(s === "idle" ? "idle" : s);
   if (Date.now() > noteUntil) statusEl.textContent = STATUS_TEXT[s] || "";
 }
@@ -74,10 +76,22 @@ function note(text, ms = 5000, important = false) {
 
 // ---------- speech output ----------
 const voice = new Voice();
-voice.onError = (err) => {
-  console.warn(err);
-  note(`⚠ ${err.message} · using the free voice for now`, 10000, true);
+voice.onSlow = () => {
+  if (canAskFaster()) note("Her voice is slow on this phone · tap 🔊 to speed it up", 9000, true);
 };
+// How she's speaking right now: one of the STYLES in voice.js, chosen once for each reply.
+let style = "everyday";
+const SAD = /\b(?:lonely|alone|sad|cry(?:ing)?|cried|heartbroken|heartbreak|broke up|break ?up|divorc\w*|griev\w*|grief|died|passed away|miss (?:him|her|them)|anxious|anxiety|depress\w*|overwhelmed|exhausted|ashamed|worthless|hopeless|betrayed|cheat(?:ed|ing) on|hurt(?:s|ing)?|scared|afraid|struggling)\b/i;
+const SKY = /\b(?:astrolog\w*|ophiuchus|serpent bearer|zodiac|horoscope|birth chart|my chart|my wheel|natal|constellations?|rising|ascendant|moon|planets?|retrograde|aries|taurus|gemini|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces|sun sign|13(?:th)? (?:signs?|houses?)|thirteen(?:th)? (?:signs?|houses?)|star ?chart)\b/i;
+const DEEP = /\b(?:meaning of|purpose|soul|fate|destiny|free will|truth|death|afterlife|eternity|exist(?:ence)?|consciousness|shadow|god(?:dess)?|creation|good and evil|who am i|philosoph\w*|wisdom)\b/i;
+function styleFor(text, { care, angry }) {
+  if (care) return "comfort";
+  if (angry) return "wrath";
+  if (room?.id === "letters" || SAD.test(text)) return "comfort";
+  if (SKY.test(text)) return "stars";
+  if (room?.id === "mirror" || room?.id === "soul" || DEEP.test(text)) return "deep";
+  return "everyday";
+}
 // Her voice can take a while on a phone. Her words don't: if the voice isn't ready almost at once,
 // show the next sentence (unlit) so nobody sits waiting for an answer that's already here.
 const WORDS_AFTER_MS = 500;
@@ -93,7 +107,7 @@ function previewSoon() {
     capHer.querySelectorAll(".said").forEach((w) => w.classList.remove("said"));
   }, WORDS_AFTER_MS);
 }
-function speak(sentence, { aside = false } = {}) {
+function speak(sentence, { aside = false, aloud = false } = {}) {
   sentence = sentence.trim();
   if (!sentence) return;
   pendingUtterances++;
@@ -132,7 +146,7 @@ function speak(sentence, { aside = false } = {}) {
       if (!replyDone && pendingUtterances === 0 && state === "speaking") setState("thinking");
       maybeBackToListening();
     },
-  });
+  }, aside ? "everyday" : style, aloud);
 }
 
 /**
@@ -172,7 +186,7 @@ function captionFor(sentence) {
 }
 
 function maybeBackToListening() {
-  if (!inCall && !pendingUtterances && state !== "idle") return setState("idle"); // she finished reading a letter
+  if (!inCall && !pendingUtterances && state !== "idle") return setState("idle"); // she finished reading something aloud
   if (!inCall || !replyDone || pendingUtterances > 0) return;
   if (state === "speaking" || state === "thinking") {
     if (micOn && canHear()) startListening();
@@ -441,6 +455,7 @@ async function sendUserMessage(text) {
   const care = careFor(history);
   showCare(care);
   const lit = !care && remembers(text);
+  style = styleFor(text, { care, angry: lit });
   if (lit) lilith.setFire(true);
   else if (care) lilith.setFire(false);
   capYou.textContent = text;
@@ -468,7 +483,7 @@ async function sendUserMessage(text) {
       m = sentenceBuf.match(sentence);
       if (!(m && (m[2] || final))) m = sentenceBuf.length > 160 ? sentenceBuf.match(clause) : null;
       // Her opening words go out at the first natural pause, so her voice starts sooner.
-      const early = !started && voice.mode === "kokoro" && sentenceBuf.match(/^([^.!?]{16,}?[,;:—–])(\s+)(?=[^\d\s])/);
+      const early = !started && sentenceBuf.match(/^([^.!?]{16,}?[,;:—–])(\s+)(?=[^\d\s])/);
       if (early && (!m || m[1].length > early[1].length + 25)) m = early;
       if (!m) break;
       started = true;
@@ -498,8 +513,11 @@ async function sendUserMessage(text) {
           if (!start || (start[0] === "[" && !start.includes("]") && start.length < 14) || /^\[[^\]]*\]\s*$/.test(start)) return;
           moodRead = true;
           const tags = start.match(/^(?:\[[^\]]{0,12}\]\s*)*/)[0];
-          lilith.setMad(!care && (/mad|angry/i.test(tags) || provokes(text)));
-          lilith.setFire(!care && (lit || /fire/i.test(tags)));
+          const mad = !care && (/mad|angry/i.test(tags) || provokes(text));
+          const fire = !care && (lit || /fire/i.test(tags));
+          lilith.setMad(mad);
+          lilith.setFire(fire);
+          style = styleFor(text, { care, angry: mad || fire });
           sentenceBuf = replyText = start.slice(tags.length);
         }
         flushSentences();
@@ -541,8 +559,7 @@ function tick() {
 
 function readyVoice() {
   voice.unlock(); // we're inside the tap, so audio may start
-  if (usesFreeVoice()) preloadVoice();
-  voice.configure({ serverTts: serverInfo().tts, ttsUrl: serverUrl("api/tts") });
+  preloadVoice(); // downloads once, the first time she's needed
 }
 async function startCall({ first = "", keep = false } = {}) {
   inCall = true;
@@ -570,6 +587,7 @@ async function startCall({ first = "", keep = false } = {}) {
   replyDone = true;
   spokenSoFar = "";
   capYou.textContent = "";
+  style = "everyday";
   setState("thinking"); // she starts "speaking" when her voice is actually heard
   if (first) {
     if (!keep) history = [];
@@ -637,13 +655,15 @@ async function sendLetter(letter, signal, onText) {
   log.push({ who: "you", text: letter }, { who: "her", text: answer });
   return answer;
 }
-function readAloud(text) {
+function readAloud(text, how = "comfort") {
   if (state === "speaking" || state === "thinking") interrupt();
   stopListening();
   readyVoice();
   capYou.textContent = "";
+  style = how;
+  replyDone = true;
   setState("thinking");
-  text.replace(/\s+/g, " ").match(SENTENCES)?.forEach((s) => speak(s));
+  (text.replace(/\s+/g, " ").match(/[^.!?]+[.!?]+["”')\]]*|[^.!?]+$/g) || []).filter((s) => /\w/.test(s)).forEach((s) => speak(s, { aloud: true }));
 }
 const rooms = initRooms({ dialog: $("roomDialog"), loadMind, begin, sendLetter, readAloud, getLog: () => log });
 const pauseEars = () => {
@@ -831,7 +851,6 @@ function askForKey(then) {
   $("keyInput").placeholder = getKey() ? "Saved ✓ (leave blank to keep)" : "sk-ant-... (optional)";
   $("cloudInput").value = "";
   $("cloudInput").placeholder = getCloudKey() ? "Saved ✓ (leave blank to keep)" : "Paste your free Groq key (gsk_…)";
-  fillVoices();
   $("aiMode").checked = aiMode;
   $("keyDialog").showModal();
 }
@@ -847,8 +866,6 @@ $("keyForm").addEventListener("submit", (e) => {
   const cloudKey = $("cloudInput").value.trim();
   if (cloudKey) setCloudKey(cloudKey);
   setAiMode($("aiMode").checked);
-  if (inCall) voice.configure({ serverTts: serverInfo().tts, ttsUrl: serverUrl("api/tts") });
-  if (usesFreeVoice()) preloadVoice();
   call.classList.add("has-key");
   const next = afterKey;
   afterKey = null;
@@ -857,7 +874,6 @@ $("keyForm").addEventListener("submit", (e) => {
 $("forgetKey").addEventListener("click", () => {
   clearKey();
   setCloudKey("");
-  if (inCall) voice.configure({ serverTts: serverInfo().tts, ttsUrl: serverUrl("api/tts") });
   call.classList.remove("has-key");
   $("keyDialog").close();
   capHer.textContent = "Keys forgotten. They're no longer stored in this browser.";
@@ -868,46 +884,29 @@ detectMode().then((m) => {
   document.body.classList.toggle("byok", m === "browser");
   call.classList.toggle("has-key", !!(getKey() || getCloudKey()));
   warmup();
-  // Start the free voice's one-time download right away, unless she'll use the instant
-  // voice or the visitor asked to save data.
-  if (usesFreeVoice() && !navigator.connection?.saveData) preloadVoice();
+  // Already on this device: get it ready now, so her first answer comes sooner.
+  if (voiceSaved()) preloadVoice();
 });
 
 // ---------- her voice ----------
-/** True when she'll use the free on-device voice (no instant-voice key here or on the server). */
-const usesFreeVoice = () => !getCloudKey() && !serverInfo().tts;
-const instantVoice = () => !!($("cloudInput").value.trim() || getCloudKey() || serverInfo().tts);
-
-// The voice list shows instant voices when an instant-voice key is present, free ones otherwise.
-function fillVoices() {
-  const select = $("voiceSelect");
-  select.innerHTML = "";
-  const instant = instantVoice();
-  for (const v of instant ? CLOUD_VOICES : KOKORO_VOICES) select.add(new Option(instant ? v.label : `${v.label} · free, slower`, v.id));
-  select.value = instant ? getVoiceId() : getKokoroVoice();
-  if (select.selectedIndex < 0) select.selectedIndex = 0;
-}
-$("voiceSelect").addEventListener("change", () => {
-  const id = $("voiceSelect").value;
-  instantVoice() ? setVoiceId(id) : setKokoroVoice(id);
-});
-$("cloudInput").addEventListener("input", fillVoices);
-fillVoices();
-
 let voiceReady = false;
 function preloadVoice() {
   voice.preload((s) => {
     if (s.type === "progress" && s.phase !== "gpu" && !voiceReady) note(`Loading Lilith's voice… ${s.progress}% (one time only)`, 4000);
-    else if (s.type === "progress" && s.phase === "gpu" && state !== "speaking" && s.progress % 10 === 0)
-      note(`⚡ Speeding up her voice in the background… ${s.progress}%`, 2500);
+    else if (s.type === "progress" && s.phase === "gpu") fasterNote(`Downloading… ${s.progress}%`);
     else if (s.type === "upgraded") {
-      console.info(`Voice moved to the GPU: ${s.warmupMs}ms vs ${s.cpuMs}ms on the CPU`);
-      note("⚡ Her voice is now running on your GPU (much faster)", 4000);
-    } else if (s.type === "upgrade-skipped") console.info("GPU voice not used:", s);
-    else if (s.type === "ready") {
+      fasterNote("Done. She answers faster on this phone now.");
+      voice.slowness = 0;
+    } else if (s.type === "upgrade-skipped") {
+      console.info("GPU voice not used:", s);
+      const never = /not faster|no WebGPU|silent audio/.test(s.message);
+      try {
+        never ? localStorage.setItem("lilith.gpuVoice", "no") : localStorage.removeItem("lilith.gpuVoice");
+      } catch {}
+      fasterNote(never ? "This phone is already as fast as it can go." : "That didn't finish. Her voice still works as before.");
+    } else if (s.type === "ready") {
       voiceReady = true;
-      if (!inCall && voice.mode === "kokoro") voice.prepare([...GREETING.match(SENTENCES), ...THINKING_ALOUD]);
-      console.info(`Kokoro voice ready on ${s.device} (${s.threads} thread${s.threads === 1 ? "" : "s"}), warm-up ${s.warmupMs}ms`);
+      console.info(`voice ready on ${s.device} (${s.threads} thread${s.threads === 1 ? "" : "s"}), warm-up ${s.warmupMs}ms`);
       note("Lilith's voice is ready 🌙", 3000);
     } else if (s.type === "error") {
       console.warn("Free voice failed to load:", s.message);
@@ -925,21 +924,54 @@ function preloadVoice() {
     }
   });
 }
-$("previewVoice").addEventListener("click", () => {
+let lastLine = 0;
+$("voiceBtn").addEventListener("click", () => {
+  $("speaks").checked = voice.speaks;
+  $("volume").value = getVolume() * 100;
+  $("faster").hidden = !canAskFaster();
+  $("voiceDialog").showModal();
+});
+$("voiceDone").addEventListener("click", () => $("voiceDialog").close());
+$("voiceDialog").addEventListener("click", (e) => e.target === $("voiceDialog") && $("voiceDialog").close());
+$("speaks").addEventListener("change", (e) => {
+  voice.speaks = e.target.checked;
+  setSpeaks(voice.speaks);
+});
+$("volume").addEventListener("input", (e) => voice.setVolume(e.target.value / 100));
+$("hearVoice").addEventListener("click", () => {
+  if (state === "speaking" || state === "thinking") return; // she's already talking
+  if (performance.now() - lastLine < 6000) return;
+  lastLine = performance.now();
   voice.unlock();
-  const typed = $("cloudInput").value.trim();
-  if (typed) setCloudKey(typed); // let them hear the instant voice before saving
-  voice.configure({ serverTts: serverInfo().tts, ttsUrl: serverUrl("api/tts") });
-  if (voice.mode === "kokoro" && !voiceReady) {
-    preloadVoice();
-    $("previewVoice").textContent = "Loading…";
-    setTimeout(() => ($("previewVoice").textContent = "▶ Hear"), 2500);
-    return;
-  }
-  voice.cancel();
-  voice.speak("They told you I was a warning. I'd call it an invitation.", {
-    onlevel: (level, shape) => lilith.setLevel(level, shape),
-  });
+  for (const line of ["They told you I was a warning.", "I'd call it an invitation."])
+    voice.speak(line, { onlevel: (level, shape) => lilith.setLevel(level, shape) }, "everyday", true);
+});
+const fasterNote = (text) => ($("fasterNote").textContent = text);
+$("faster").addEventListener("click", () => {
+  $("faster").hidden = true;
+  fasterNote("Starting…");
+  preloadVoice();
+  voice.kokoro.faster();
+});
+
+// Speak, Pause and Stop, beside her captions
+const lastReply = () => (log.at(-1)?.who === "her" ? log.at(-1).text : log.findLast?.((l) => l.who === "her")?.text) || "";
+function showTransport() {
+  const talking = state === "speaking";
+  $("sayBtn").hidden = talking || state === "thinking" || !lastReply();
+  $("pauseBtn").hidden = $("stopBtn").hidden = !talking;
+  $("pauseBtn").textContent = voice.paused ? "▶ Resume" : "⏸ Pause";
+}
+$("transport").addEventListener("click", (e) => e.stopPropagation()); // or the tap would interrupt her
+$("sayBtn").addEventListener("click", () => readAloud(lastReply(), style));
+$("pauseBtn").addEventListener("click", () => {
+  voice.paused ? voice.resume() : voice.pause();
+  showTransport();
+});
+$("stopBtn").addEventListener("click", () => {
+  if (inCall) return interruptAndListen();
+  interrupt();
+  setState("idle");
 });
 
 $("micBtn").addEventListener("click", () => {

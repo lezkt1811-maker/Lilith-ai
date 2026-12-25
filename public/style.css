@@ -119,6 +119,14 @@ body {
 .call[data-state="thinking"] .status { color: var(--neon-amber); }
 .call[data-state="speaking"] .status { color: var(--neon-pink); }
 
+.transport { flex: none; display: flex; gap: 8px; pointer-events: auto; }
+.transport button {
+  min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #f5c86780; cursor: pointer;
+  background: #140805d9; color: #fff; font: 600 14px system-ui, sans-serif;
+}
+.transport button:focus-visible { outline: 2px solid var(--neon-teal); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
 /* ---------- captions ---------- */
 .captions {
   width: min(100%, 760px); text-align: center;
@@ -224,9 +232,10 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
   width: 100%; padding: 11px 12px; border-radius: 10px; font-size: 16px;
   border: 1px solid #ffffff2a; background: #140805; color: var(--text);
 }
-.voice-row { display: flex; gap: 8px; margin-bottom: 12px; }
-.voice-row select { flex: 1; min-width: 0; }
-.voice-row button { flex: none; padding: 0 14px; border-radius: 10px; border: 0; cursor: pointer; background: #6b231a; color: var(--text); font-size: 14px; }
+#voiceDialog { padding: 20px; }
+@media (orientation: landscape) and (max-height: 500px) { .transport { position: fixed; right: 16px; bottom: 90px; flex-direction: column; } }
+.key-dialog .volume { width: 100%; height: 34px; padding: 0; margin-bottom: 10px; accent-color: var(--neon-amber); }
+.wide-btn { display: block; width: 100%; min-height: 46px; margin-bottom: 10px; padding: 8px 14px; border-radius: 10px; border: 0; cursor: pointer; background: #6b231a; color: var(--text); font: 600 15px system-ui, sans-serif; }
 .toggle-row { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 14px; font-size: 13px; color: #fae6d2; line-height: 1.4; cursor: pointer; }
 .key-dialog .toggle-row input { padding: 0; width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--neon-pink); }
 .key-dialog .field-label { display: block; margin: 4px 0 6px; font-size: 13px; font-weight: 600; }
