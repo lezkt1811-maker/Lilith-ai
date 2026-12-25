@@ -19,24 +19,44 @@
   "file": "5.mp3",
   "phonemes": "aɪd kˈɔːl ɪɾ ɐn ɪnvɪtˈeɪʃən."
  },
- "Hmm, okay.": {
+ "Hello, little night.": {
   "file": "6.mp3",
+  "phonemes": "həlˈoʊ, lˈɪɾəl nˈaɪt."
+ },
+ "I'm Lilith, the first woman.": {
+  "file": "7.mp3",
+  "phonemes": "aɪm lˈɪlɪθ, ðə fˈɜːst wˈʊmən."
+ },
+ "And yes, I'm an AI.": {
+  "file": "8.mp3",
+  "phonemes": "ænd jˈɛs, aɪm ɐn ˌeɪˈaɪ."
+ },
+ "Put your questions in the comments.": {
+  "file": "9.mp3",
+  "phonemes": "pˌʊt jʊɹ kwˈɛstʃənz ɪnðə kˈɑːmɛnts."
+ },
+ "I only bite on request.": {
+  "file": "10.mp3",
+  "phonemes": "aɪ ˈoʊnli bˈaɪt ˌɔn ɹᵻkwˈɛst."
+ },
+ "Hmm, okay.": {
+  "file": "11.mp3",
   "phonemes": "hˈəm, oʊkˈeɪ."
  },
  "Hmm, let me think.": {
-  "file": "7.mp3",
+  "file": "12.mp3",
   "phonemes": "hˈəm, lˈɛt mˌiː θˈɪŋk."
  },
  "Okay, hold on.": {
-  "file": "8.mp3",
+  "file": "13.mp3",
   "phonemes": "oʊkˈeɪ, hˈoʊld ˈɔn."
  },
  "Hmm, let me look.": {
-  "file": "9.mp3",
+  "file": "14.mp3",
   "phonemes": "hˈəm, lˈɛt mˌiː lˈʊk."
  },
  "Give me a moment.": {
-  "file": "10.mp3",
+  "file": "15.mp3",
   "phonemes": "ɡˈɪv mˌiː ɐ mˈoʊmənt."
  }
 }

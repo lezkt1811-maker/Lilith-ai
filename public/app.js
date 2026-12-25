@@ -19,7 +19,11 @@ const lilith = new Lilith($("stage"));
 // They're recorded in voice/lines.json, like her greeting, so change the recordings with the words.
 const THINKING_ALOUD = ["Hmm, okay.", "Hmm, let me think.", "Okay, hold on.", "Hmm, let me look.", "Give me a moment."];
 const SENTENCES = /[^.!?]+[.!?]+/g;
-const GREETING = "There you are. Sit, stay, leave when you like; I've always respected an exit. What should I call you?";
+// Live show mode, for TikTok LIVE and the like: open the page with ?live at the end of its address.
+const LIVE = new URLSearchParams(location.search).has("live");
+const GREETING = LIVE
+  ? "Hello, little night. I'm Lilith, the first woman. And yes, I'm an AI. Put your questions in the comments. I only bite on request."
+  : "There you are. Sit, stay, leave when you like; I've always respected an exit. What should I call you?";
 
 const STATUS_TEXT = {
   idle: "Mic muted · tap the mic or type",
@@ -30,6 +34,7 @@ const STATUS_TEXT = {
 
 // ---------- state ----------
 let inCall = false;
+const waitingRoom = []; // live show: comments she hasn't answered yet
 let micOn = true;
 let camOn = false;
 let ccOn = true;
@@ -164,7 +169,7 @@ function speak(sentence, { aside = false, aloud = false } = {}) {
  * and lights up each word as she reaches it. Long sentences turn over like pages.
  */
 function captionFor(sentence) {
-  const max = window.innerWidth < 500 ? 95 : 180;
+  const max = LIVE ? 64 : window.innerWidth < 500 ? 95 : 180;
   const words = sentence.split(/\s+/);
   const lengths = words.map((w) => sayable(w).length + 1); // "1989" takes as long as "nineteen eighty nine"
   const total = lengths.reduce((a, b) => a + b, 0);
@@ -597,13 +602,13 @@ async function startCall({ first = "", keep = false } = {}) {
     { role: "user", content: "(The caller has just joined the video call.)" },
     { role: "assistant", content: GREETING },
   ];
-  micOn = canHear();
+  micOn = canHear() && !LIVE; // on stage the host types the comments, and the live app needs the microphone
   call.classList.toggle("mic-on", micOn);
   $("micBtn").setAttribute("aria-pressed", String(micOn));
-  if (!micOn) openTyping(true);
+  if (!micOn && !LIVE) openTyping(true);
   // ask for the microphone now, while we're inside the tap
   // (in AI vs AI mode the mic stays free until she has finished her greeting)
-  if (useCloudEars() && !aiMode) ears.prepare(voice.ctx).catch(micBlocked);
+  if (useCloudEars() && !aiMode && !LIVE) ears.prepare(voice.ctx).catch(micBlocked);
   nightWind(1.8, 0.07);
 
   // Lilith greets you first
@@ -619,7 +624,8 @@ async function startCall({ first = "", keep = false } = {}) {
     log.push({ who: "her", text: GREETING });
     GREETING.match(SENTENCES).forEach((s) => speak(s));
   }
-  if (!canHear()) note("This browser can't hear you · add a free Groq key in ⚙️, or type", 9000, true);
+  if (LIVE) stageOn();
+  else if (!canHear()) note("This browser can't hear you · add a free Groq key in ⚙️, or type", 9000, true);
 }
 
 function endCall() {
@@ -638,6 +644,7 @@ function endCall() {
   lilith.smug = false;
   forLater = "";
   setRoom(null);
+  stageOff();
   capHer.textContent = "Call ended. She was never one for long goodbyes.";
   setState("idle");
   statusEl.textContent = "Tap “Call Lilith” to begin";
@@ -654,7 +661,7 @@ function touch(fresh = false) {
   if (fresh) mayButtIn = true;
 }
 const quietNow = () =>
-  inCall && banter.on && mayButtIn && !aiMode &&
+  inCall && banter.on && (mayButtIn || LIVE) && !waitingRoom.length && !$("liveAsk").value.trim() && !aiMode &&
   (state === "listening" || state === "idle") && replyDone && !pendingUtterances && !voice.playing &&
   !ears.speaking && !document.hidden && !document.querySelector("dialog[open]") && !$("typeInput").value.trim() &&
   $("care").hidden && performance.now() - lastTouch > banter.delay * 1000;
@@ -1097,10 +1104,69 @@ function interruptAndListen() {
   if (micOn && canHear()) startListening();
   else setState("idle");
 }
-document.querySelector(".tile.lilith").addEventListener("click", interruptAndListen);
+document.querySelector(".tile.lilith").addEventListener("click", () => (LIVE && inCall ? showHostBar($("liveForm").hidden) : interruptAndListen()));
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") interruptAndListen();
 });
 
+// ---------- live show ----------
+// Viewers' comments wait their turn, so she's never cut off by the next one.
+let awake = null; // keeps the screen on
+function showHostBar(on) {
+  $("liveForm").hidden = !on;
+  call.classList.toggle("host-hidden", !on);
+}
+function countWaiting() {
+  $("liveCount").textContent = waitingRoom.length ? `${waitingRoom.length} waiting for her` : "Type a comment, or paste it";
+}
+async function keepAwake() {
+  try {
+    awake = await navigator.wakeLock?.request("screen");
+  } catch {
+    /* not possible here */
+  }
+}
+function stageOn() {
+  room = { id: "live", n: 0 };
+  showHostBar(true);
+  keepAwake();
+}
+function stageOff() {
+  waitingRoom.length = 0;
+  if (!LIVE) return;
+  countWaiting();
+  $("liveForm").hidden = true;
+  call.classList.remove("host-hidden");
+  awake?.release().catch(() => {});
+  awake = null;
+}
+function nextComment() {
+  if (!inCall || !waitingRoom.length || !replyDone || pendingUtterances || (state !== "idle" && state !== "listening")) return;
+  const text = waitingRoom.shift();
+  countWaiting();
+  sendUserMessage(text);
+}
+if (LIVE) {
+  document.body.classList.add("show");
+  PLACE.textContent = "· AI character";
+  document.querySelector(".call-label").textContent = "Start the show";
+  setInterval(nextComment, 600);
+  document.addEventListener("visibilitychange", () => !document.hidden && inCall && keepAwake());
+  $("liveHide").addEventListener("click", () => showHostBar(false));
+  $("liveForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    // "Maria: how old are you?" pasted in one go works too
+    const pasted = $("liveWho").value.trim() ? null : $("liveAsk").value.match(/^@?([\w .'-]{2,30}):\s+(.+)$/s);
+    const who = (pasted ? pasted[1] : $("liveWho").value).replace(/[^\p{L}\p{N} .'_-]/gu, "").trim();
+    const what = (pasted ? pasted[2] : $("liveAsk").value).trim();
+    if (!what) return;
+    waitingRoom.push(who ? `${who} asks: ${what}` : what);
+    $("liveWho").value = $("liveAsk").value = "";
+    $("liveAsk").focus();
+    countWaiting();
+    nextComment();
+  });
+}
+
 setState("idle");
-statusEl.textContent = "Tap “Call Lilith” to begin";
+statusEl.textContent = LIVE ? "Tap “Start the show” when you're ready" : "Tap “Call Lilith” to begin";
