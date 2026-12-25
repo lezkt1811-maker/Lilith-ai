@@ -68,6 +68,10 @@ export function mindFacts(mind, turns, room, chart) {
     if (/\b(?:25|paid|pdf|written reading|full reading|personal(?:ized)? reading|buy a reading|price|cost)\b/i.test(now)) out.push(`# The paid reading\n${site.readingFacts} Say it plainly, once, no pressure; the button for it is under Explore. The free chart and talking with you cost nothing.`);
     else if (/\b(?:ophiuchus|opus|13|thirteen|my chart|birth chart|my (?:real |true |sun |moon |rising )?sign|rising|ascendant|houses?|tropical|true[- ]sky)\b/i.test(now) && !told && !chart) out.push(`If it helps, mention once that they can make their free true-sky chart at StarChart13 dot com, then show it to you with the Read my wheel button.`);
   }
+  // Uninvited Commentary Mode (see banter.js); never when someone needs care
+  const humor = guide.banter?.levels?.[room?.humor];
+  if (humor && !care) out.push(`${guide.banter.rule}\n${humor}`);
   if (guide.last && !care) out.push(guide.last);
+  if (humor && !care) out.push(guide.banter.later);
   return out.length ? `\n\n${out.join("\n\n")}` : "";
 }

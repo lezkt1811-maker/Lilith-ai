@@ -3,6 +3,7 @@ import { CloudEars } from "./ears.js";
 import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey, KeyError, serverInfo, serverUrl, warmup } from "./claude.js";
 import { fixHeard, sayable } from "./say.js";
 import { careFor, provokes, remembers } from "./mind.js";
+import { getBanter, notNow, setBanter, spareLine, splitLater } from "./banter.js";
 import { initRooms } from "./rooms.js";
 import { Voice, getCloudKey, setCloudKey, getVolume, setSpeaks, voiceSaved, canAskFaster } from "./voice.js";
 
@@ -55,11 +56,14 @@ let spokenSoFar = "";
 let replyText = "";
 
 let noteUntil = 0;
+let lastTouch = 0; // when anything last happened
 function setState(s) {
+  const was = state;
   state = s;
   call.dataset.state = s;
   showTransport();
   lilith.setState(s === "idle" ? "idle" : s);
+  if (was !== s) lastTouch = performance.now(); // the quiet starts when she stops
   if (Date.now() > noteUntil) statusEl.textContent = STATUS_TEXT[s] || "";
 }
 let importantUntil = 0;
@@ -242,6 +246,7 @@ const ears = new CloudEars({
   serverUrl: () => serverUrl("api/stt"),
   onHearing: () => {
     if (state !== "listening") return;
+    touch();
     capYou.textContent = "🎙 …";
     capHer.textContent = "";
   },
@@ -281,6 +286,7 @@ if (recognition) {
   recognition.onstart = () => (recognizing = true);
   recognition.onresult = (e) => {
     if (state !== "listening") return;
+    touch();
     let interim = "";
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const r = e.results[i];
@@ -444,6 +450,9 @@ function thinkAloud(ctrl) {
 let slowestStart = 3; // seconds her last answer took to start (assume slow at first)
 let turnStart = 0; // when you finished talking, to measure how fast she answers
 async function sendUserMessage(text) {
+  touch(true);
+  lilith.smug = false;
+  forLater = "";
   text = fixHeard(text);
   turnStart = performance.now();
   if (!inCall) return;
@@ -474,6 +483,7 @@ async function sendUserMessage(text) {
   let started = false;
   let moodRead = false;
   let sentenceBuf = "";
+  let held = ""; // may be the start of her [later: ...] remark
   const flushSentences = (final = false) => {
     // Speak whole sentences so her voice flows smoothly; only a very long sentence is
     // split, at a comma or similar.
@@ -502,12 +512,15 @@ async function sendUserMessage(text) {
       history,
       snapshot: snapshot(),
       chart,
-      room,
+      room: banter.on ? { ...room, humor: banter.level } : room,
       signal: ctrl.signal,
       onText: (data) => {
         if (abortCtrl !== ctrl) return;
-        replyText += data;
-        sentenceBuf += data;
+        const { say, hold, later } = splitLater(held + data);
+        held = hold;
+        if (later) forLater = later;
+        replyText += say;
+        sentenceBuf += say;
         if (!moodRead) {
           // She starts a reply with [mad] when something angers her: her eyes turn red, and it isn't spoken.
           const start = sentenceBuf.trimStart();
@@ -613,11 +626,64 @@ function endCall() {
   openTyping(false);
   capYou.textContent = "";
   ignite(false);
+  lilith.smug = false;
+  forLater = "";
   setRoom(null);
   capHer.textContent = "Call ended. She was never one for long goodbyes.";
   setState("idle");
   statusEl.textContent = "Tap “Call Lilith” to begin";
 }
+
+// ---------- Uninvited Commentary Mode ----------
+let banter = getBanter();
+let forLater = ""; // the remark she thought of during her last answer
+let mayButtIn = true; // one remark for each quiet spell
+let gettingReady = false;
+/** Something happened. fresh: the visitor did it, so the next quiet spell is a new one. */
+function touch(fresh = false) {
+  lastTouch = performance.now();
+  if (fresh) mayButtIn = true;
+}
+const quietNow = () =>
+  inCall && banter.on && mayButtIn && !aiMode &&
+  (state === "listening" || state === "idle") && replyDone && !pendingUtterances && !voice.playing &&
+  !ears.speaking && !document.hidden && !document.querySelector("dialog[open]") && !$("typeInput").value.trim() &&
+  $("care").hidden && performance.now() - lastTouch > banter.delay * 1000;
+const jokesFit = () =>
+  !/^none\b/i.test(forLater) && !careFor(history) && !notNow(history) &&
+  !history.filter((m) => m.role === "user").slice(-3).some((m) => SAD.test(m.content) || remembers(m.content));
+
+async function buttIn() {
+  if (gettingReady || !quietNow() || !jokesFit()) return;
+  if (voice.speaks && !voice.kokoro.failed && !voice.kokoro.ready) return; // her voice is still downloading
+  const line = forLater || spareLine(banter.level);
+  if (!line) return;
+  forLater = line;
+  const parts = line.match(/[^.!?]+[.!?]+["”']*|[^.!?]+$/g).filter((p) => /\w/.test(p));
+  gettingReady = true;
+  await voice.prepare(parts[0]).catch(() => {}); // made while she's still listening, so she never talks over anyone
+  gettingReady = false;
+  if (forLater !== line || !quietNow()) return; // something happened meanwhile: keep it for the next quiet spell
+  mayButtIn = false;
+  forLater = "";
+  stopListening();
+  capYou.textContent = "";
+  spokenSoFar = "";
+  style = "everyday";
+  lilith.smug = true;
+  // she remembers what she said, so she can bring it back later
+  const last = history.at(-1);
+  if (last?.role === "assistant") last.content += `\n(A quiet moment passes.) ${line}`;
+  log.push({ who: "her", text: line });
+  parts.forEach((p) => speak(p));
+}
+setInterval(buttIn, 1000);
+for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => touch(true), true);
+$("typeInput").addEventListener("input", () => touch(true));
+document.addEventListener("visibilitychange", () => touch());
+$("banterOn").addEventListener("change", (e) => (setBanter({ on: e.target.checked }), (banter = getBanter())));
+$("banterDelay").addEventListener("change", (e) => (setBanter({ delay: Number(e.target.value) }), (banter = getBanter())));
+$("banterLevel").addEventListener("change", (e) => (setBanter({ level: Number(e.target.value) }), (banter = getBanter())));
 
 // ---------- Explore: rooms, letters, library, book ----------
 const PLACE = document.querySelector(".topbar .muted");
@@ -928,6 +994,9 @@ let lastLine = 0;
 $("voiceBtn").addEventListener("click", () => {
   $("speaks").checked = voice.speaks;
   $("volume").value = getVolume() * 100;
+  $("banterOn").checked = banter.on;
+  $("banterDelay").value = String(banter.delay);
+  $("banterLevel").value = String(banter.level);
   $("faster").hidden = !canAskFaster();
   $("voiceDialog").showModal();
 });

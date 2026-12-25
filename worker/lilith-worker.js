@@ -110,7 +110,7 @@ async function chat(request, env, gemini, cors, json) {
   const frame = typeof body.snapshot === "string" && body.snapshot.startsWith(JPEG) && body.snapshot.length < 1.5e6 ? body.snapshot.slice(JPEG.length) : "";
 
   const today = new Date().toLocaleDateString("en-US", { timeZone: "America/Chicago", dateStyle: "full" });
-  const room = body.room && typeof body.room === "object" ? { id: String(body.room.id || ""), n: Number(body.room.n) || 0 } : null;
+  const room = body.room && typeof body.room === "object" ? { id: String(body.room.id || ""), n: Number(body.room.n) || 0, humor: Number(body.room.humor) || 0 } : null;
   const her = await loadMind();
   const system = `${her.persona}\n\nToday's date is ${today}.${skyFacts(turns)}${chartFacts(body.chart)}${mindFacts(her, turns, room, body.chart)}${frame ? "" : "\nThere is no camera frame: you can't see the caller, their clothes or their room, so don't mention them."}`;
 

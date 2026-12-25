@@ -222,7 +222,15 @@ export class Voice {
     if (!this.playing) this.playNext();
   }
 
+  /** Makes a line ahead of time, so it plays the moment it's wanted. */
+  async prepare(text, style = "everyday") {
+    if (!this.speaks || !this.ctx || this.kokoro.failed) return;
+    text = sayable(text.trim());
+    this.made = { text, sound: await this.sound({ text, style: STYLES[style] }) };
+  }
+
   async sound({ text, style }) {
+    if (this.made?.text === text) return this.made.sound;
     let buffer;
     let phonemes;
     if (lines[text]) {
