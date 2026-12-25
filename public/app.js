@@ -442,6 +442,7 @@ async function sendUserMessage(text) {
   abortCtrl = ctrl;
   thinkAloud(ctrl);
   let started = false;
+  let moodRead = false;
   let sentenceBuf = "";
   const flushSentences = (final = false) => {
     // Speak whole sentences so her voice flows smoothly; only a very long sentence is
@@ -476,6 +477,14 @@ async function sendUserMessage(text) {
         if (abortCtrl !== ctrl) return;
         replyText += data;
         sentenceBuf += data;
+        if (!moodRead) {
+          // She starts a reply with [mad] when something angers her: her eyes turn red, and it isn't spoken.
+          const start = sentenceBuf.trimStart();
+          if (!start || (start[0] === "[" && !start.includes("]") && start.length < 14)) return;
+          moodRead = true;
+          lilith.setMad(/^\[\s*(mad|angry)\s*\]/i.test(start));
+          sentenceBuf = replyText = start.replace(/^\[[^\]]{0,12}\]\s*/, "");
+        }
         flushSentences();
       },
     });
@@ -559,6 +568,7 @@ function endCall() {
   toggleCamera(false);
   openTyping(false);
   capYou.textContent = "";
+  lilith.setMad(false);
   capHer.textContent = "Call ended. She was never one for long goodbyes.";
   setState("idle");
   statusEl.textContent = "Tap “Call Lilith” to begin";

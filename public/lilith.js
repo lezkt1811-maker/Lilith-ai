@@ -1,5 +1,5 @@
 // Live portrait: brings the painted Lilith to life on a <canvas>.
-// Her lips follow the sounds she makes, she blinks and nods, her red eyes glow, her long hair
+// Her lips follow the sounds she makes, she blinks and nods, her green cat eyes turn red when she is angry, her long hair
 // drifts, the fire beside her flickers, and her crescent crown lights up while she thinks.
 //   new Lilith(container) · setState("idle"|"listening"|"thinking"|"speaking") · setLevel(level, shape)
 
@@ -22,8 +22,8 @@ const F = {
     { x: 594, y: 434, w: 62, skin: 411, band: 11, drop: 27 },
   ],
   irises: [
-    { x: 478, y: 435 },
-    { x: 598, y: 434 },
+    { x: 476.5, y: 436.5 },
+    { x: 596.5, y: 435.5 },
   ],
   crown: { x: 531, y: 215, r: 62 }, // the crescent moon
   fire: { x: 108, y: 780, r: 150 },
@@ -64,6 +64,8 @@ export class Lilith {
     this.container = container;
     this.state = "idle";
     this.m = { ...MOTION.idle };
+    this.mad = 0; // 0 calm (green eyes) .. 1 angry (red eyes)
+    this.madFor = 0; // seconds of anger left once she stops talking
     this.mouth = 0;
     // the shape of her mouth right now (see lips.js for what each one means)
     this.wide = this.round = this.press = this.bite = this.teeth = this.tongueUp = 0;
@@ -80,7 +82,7 @@ export class Lilith {
     this.canvas = document.createElement("canvas");
     this.canvas.className = "lilith-canvas";
     this.canvas.setAttribute("role", "img");
-    this.canvas.setAttribute("aria-label", "Lilith: a woman with long dark hair, great curved horns, a crescent moon crown, glowing red eyes and a crimson robe, with fire beside her");
+    this.canvas.setAttribute("aria-label", "Lilith: a woman with long dark hair, great curved horns, a crescent moon crown, glowing green cat eyes and a crimson robe, with fire beside her");
     container.appendChild(this.canvas);
     this.ctx = this.canvas.getContext("2d");
 
@@ -98,6 +100,11 @@ export class Lilith {
   }
 
   // ---------- public API ----------
+  /** Angry or not: her eyes go from green to burning red, and cool off a few seconds after she stops talking. */
+  setMad(on) {
+    this.madFor = on ? 6 : 0;
+  }
+
   setState(state) {
     if (MOTION[state]) this.state = state;
   }
@@ -156,6 +163,68 @@ export class Lilith {
     hm.putImageData(data, 0, 0);
     this.waveLayer = makeCanvas(hw, hh);
     this.prepareMouthAndLids();
+  }
+
+  /** A cat's iris with a slit pupil, painted large and drawn small so it stays crisp. */
+  catIris(inner, mid, rim) {
+    const k = 5;
+    const [w, h] = [34, 22];
+    const c = makeCanvas(w * k, h * k);
+    const g = c.getContext("2d");
+    g.scale(k, k);
+    g.translate(w / 2, h / 2);
+    const r = g.createRadialGradient(0, 0, 0, 0, 0, 15);
+    r.addColorStop(0, inner);
+    r.addColorStop(0.45, mid);
+    r.addColorStop(0.85, rim);
+    r.addColorStop(1, "#050604");
+    g.fillStyle = r;
+    g.fillRect(-w / 2, -h / 2, w, h);
+    for (let i = 0; i < 46; i++) { // fine fibres
+      const a = (i / 46) * Math.PI * 2 + Math.sin(i * 7) * 0.05;
+      g.strokeStyle = i % 2 ? "rgba(255,255,190,0.16)" : "rgba(0,10,0,0.2)";
+      g.lineWidth = 0.45;
+      g.beginPath();
+      g.moveTo(Math.cos(a) * 3.4, Math.sin(a) * 3.4);
+      g.lineTo(Math.cos(a) * (10 + (i % 5)), Math.sin(a) * (10 + (i % 5)));
+      g.stroke();
+    }
+    const lid = g.createLinearGradient(0, -9, 0, 1); // shade under the upper lid
+    lid.addColorStop(0, "rgba(8,2,4,0.85)");
+    lid.addColorStop(1, "rgba(8,2,4,0)");
+    g.fillStyle = lid;
+    g.fillRect(-w / 2, -h / 2, w, h);
+    g.fillStyle = "#040203"; // the slit
+    g.beginPath();
+    g.moveTo(0, -9);
+    g.quadraticCurveTo(4.6, 0, 0, 8.6);
+    g.quadraticCurveTo(-4.6, 0, 0, -9);
+    g.fill();
+    g.fillStyle = "rgba(255,250,235,0.85)";
+    g.beginPath();
+    g.arc(3.6, -3.4, 1.1, 0, Math.PI * 2);
+    g.fill();
+    // soft almond edge, so it sits inside the painted eye
+    g.globalCompositeOperation = "destination-in";
+    g.scale(1, 0.58);
+    const m = g.createRadialGradient(0, 0, 0, 0, 0, 15.5);
+    m.addColorStop(0.8, "#000");
+    m.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = m;
+    g.fillRect(-w, -h, w * 2, h * 2);
+    return c;
+  }
+
+  drawIrises(ctx) {
+    this.greenEye ||= this.catIris("#e6ff7a", "#63d13c", "#0d4a18");
+    this.redEye ||= this.catIris("#ffb347", "#f0241a", "#5a0508");
+    for (const e of F.irises) {
+      ctx.drawImage(this.greenEye, e.x - 17, e.y - 11, 34, 22);
+      if (this.mad < 0.01) continue;
+      ctx.globalAlpha = Math.min(1, this.mad);
+      ctx.drawImage(this.redEye, e.x - 17, e.y - 11, 34, 22);
+      ctx.globalAlpha = 1;
+    }
   }
 
   prepareMouthAndLids() {
@@ -257,6 +326,8 @@ export class Lilith {
     const dt = Math.min(0.05, (ts - this.last) / 1000);
     this.last = ts;
     this.t += dt;
+    if (this.state === "listening" || this.state === "idle") this.madFor = Math.max(0, this.madFor - dt);
+    this.mad = lerp(this.mad, this.madFor > 0 ? 1 : 0, dt * 3.2);
     const t = this.t;
     const target = MOTION[this.state];
     for (const k of Object.keys(this.m)) this.m[k] = lerp(this.m[k], target[k], dt * 2.5);
@@ -298,6 +369,7 @@ export class Lilith {
     this.drawMouth(ctx, t, dt);
 
     // 4. blinking
+    this.drawIrises(ctx);
     this.drawBlink(ctx, ts);
 
     // 5. glowing eyes, crown and fire
@@ -516,15 +588,18 @@ export class Lilith {
   drawGlow(ctx, t) {
     ctx.save();
     ctx.globalCompositeOperation = "screen";
-    // ember-red light: her irises burn while the pupils stay dark, with a soft spill around them
-    const pulse = 0.88 + 0.12 * Math.sin(t * 2.2) + this.mouth * 0.22;
+    // light from her eyes: soft green usually, blazing red when she's angry
+    const pulse = 0.88 + 0.12 * Math.sin(t * (2.2 + this.mad * 3)) + this.mouth * 0.22;
     const g = this.m.glow * pulse * (1 - (this.blinkK || 0) * 0.95);
     for (const e of F.irises) {
       for (const [radius, tall, rgb, a, mode] of [
-        [30, 0.6, "255,70,45", 0.62, "color-dodge"],
-        [46, 0.7, "255,30,20", 0.16, "screen"],
-        [115, 1, "215,25,10", 0.2, "screen"],
+        [24, 0.6, "120,255,90", 0.4 * (1 - this.mad), "color-dodge"],
+        [80, 0.8, "70,230,70", 0.17 * (1 - this.mad), "screen"],
+        [32, 0.65, "255,60,35", 0.85 * this.mad, "color-dodge"],
+        [60, 0.8, "255,35,20", 0.4 * this.mad, "screen"],
+        [150, 1, "230,20,8", 0.36 * this.mad, "screen"],
       ]) {
+        if (a < 0.01) continue;
         ctx.save();
         ctx.globalCompositeOperation = mode;
         ctx.translate(e.x, e.y);
@@ -538,26 +613,11 @@ export class Lilith {
         ctx.restore();
       }
     }
-    // pupils, with a tiny catch-light
-    ctx.globalCompositeOperation = "source-over";
-    const seen = Math.max(0, 1 - (this.blinkK || 0) * 2.2);
-    for (const e of F.irises) {
-      const p = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, 8);
-      p.addColorStop(0, `rgba(16,0,2,${(0.92 * seen).toFixed(2)})`);
-      p.addColorStop(0.5, `rgba(16,0,2,${(0.8 * seen).toFixed(2)})`);
-      p.addColorStop(1, "rgba(16,0,2,0)");
-      ctx.fillStyle = p;
-      ctx.fillRect(e.x - 8, e.y - 8, 16, 16);
-      ctx.fillStyle = `rgba(255,225,205,${(0.85 * seen).toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(e.x + 3, e.y - 4, 1.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
     ctx.globalCompositeOperation = "screen";
     const flicker = 0.5 + 0.2 * Math.sin(t * 7.3) + 0.16 * Math.sin(t * 12.1 + 1) + 0.12 * Math.sin(t * 3.1);
     for (const [spot, rgb, a] of [
       [F.crown, "255,196,90", this.m.crown * (0.8 + 0.2 * Math.sin(t * 2.6))],
-      [F.fire, "255,120,30", 0.42 * flicker],
+      [F.fire, "255,120,30", (0.42 + this.mad * 0.35) * flicker],
     ]) {
       const R = spot.r * 1.6;
       const r = ctx.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, R);
