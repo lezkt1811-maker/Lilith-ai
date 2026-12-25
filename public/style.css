@@ -124,6 +124,8 @@ body {
   min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #f5c86780; cursor: pointer;
   background: #140805d9; color: #fff; font: 600 14px system-ui, sans-serif;
 }
+#fireBtn { border-color: #ff5a2b; }
+#fireBtn[aria-pressed="true"] { background: linear-gradient(#ff8a2b, #c3120c); box-shadow: 0 0 18px #ff4a1c; }
 .transport button:focus-visible { outline: 2px solid var(--neon-teal); outline-offset: 2px; }
 [hidden] { display: none !important; }
 

@@ -107,7 +107,14 @@ export class Lilith {
   // ---------- public API ----------
   /** The Wrath of Lilith: flames rise while she speaks of what was done to women, and fade after. */
   setFire(on) {
+    this.fireOn = on || this.ignited;
+  }
+  /** Someone pressed the fire button: flames and red eyes until they press it again. */
+  ignite(on) {
+    this.ignited = on;
+    if (on) this.fire = Math.max(this.fire, 0.45); // catches at once
     this.fireOn = on;
+    this.madFor = on ? 6 : 0;
   }
   setCalm(on) {
     this.calm = on;
@@ -115,7 +122,7 @@ export class Lilith {
 
   /** Angry or not: her eyes go from green to burning red, and cool off a few seconds after she stops talking. */
   setMad(on) {
-    this.madFor = on ? 6 : 0;
+    this.madFor = on || this.ignited ? 6 : 0;
   }
 
   setState(state) {
