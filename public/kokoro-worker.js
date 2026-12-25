@@ -37,14 +37,13 @@ function addVoice(engine) {
 }
 
 let tts = null;
-let cpuEngine = null; // the ordinary version, kept in case the faster one misbehaves
 let loading = null;
 let queue = [];
 let busy = false;
 
 self.onmessage = (e) => {
   const msg = e.data;
-  if (msg.type === "load") load(msg.gpu);
+  if (msg.type === "load") load(msg.engine, msg.like);
   else if (msg.type === "speak") {
     queue.push(msg);
     pump();
@@ -79,10 +78,10 @@ async function spell(text) {
   }
 }
 
-// Loading:
-//  - A device whose graphics chip has already proved itself starts straight on it.
-//  - Otherwise the processor version loads first, so she can talk, and then the graphics chip is
-//    tried with the same file. It takes over only if it sounds the same and is clearly faster.
+// Each worker runs one version of her voice, chosen by the page (see KokoroClient in voice.js):
+//   "cpu"  this site's file on the processor      "gpu"  the same file on the graphics chip
+//   "q8"   the standard small version, if this site's file doesn't work here
+// The graphics chip is only ever tried in a second worker, so a stuck chip can't silence her.
 async function create(KokoroTTS, { device, dtype }, phase, timedRuns = 1) {
   const seen = {};
   const engine = addVoice(await KokoroTTS.from_pretrained(MODEL_ID, {
@@ -138,62 +137,29 @@ function likeness(a, b) {
   return ab / Math.sqrt(aa * bb || 1);
 }
 
-const CPU = { device: "wasm", dtype: "fp32" };
-const GPU = { device: "webgpu", dtype: "fp32" };
-let cpu = null;
-async function loadCpu(KokoroTTS) {
-  // if this site's own file can't be used, the standard small version does the job
-  cpu = await create(KokoroTTS, CPU, "cpu").catch(() => create(KokoroTTS, { device: "wasm", dtype: "q8" }, "cpu"));
-  cpuEngine = cpu.engine;
-  return cpu;
-}
-function ready(device, ms) {
-  self.postMessage({ type: "ready", device, threads: self.crossOriginIsolated ? navigator.hardwareConcurrency : 1, warmupMs: ms });
-  pump();
-}
+const VERSIONS = {
+  cpu: { device: "wasm", dtype: "fp32" },
+  gpu: { device: "webgpu", dtype: "fp32" },
+  q8: { device: "wasm", dtype: "q8" },
+};
 
-/** gpu: "yes" it has proved itself here, "no" it can't, "" not tried yet. */
-function load(gpu = "") {
+/** like: the outline and time of a version that works; this one must match it and be clearly faster. */
+function load(engine, like) {
   loading ||= (async () => {
     try {
       const { KokoroTTS } = await import(KOKORO_URL);
-      if (gpu === "yes") {
-        try {
-          const g = await create(KokoroTTS, GPU, "cpu", 2);
-          tts = g.engine;
-          return ready("webgpu", g.ms);
-        } catch (err) {
-          self.postMessage({ type: "upgrade-skipped", message: String(err?.message || err) });
-        }
-      }
-      tts = (await loadCpu(KokoroTTS)).engine;
-      ready("wasm", cpu.ms);
-      if (gpu === "") await upgrade(KokoroTTS);
+      if (engine === "gpu" && !(await self.navigator?.gpu?.requestAdapter())) throw new Error("no WebGPU here");
+      const made = await create(KokoroTTS, VERSIONS[engine], engine, engine === "gpu" ? 2 : 1);
+      if (like && likeness(made.shape, like.shape) < 0.85) throw new Error("sounds wrong");
+      if (like && made.ms >= like.ms * 0.8) throw new Error("not faster");
+      tts = made.engine;
+      self.postMessage({ type: "ready", engine, device: VERSIONS[engine].device, threads: self.crossOriginIsolated ? navigator.hardwareConcurrency : 1, warmupMs: made.ms, shape: made.shape });
+      pump();
     } catch (err) {
-      self.postMessage({ type: "error", message: String(err?.message || err), isolated: self.crossOriginIsolated });
+      self.postMessage({ type: "error", engine, message: String(err?.message || err), isolated: self.crossOriginIsolated });
     }
   })();
   return loading;
-}
-
-async function upgrade(KokoroTTS) {
-  let why = "";
-  try {
-    if (!(await self.navigator?.gpu?.requestAdapter())) throw new Error("no WebGPU here");
-    while (busy || queue.length) await new Promise((r) => setTimeout(r, 200)); // never in the middle of a line
-    busy = true;
-    self.postMessage({ type: "upgrading" });
-    const g = await create(KokoroTTS, GPU, "gpu", 2);
-    if (likeness(g.shape, cpu.shape) < 0.85) throw new Error("sounds wrong");
-    if (g.ms >= cpu.ms * 0.8) throw new Error("not faster");
-    tts = g.engine; // from now on she uses the graphics chip
-    self.postMessage({ type: "upgraded", warmupMs: g.ms, before: cpu.ms });
-  } catch (err) {
-    why = String(err?.message || err);
-  }
-  busy = false;
-  if (why) self.postMessage({ type: "upgrade-skipped", message: why });
-  pump();
 }
 
 function hasSound(data) {
@@ -216,16 +182,8 @@ async function pump() {
     const options = { voice: VOICE, speed: (msg.speed || 1) / DEPTH };
     // the sounds are already worked out for her lips, so don't work them out twice
     const say = () => (phonemes ? tts.generate_from_ids(tts.tokenizer(phonemes, { truncation: true }).input_ids, options) : tts.generate(msg.text, options));
-    let made = await say().catch((err) => {
-      if (tts === cpuEngine) throw err;
-      return null;
-    });
-    // Some phones' graphics chips make silence or noise: go back to the ordinary version for good.
-    if (tts !== cpuEngine && !(made && hasSound(made.audio))) {
-      self.postMessage({ type: "upgrade-skipped", message: "silent audio" });
-      tts = cpuEngine || (await loadCpu((await import(KOKORO_URL)).KokoroTTS)).engine;
-      made = await say();
-    }
+    const made = await say();
+    if (!hasSound(made.audio)) throw new Error("silent audio");
     const { audio: data, sampling_rate } = made;
     const sr = Math.round(sampling_rate * DEPTH);
     const slowness = (performance.now() - t0) / 1000 / (data.length / sr); // over 1: slower than she talks
