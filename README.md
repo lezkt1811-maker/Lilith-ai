@@ -17,7 +17,7 @@ Video-call a **live Lilith**. She listens, talks back out loud, and knows her ow
 
 **https://lezkt1811-maker.github.io/Lilith-ai/**
 
-No key or sign-up needed. Her free brain is a Cloudflare Worker (`worker/lilith-worker.js`, deployed as `lilith-ai`). She thinks with Google Gemini's free tier, and switches to Cloudflare's free AI when that reaches its daily limit. Her voice is Hera, a grown American woman, made by the Worker with Cloudflare's free allowance. She shares it with Medusa, and `VOICE_LETTERS_A_DAY` stops them before it runs out. After that she uses the voice built into the visitor's phone, pitched lower, until midnight UTC; a device without one makes her voice itself (a 96 MB download, slower). Her fixed lines are kept in the database the first time she says them.
+No key or sign-up needed. Her free brain is a Cloudflare Worker (`worker/lilith-worker.js`, deployed as `lilith-ai`). She thinks with Google Gemini's free tier, and switches to Cloudflare's free AI when that reaches its daily limit. Her voice is Heart, the American woman who reads The Bonobo Code. It's made on the visitor's own phone by Kokoro (free, no daily limit); the first visit downloads it (96 MB). The Worker's `/api/tts` is no longer used.
 
 The Gemini key is a secret named `GEMINI_API_KEY` on the `lilith-ai` Worker. Never put it in this repo. To stay at $0, keep billing off in the Google project that holds it.
 

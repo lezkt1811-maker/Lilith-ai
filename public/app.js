@@ -1,6 +1,6 @@
 import { Lilith } from "./lilith.js";
 import { CloudEars } from "./ears.js";
-import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey, KeyError, serverInfo, serverUrl, warmup, recheck } from "./claude.js";
+import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey, KeyError, serverInfo, serverUrl, warmup } from "./claude.js";
 import { fixHeard, sayable } from "./say.js";
 import { careFor, provokes, remembers } from "./mind.js";
 import { getBanter, hushed, joking, serious, setBanter, spareLine, splitLater } from "./banter.js";
@@ -72,6 +72,7 @@ function setState(s) {
   if (Date.now() > noteUntil) statusEl.textContent = STATUS_TEXT[s] || "";
 }
 let importantUntil = 0;
+let beforeCall = LIVE ? "Getting her voice ready…" : "Tap “Call Lilith” to begin";
 /** Show a notice in the status pill for a few seconds. Important notices aren't overwritten by routine ones. */
 function note(text, ms = 5000, important = false) {
   if (!important && Date.now() < importantUntil) return;
@@ -79,7 +80,7 @@ function note(text, ms = 5000, important = false) {
   statusEl.textContent = text;
   noteUntil = Date.now() + ms;
   setTimeout(() => {
-    if (Date.now() >= noteUntil) statusEl.textContent = inCall ? STATUS_TEXT[state] || "" : "Tap “Call Lilith” to begin";
+    if (Date.now() >= noteUntil) statusEl.textContent = inCall ? STATUS_TEXT[state] || "" : beforeCall;
   }, ms + 50);
 }
 
@@ -585,26 +586,9 @@ function tick() {
   $("timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** Her server's voice, while there's some of today's free amount left. */
-const fastVoice = () => !!serverInfo().tts;
-voice.onUsedUp = () => {
-  serverInfo().tts = false;
-  voice.choose(false, serverUrl); // she carries on at once, in the phone's own voice
-  if (!voice.phone) preloadVoice();
-};
-// When the free amount starts over, she goes back to her own voice, between two answers.
-setInterval(async () => {
-  if (!inCall || voice.fast) return;
-  await recheck();
-  if (fastVoice() && !voice.playing && replyDone && !pendingUtterances) voice.choose(true, serverUrl);
-}, 60000);
 function readyVoice() {
   voice.unlock(); // we're inside the tap, so audio may start
-  detectMode().then(() => {
-    voice.choose(fastVoice(), serverUrl);
-    if (!voice.fast && !voice.phone) preloadVoice(); // downloads once, the first time it's needed
-    if (voice.fast) voice.kokoro.phonemes("Hello."); // gets her lips ready
-  });
+  preloadVoice(); // downloads once, the first time it's needed
 }
 async function startCall({ first = "", keep = false } = {}) {
   inCall = true;
@@ -993,8 +977,7 @@ detectMode().then((m) => {
   call.classList.toggle("has-key", !!(getKey() || getCloudKey()));
   warmup();
   // Already on this device: get it ready now, so her first answer comes sooner.
-  voice.choose(fastVoice(), serverUrl);
-  if (!voice.fast && !voice.phone && voiceSaved()) preloadVoice();
+  if (LIVE || voiceSaved()) preloadVoice();
   setTimeout(() => voice.fetchLines(), 300);
 });
 
@@ -1035,7 +1018,7 @@ $("voiceBtn").addEventListener("click", () => {
   $("volume").value = getVolume() * 100;
   $("banterOn").checked = banter.on;
   $("soundNote").textContent = voice.speaks ? "" : "Her voice is turned off. Tick the box to hear her.";
-  $("speedNote").textContent = !voice.fast && voice.slowCount ? `On this phone, 1 second of speech takes her ${voice.slowness.toFixed(1)} seconds to make.` : "";
+  $("speedNote").textContent = voice.slowCount ? `On this phone, 1 second of speech takes her ${voice.slowness.toFixed(1)} seconds to make.` : "";
   $("banterDelay").value = String(banter.delay);
   $("banterLevel").value = String(banter.level);
   $("voiceDialog").showModal();
@@ -1168,6 +1151,23 @@ if (LIVE) {
   PLACE.textContent = "· AI character";
   document.querySelector(".call-label").textContent = "Start the show";
   setInterval(nextComment, 600);
+  // The show starts once her voice is ready, so she's never silent on air. The quicker way of making it
+  // gets a chance to prove itself first (the first time only).
+  const start = $("callBtn");
+  let readyAt = 0;
+  start.disabled = true;
+  const wait = setInterval(() => {
+    const { ready, failed, trial } = voice.kokoro;
+    if (ready) readyAt ||= Date.now();
+    if (!failed && (!ready || (trial && Date.now() - readyAt < 45000))) {
+      if (ready) statusEl.textContent = beforeCall = "Almost ready… (first time only)";
+      return;
+    }
+    clearInterval(wait);
+    start.disabled = false;
+    noteUntil = importantUntil = 0;
+    statusEl.textContent = beforeCall = failed ? "Her voice couldn't load · close this page and open it again" : "She's ready · tap “Start the show”";
+  }, 300);
   document.addEventListener("visibilitychange", () => !document.hidden && inCall && keepAwake());
   $("liveHide").addEventListener("click", () => showHostBar(false));
   $("liveForm").addEventListener("submit", (e) => {
@@ -1186,4 +1186,4 @@ if (LIVE) {
 }
 
 setState("idle");
-statusEl.textContent = LIVE ? "Tap “Start the show” when you're ready" : "Tap “Call Lilith” to begin";
+statusEl.textContent = beforeCall;

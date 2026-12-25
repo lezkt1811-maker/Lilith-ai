@@ -6,11 +6,9 @@
 const KOKORO_URL = new URL("./vendor/kokoro.web.js", import.meta.url).href;
 const MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
 
-// Lilith's own voice, "Nocturne": 65% Bella and 35% Nicole. The engine asks for a voice file by
-// name; hers is made here by averaging the two real files.
-const VOICE = "lilith";
-const RECIPE = { af_bella: 0.65, af_nicole: 0.35 };
-const DEPTH = 0.93; // lowers her pitch: she speaks a little faster and is played back that much slower
+// Lilith's voice is "Heart", the American woman who reads The Bonobo Code. Its file is kept on this site.
+const VOICE = "af_heart";
+const VOICE_FILE = new URL("./vendor/af_heart.bin", import.meta.url).href;
 const realFetch = self.fetch.bind(self);
 // Her voice model is one file on this site: the same Kokoro voice, stored small (96 MB) but run at
 // full precision, with the silence around every line left out so there's less to make. The processor
@@ -19,22 +17,8 @@ const MODEL_FILE = new URL("./vendor/lilith-voice.onnx", import.meta.url).href;
 self.fetch = async (input, init) => {
   const url = String(input?.url || input);
   if (url.endsWith("/onnx/model.onnx")) return realFetch(MODEL_FILE);
-  if (!url.endsWith(`/voices/${VOICE}.bin`)) return realFetch(input, init);
-  const files = await Promise.all(
-    Object.entries(RECIPE).map(async ([id, share]) => {
-      const res = await realFetch(url.replace(`${VOICE}.bin`, `${id}.bin`));
-      if (!res.ok) throw new Error(`voice ${id}: ${res.status}`);
-      return new Float32Array(await res.arrayBuffer()).map((v) => v * share);
-    }),
-  );
-  return new Response(files[0].map((v, k) => v + files[1][k]).buffer);
+  return url.endsWith(`/voices/${VOICE}.bin`) ? realFetch(VOICE_FILE) : realFetch(input, init);
 };
-/** Lets an engine take her voice, with an American accent ("a"). */
-function addVoice(engine) {
-  const check = engine._validate_voice.bind(engine);
-  engine._validate_voice = (v) => (v === VOICE ? "a" : check(v));
-  return engine;
-}
 
 let tts = null;
 let loading = null;
@@ -84,7 +68,7 @@ async function spell(text) {
 // The graphics chip is only ever tried in a second worker, so a stuck chip can't silence her.
 async function create(KokoroTTS, { device, dtype }, phase, timedRuns = 1) {
   const seen = {};
-  const engine = addVoice(await KokoroTTS.from_pretrained(MODEL_ID, {
+  const engine = await KokoroTTS.from_pretrained(MODEL_ID, {
     dtype,
     device,
     progress_callback: (p) => {
@@ -95,7 +79,7 @@ async function create(KokoroTTS, { device, dtype }, phase, timedRuns = 1) {
       const total = files.reduce((a, f) => a + (f.total || 0), 0);
       if (total > 5e6) self.postMessage({ type: "progress", phase, progress: Math.round((loaded / total) * 100) });
     },
-  }));
+  });
   // Warm-up: the first generation is slow (compiling, allocating), so do it now rather than on
   // her first real sentence. Also checks the output is real audio and times it.
   let ms = 0;
@@ -179,13 +163,13 @@ async function pump() {
   try {
     const phonemes = await toPhonemes(msg.text);
     const t0 = performance.now();
-    const options = { voice: VOICE, speed: (msg.speed || 1) / DEPTH };
+    const options = { voice: VOICE, speed: msg.speed || 1 };
     // the sounds are already worked out for her lips, so don't work them out twice
     const say = () => (phonemes ? tts.generate_from_ids(tts.tokenizer(phonemes, { truncation: true }).input_ids, options) : tts.generate(msg.text, options));
     const made = await say();
     if (!hasSound(made.audio)) throw new Error("silent audio");
     const { audio: data, sampling_rate } = made;
-    const sr = Math.round(sampling_rate * DEPTH);
+    const sr = sampling_rate;
     const slowness = (performance.now() - t0) / 1000 / (data.length / sr); // over 1: slower than she talks
     self.postMessage({ type: "audio", id: msg.id, data, sr, phonemes, slowness }, [data.buffer]);
   } catch (err) {

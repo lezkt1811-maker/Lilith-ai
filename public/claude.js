@@ -43,17 +43,6 @@ export async function detectMode() {
   return (mode = "browser");
 }
 
-/** Asks the server again what it can do right now (her voice comes back at midnight UTC). */
-export async function recheck() {
-  if (mode !== "server") return;
-  try {
-    const res = await fetch(`${base}api/health`, { cache: "no-store", signal: AbortSignal.timeout(6000) });
-    if (res.ok) info = await res.json();
-  } catch {
-    /* next time */
-  }
-}
-
 /** Load the Claude SDK ahead of time so the first reply isn't delayed by it. */
 export function warmup() {
   if (mode === "browser") sdkPromise ||= import(SDK_URL).catch((e) => ((sdkPromise = null), Promise.reject(e)));
