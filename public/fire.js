@@ -20,11 +20,11 @@ void main(){
   // and a low burn at the edges of the picture
   behind += smoothstep(0.24, 0.46, side) * max(0.0, body - 0.62) * 0.55 * (1.0 - k);
   // lit: hottest just outside her hair, dying out as it climbs past the horns
-  float band = smoothstep(0.10, 0.30, side) * (1.0 - 0.35 * smoothstep(0.34, 0.5, side));
+  float band = smoothstep(0.15, 0.33, side) * (1.0 - 0.35 * smoothstep(0.34, 0.5, side));
   float low = (1.0 - smoothstep(0.02, 0.4, v.y)) * 0.6;
   float height = 1.0 - smoothstep(0.30, 1.12, v.y + (n2 - 0.5) * 0.7);
   float f = max(band, low) * (0.46 + 0.62 * height) * body - 0.52;
-  vec2 face = (v - vec2(0.53, 0.68)) / vec2(0.15, 0.17); // keep her face clear
+  vec2 face = (v - vec2(0.53, 0.68)) / vec2(0.19, 0.215); // keep her face clear
   f *= smoothstep(0.85, 1.6, length(face));
   f = max(0.0, f * 1.6 * (0.25 + 0.75 * k)) * k + behind;
   f = f / (f + 0.62); // never burns out to a flat white
