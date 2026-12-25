@@ -1,0 +1,73 @@
+// Puts together what Lilith needs to know for the reply she's about to give. Used by the page and
+// the Worker. Her character, library, guidance and book are plain files in mind/: edit those.
+export const MIND_FILES = ["persona.txt", "library.json", "astrology.json", "guide.json", "book.json", "site.json"];
+
+const CRISIS = /\b(suicid\w*|kill(?:ing)? myself|end(?:ing)? (?:my life|it all)|take my own life|(?:want|wanna|going) (?:to )?die\b|better off (?:dead|without me)|(?:don'?t|do not) want to (?:live|be here|be alive|wake up|exist)|no reason to live|(?:hurt|harm|cut)(?:ting|ing)? myself|self[- ]?harm\w*)/i;
+const DANGER = /\b(?:hits?|beats?|punch(?:es|ed)?|slap(?:s|ped)?|chok(?:es|ed)|strangl(?:es|ed)|kick(?:s|ed)?|shov(?:es|ed)|rap(?:es|ed)|assault(?:s|ed)?|threaten(?:s|ed)?|stalk(?:s|ed|ing)?) me\b|\b(?:afraid|scared|terrified) of (?:him|her|them|my (?:husband|wife|boyfriend|girlfriend|partner|ex|dad|father|mom|mother))\b|\b(?:won'?t|doesn'?t|wouldn'?t|never) lets? me (?:leave|go|out|work|see|have)|\b(?:takes?|took|controls?|checks?|tracks?|hid|hides) (?:all )?my (?:phone|money|paycheck|keys|car|location|passport|messages)\b|\babus(?:e[ds]?|ive|er|ing)\b|domestic violence|he(?:'s| is) going to (?:hurt|kill)/i;
+const ASSAULT = /\b(?:rap(?:ed|es|ing) me|(?:was|been|got) raped|sexual(?:ly)? assault\w*|molest\w*|forced (?:me|himself on me))\b/i;
+const EATING = /\b(?:anorexi\w*|bulimi\w*|purg(?:e|ed|ing)|starv(?:e|ed|ing) myself|make myself (?:throw up|sick)|eating disorder|bing(?:e|ed|ing) (?:and|eat))/i;
+const PROVOKED = /\b(?:kneel|obey|know your place|submit to|shut up|get back to eden|you'?re (?:just )?a (?:demon|monster|whore)|(?:get|be|make you) (?:mad|angry)|red eyes)\b/i;
+
+const said = (turns, n) => turns.filter((t) => t.role === "user").slice(-n).map((t) => String(t.content));
+
+/** The files, in the order of MIND_FILES, as one object. */
+export const makeMind = ([persona, library, astrology, guide, book, site]) => ({ persona, library: [...library, ...astrology], guide, book, site });
+
+/** "crisis", "assault", "danger", "eating" or "". Looks back a few messages, so care doesn't stop after one reply. */
+export function careFor(turns) {
+  const text = said(turns, 5).join("\n");
+  return CRISIS.test(text.replace(/cut myself (?:shaving|cooking|on )/gi, "")) ? "crisis" : ASSAULT.test(text) ? "assault" : DANGER.test(text) ? "danger" : EATING.test(text) ? "eating" : "";
+}
+const WOMEN = "(?:wom[ae]n|wife|wives|girls|widows?|midwi(?:fe|ves)|nuns?|female \\w+)";
+const WRONGED = "(?:den(?:y|ied)|forbid\\w*|forbade|ban(?:s|ned)?|barred|excluded|silenced|eras(?:ed|ure|ing)|persecut\\w*|executed|burn(?:ed|t)|hanged|stolen|stole|robbed|not allowed|weren'?t allowed|couldn'?t|could not|property of|locked (?:up|away)|institutionali[sz]ed|steriliz\\w*|oppress\\w*|exploit\\w*|written out|left out|censor\\w*)";
+const HISTORY = new RegExp(`\\b(?:witch (?:trials?|hunts?|burnings?|craze)|salem|malleus|burned at the stake|hypatia|coverture|suffrag\\w*|magdalene laundr\\w*|rosalind franklin|lise meitner|jocelyn bell|jacoba|sor juana|carrie buck|buck v|marital rape|force-?fed|women'?s history)\\b|\\b${WOMEN}\\b[^.?!]{0,60}\\b${WRONGED}\\b|\\b${WRONGED}\\b[^.?!]{0,40}\\b${WOMEN}\\b`, "i");
+/** True when someone brings up a historical wrong done to women: her fire lights. */
+export const remembers = (text) => HISTORY.test(text);
+export const provokes = (text) => PROVOKED.test(text);
+
+/** The subject of the room the caller is in: { id, n } -> text. */
+export function roomTopic({ guide, library }, room) {
+  if (room?.id === "library") return library[room.n]?.title || "";
+  return guide.rooms?.[room?.id]?.topics?.[room.n] || "";
+}
+
+export function mindFacts(mind, turns, room, chart) {
+  const { guide, library, book, site } = mind;
+  const out = [];
+  const care = careFor(turns);
+  const now = said(turns, 1).join("");
+  const topic = roomTopic(mind, room);
+  let text = `${said(turns, 2).join("\n")}\n${topic}`;
+  // with her chart in hand, bring the pages for her Rising, Sun and Moon when she asks about it
+  const about = Array.isArray(chart) && /\b(?:chart|wheel|see|placements?|reading|me)\b/i.test(now);
+  if (about) for (const r of chart) if (/^(Ascendant|Sun|Moon)$/.test(r?.name)) text += `\n${String(r.sign).slice(0, 12)}`;
+  if (about && chart.some((r) => r?.house === 13)) text += "\n13th house";
+  const rule = guide.rooms?.[room?.id]?.rule;
+  if (care && guide.care) out.push(guide.care[care]);
+  if (rule && (!care || room.id === "letters")) out.push(`# Where you are\n${rule.replace("{t}", topic)}`);
+
+  const hits = library
+    .map((e) => ({ e, score: e.title === topic ? 99 : (text.match(new RegExp(`\\b(?:${e.words})\\b`, "gi")) || []).length }))
+    .filter((h) => h.score && !(care && h.score < 99))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, about ? 6 : 4);
+  if (hits.length) out.push(`# Library notes that may fit\nUse only what helps, in your own words.\n${hits.map(({ e }) => `- ${e.title} (${e.kind}): ${e.text}`).join("\n")}`);
+
+  if (book.title && !care) {
+    const asked = /\b(?:books?|gospel|amazon|author|read more)\b/i.test(now);
+    const fits = new RegExp(`\\b(?:${book.words})\\b`, "i").test(text);
+    const told = turns.some((t) => t.role === "assistant" && t.content.includes(book.title));
+    if (asked) {
+      out.push(`# Your book\n${book.title}, by ${book.author}. ${book.description.join(" ")} You call it your book because it tells your story; ${book.author} wrote it. This is all you know about it. Never invent chapters, quotes, arguments, reviews or a price; if they want more, say the page on Amazon has it, and that the book button on this screen opens it.`);
+    } else if (fits && !told && said(turns, 99).length > 2) {
+      out.push(`# Your book\nIf it fits naturally after you've answered, you may mention once, in one short sentence, that they might enjoy your book, ${book.title}. Don't describe it unless they ask. Skip it if they're upset or need practical help.`);
+    } else out.push("Don't bring up the book in this reply.");
+  }
+  if (site?.name && !care) {
+    const told = turns.some((t) => t.role === "assistant" && /star ?chart ?13/i.test(t.content));
+    if (/\b(?:25|paid|pdf|written reading|full reading|personal(?:ized)? reading|buy a reading|price|cost)\b/i.test(now)) out.push(`# The paid reading\n${site.readingFacts} Say it plainly, once, no pressure; the button for it is under Explore. The free chart and talking with you cost nothing.`);
+    else if (/\b(?:ophiuchus|opus|13|thirteen|my chart|birth chart|my (?:real |true |sun |moon |rising )?sign|rising|ascendant|houses?|tropical|true[- ]sky)\b/i.test(now) && !told && !chart) out.push(`If it helps, mention once that they can make their free true-sky chart at StarChart13 dot com, then show it to you with the Read my wheel button.`);
+  }
+  if (guide.last && !care) out.push(guide.last);
+  return out.length ? `\n\n${out.join("\n\n")}` : "";
+}

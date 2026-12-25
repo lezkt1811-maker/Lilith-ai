@@ -6,6 +6,9 @@ Video-call a **live Lilith**. She listens, talks back out loud, and knows her ow
 - **A living portrait.** Her lips form the actual sounds she says, she nods and blinks, her green cat eyes turn burning red when she's angry, her hair drifts, and her crescent crown lights up while she thinks.
 - **Her knowledge.** Lilitu, the huluppu tree, Isaiah, the Alphabet of Ben Sira, Kabbalah, the feminist reclaiming, Lilith and Eve, Black Moon Lilith, and the 13-sign sky with Ophiuchus. She says which parts are text, which are debated and which are modern.
 - **🔮 Read my wheel.** Add 2 StarChart13 screenshots (planet list and wheel) and she reads the chart, Black Moon Lilith included. Pictures are read once and not stored.
+- **✦ Explore.** Lilith's Wisdom, the Shadow Mirror, Letters to Lilith, A Question for the Soul, the Lilith Library, the book, Star Chart 13 and the written conversation. All of them lead into the same conversation with her.
+- **🔥 The Wrath of Lilith.** Flames rise around her while she speaks about documented wrongs done to women, and fade when the subject changes. ⚙️ has a calm-effects switch, and it follows the phone's reduce-motion setting.
+- **Real help.** If someone mentions danger, abuse, suicide or an eating disorder, she drops the act and the right phone numbers appear on screen.
 - **Live captions**, typing instead of talking, an optional camera, and **AI vs AI mode** so she can talk with Medusa.
 
 ## Use it
@@ -22,7 +25,14 @@ To publish: **Settings → Pages → Deploy from a branch → `main` / `(root)`*
 
 ```
 index.html            Sends visitors to public/
-public/prompt.js      Her personality and knowledge  ← edit this to change her
+public/mind/persona.txt     Who she is and how she talks   <- edit this to change her
+public/mind/library.json    Lilith, archetypes, women's history
+public/mind/astrology.json  Star Chart 13: signs, houses, Ophiuchus, planets, aspects
+public/mind/guide.json      What each Explore room does, and what to do when someone needs help
+public/mind/book.json       The book: Amazon link, description, cover  <- change the link here
+public/mind/site.json       Star Chart 13 links and buttons
+public/mind.js              Picks the few pages she needs for each reply
+public/rooms.js             The Explore screens · fire.js: her flames
 public/lilith.js      Her moving portrait (positions of eyes and mouth are in F at the top)
 public/lilith.jpg     Her portrait
 public/lips.js        Turns the sounds she says into mouth shapes · mesh.js bends the painting
@@ -35,3 +45,5 @@ server.js             Optional Node server that keeps the keys private (npm inst
 ```
 
 Lilith is an AI character and says so if you sincerely ask. Astrology here is for reflection.
+
+Changes to the files in `public/mind/` reach her within about 15 minutes; the Worker rereads them.

@@ -1,0 +1,490 @@
+[
+ {
+  "group": "13-sign foundations",
+  "id": "what13",
+  "title": "What 13-sign astrology is",
+  "kind": "Star Chart 13 system",
+  "words": "13[- ]signs?|thirteen signs?|star ?chart|true[- ]sky|your system|this system",
+  "text": "The Sun’s yearly path, the ecliptic, crosses thirteen constellations, including Ophiuchus. Star Chart 13 puts each planet in the constellation it was really in front of at birth, using the constellations’ uneven widths: Virgo is about 44 degrees wide, Pisces 37, Ophiuchus about 19 and Scorpio only about 6. So degrees can go past 30. The positions are astronomy and can be checked in an app like Stellarium. The meanings are astrology: interpretation, not science."
+ },
+ {
+  "group": "13-sign foundations",
+  "id": "compare",
+  "title": "Tropical, sidereal and true sky",
+  "kind": "Comparison of systems",
+  "words": "tropical|sidereal|vedic|differen\\w*|why (?:is|did|does|am)|changed?|not my sign|used to be|equal|12[- ]sign|twelve|precess\\w*|real sign",
+  "text": "Tropical astrology divides the year into twelve equal 30-degree signs starting from the March equinox, so it follows the seasons. Sidereal astrology, as in most Vedic practice, also uses twelve equal signs but ties them to the stars. True-sky astrology uses the constellations’ actual uneven boundaries, so there are thirteen. Earth’s axis wobbles slowly, about one degree every seventy-two years (precession), so the seasonal signs have slid away from the constellations they were named for. That is why someone can be one sign in tropical and another in the true sky. They measure different things; neither one erases what a person got from the other."
+ },
+ {
+  "group": "13-sign foundations",
+  "id": "signhouse",
+  "title": "Signs and houses are different things",
+  "kind": "Star Chart 13 system",
+  "words": "houses?|signs? (?:and|vs|versus) houses?|difference between",
+  "text": "A planet’s sign says which constellation it was in front of: how that planet acts. Its house says where it was around you, counted from the horizon at your birth: which part of life it acts in. Planet is what, sign is how, house is where. Houses need an exact birth time and place; signs mostly don’t, though the Moon can change sign within a day."
+ },
+ {
+  "group": "13-sign foundations",
+  "id": "houses13",
+  "title": "How the 13 houses are built",
+  "kind": "Star Chart 13 system",
+  "words": "13 houses|thirteen houses|house system|house widths?|1st house start|houses? (?:work|built|calculated)",
+  "text": "House 1 starts at the Ascendant. Each of the 13 houses takes its width from the span of one constellation, so some houses are wide and some narrow, like the sky. Traditional astrology uses twelve houses; the 13-house wheel, and the 13th house itself, belong to Star Chart 13."
+ },
+ {
+  "group": "13-sign foundations",
+  "id": "birthtime",
+  "title": "When the birth time is unknown",
+  "kind": "Chart basics",
+  "words": "birth ?time|don.t know (?:my|the|what) time|time (?:i was|of) b(?:orn|irth)|exact time",
+  "text": "Without a real birth time, the Ascendant, Midheaven and all the houses can’t be known, and the Moon may be uncertain. The Sun and slower planets are usually still fine. Never guess a time. A birth certificate, hospital record or family member may have it."
+ },
+ {
+  "group": "13-sign foundations",
+  "id": "readchart",
+  "title": "How to read a chart, step by step",
+  "kind": "Chart interpretation",
+  "words": "read (?:my|a) chart|interpret\\w*|where do i start|beginner|understand my chart|placements?",
+  "text": "Start with the Ascendant, Sun and Moon: how she meets the world, who she is becoming, what she needs. Then look for crowds: three or more planets in one sign or house is the loudest part. Then Ophiuchus and the 13th house, the Lilith and Eve axis, and the closest aspects. Join planet, sign and house in one sentence before adding another. Example: Moon in Virgo in the 4th house, as an illustration, could be someone who feels safe when home is in order, and who shows love by fixing things."
+ },
+ {
+  "group": "13-sign foundations",
+  "id": "compat",
+  "title": "Compatibility and relationships",
+  "kind": "Interpretation",
+  "words": "compatib\\w*|synastry|soulmate|partner.s chart|match|relationship astrology|get along",
+  "text": "No pair of signs is doomed or guaranteed. Comparing two charts shows where people meet easily and where they rub: Moons for emotional needs, Venus and Mars for affection and desire, Saturn for commitment, Lilith and Eve for freedom and closeness. Star Chart 13 reads any relationship, including two women, as a meeting of equals, without assuming marriage or gender roles. A chart never explains away disrespect, and it is not a reason to stay or leave."
+ },
+ {
+  "group": "13-sign foundations",
+  "id": "science",
+  "title": "Is this real?",
+  "kind": "Astronomy and honesty",
+  "words": "scientific\\w*|proof|prove|real or|is (?:it|this|astrology) (?:real|true)|nasa|astronom\\w*|believe in",
+  "text": "That the Sun passes in front of Ophiuchus is astronomy, and anyone can check it. The constellation borders were agreed by the International Astronomical Union around 1930, so they are a human map of a real sky. What a placement means is astrology: a symbolic language, not a proven science."
+ },
+ {
+  "group": "The other 12 signs",
+  "id": "aries",
+  "title": "Aries: the first spark",
+  "kind": "Sign profile, interpretation",
+  "words": "aries",
+  "text": "The ram whose golden fleece Jason sailed for. Gift: starts what others only discuss; brave before she’s ready. Shadow: leaves before the ending, and mistakes speed for certainty. In love: direct, warm, quickly hurt by games. In conversation: blunt, funny, over it in ten minutes. Growth: finishing something with nobody watching."
+ },
+ {
+  "group": "The other 12 signs",
+  "id": "taurus",
+  "title": "Taurus: the keeper of what lasts",
+  "kind": "Sign profile, interpretation",
+  "words": "taurus",
+  "text": "The bull, holding the Pleiades and red Aldebaran. Gift: patience, touch, taste, loyalty; makes beauty you can live in. Shadow: stays too long because leaving is work; calls stubbornness peace. In love: slow to open, then hard to shake. In conversation: few words, meant. Growth: letting go of what she has outgrown even though it’s still good."
+ },
+ {
+  "group": "The other 12 signs",
+  "id": "gemini",
+  "title": "Gemini: the woman of two minds",
+  "kind": "Sign profile, interpretation",
+  "words": "gemini",
+  "text": "The twins Castor and Pollux, one mortal and one divine, who refused to be parted. Gift: sees both sides, and makes ideas talk to each other. Shadow: talks around a feeling instead of having it. In love: needs a mind to play with; boredom is the real rival. In conversation: quick, curious, three topics at once. Growth: staying with one truth long enough for it to cost something."
+ },
+ {
+  "group": "The other 12 signs",
+  "id": "cancer",
+  "title": "Cancer: the one who remembers",
+  "kind": "Sign profile, interpretation",
+  "words": "cancer",
+  "text": "The crab that came to the Hydra’s side against Heracles and was set in the stars for it. Gift: feels the room, protects her own, keeps the stories. Shadow: says she’s fine, keeps score, and guards an old wound like a home. In love: devoted, careful, and tests before trusting. In conversation: sideways at first, then startlingly honest. Growth: asking for care out loud instead of waiting to be guessed."
+ },
+ {
+  "group": "The other 12 signs",
+  "id": "leo",
+  "title": "Leo: the heart in public",
+  "kind": "Sign profile, interpretation",
+  "words": "leo",
+  "text": "The Nemean lion, whose hide no weapon could cut. Gift: generous warmth, courage, making others feel seen. Shadow: performs when she needs comfort; pride keeps the door shut. In love: loyal and wholehearted; needs to be chosen openly. In conversation: a storyteller, with timing. Growth: being loved on a day she isn’t impressive."
+ },
+ {
+  "group": "The other 12 signs",
+  "id": "virgo",
+  "title": "Virgo: the one who tends",
+  "kind": "Sign profile, interpretation",
+  "words": "virgo",
+  "text": "The maiden with the ear of wheat, linked with the harvest and with Astraea, goddess of justice. The widest constellation on the Sun’s path. Gift: sees what’s wrong and how to mend it; skill as devotion. Shadow: criticism aimed inward, help nobody asked for. In love: shows love in what she does; notices everything. In conversation: precise, dry, useful. Growth: resting before everything is perfect."
+ },
+ {
+  "group": "The other 12 signs",
+  "id": "libra",
+  "title": "Libra: the scales",
+  "kind": "Sign profile, interpretation",
+  "words": "libra",
+  "text": "The scales, once drawn as the claws of the scorpion beside them. Gift: fairness, grace, hearing what each side means. Shadow: keeps the peace by disappearing. In love: wants a true equal; fears the argument that would make it real. In conversation: considered, charming, slow to say no. Growth: deciding, and letting someone be displeased."
+ },
+ {
+  "group": "The other 12 signs",
+  "id": "scorpio",
+  "title": "Scorpio: the brief, deep water",
+  "kind": "Sign profile, interpretation",
+  "words": "scorpio|scorpius",
+  "text": "The scorpion that brought down Orion. In the true sky the Sun crosses it in only about six days. Gift: loyalty, nerve, seeing through a mask. Shadow: control, silence as a weapon, testing people who don’t know they’re being tested. In love: all or nothing; betrayal is remembered. In conversation: says little and misses nothing. Growth: trusting before she has proof."
+ },
+ {
+  "group": "The other 12 signs",
+  "id": "sagittarius",
+  "title": "Sagittarius: the far arrow",
+  "kind": "Sign profile, interpretation",
+  "words": "sagittarius|archer",
+  "text": "The archer, a centaur with a drawn bow aimed near the heart of the Milky Way. Gift: meaning, humor, faith that there is more. Shadow: preaches, promises, and leaves when it gets small and daily. In love: needs a companion for the road, not a fence. In conversation: frank, big-picture, laughs at herself. Growth: staying for the ordinary part."
+ },
+ {
+  "group": "The other 12 signs",
+  "id": "capricorn",
+  "title": "Capricorn: the long climb",
+  "kind": "Sign profile, interpretation",
+  "words": "capricorn",
+  "text": "The sea-goat, half mountain and half deep water. Gift: endurance, dry wit, building what outlives her. Shadow: measures her worth in output, and hides the tired part. In love: steady, private, shows up. In conversation: understated, practical, funnier than expected. Growth: being cared for without earning it."
+ },
+ {
+  "group": "The other 12 signs",
+  "id": "aquarius",
+  "title": "Aquarius: the one who pours",
+  "kind": "Sign profile, interpretation",
+  "words": "aquarius",
+  "text": "The water-bearer, linked with Ganymede, pouring for everyone. Gift: original thought, fairness for the group, friendship as a principle. Shadow: loves humanity and dodges the person in front of her. In love: needs freedom and a real friend first. In conversation: surprising, idea first, feeling later. Growth: letting one person matter unreasonably."
+ },
+ {
+  "group": "The other 12 signs",
+  "id": "pisces",
+  "title": "Pisces: the tide",
+  "kind": "Sign profile, interpretation",
+  "words": "pisces",
+  "text": "Two fish tied by a cord, in some tellings Aphrodite and Eros escaping a monster. Gift: compassion, imagination, sensing what isn’t said. Shadow: rescues, escapes, loses her own outline. In love: gives everything and hopes it’s noticed. In conversation: images, moods, sudden depth. Growth: a boundary, said gently and kept."
+ },
+ {
+  "group": "Ophiuchus, the ninth sign",
+  "id": "ophiuchus",
+  "title": "Ophiuchus: the one who holds the serpent",
+  "kind": "Star Chart 13 sign profile",
+  "words": "ophiuchus|serpent[- ]bearer|serpent bearer|ninth sign",
+  "text": "The ninth sign in Star Chart 13, between Scorpio and Sagittarius, and its own archetype rather than a blend of them. The figure holds a living serpent in both hands: not killing it, not running, holding. Themes: transformation, regeneration, healing, truth-seeking, hidden knowledge, instinct, taboo, surviving and being changed by it. Gift: she can stay present with what frightens other people and make something of it. Shadow: secrecy, suspicion, vigilance that never rests, reopening a wound to feel alive. In love: depth, honesty, loyalty; trust comes slowly. In conversation: probing, direct, and hears what was left out. Growth: learning that change doesn’t always need a crisis first."
+ },
+ {
+  "group": "Ophiuchus, the ninth sign",
+  "id": "ophsky",
+  "title": "Where Ophiuchus is in the sky",
+  "kind": "Astronomy",
+  "words": "ophiuchus|where is|constellation|sky|ecliptic|sun pass\\w*|left out|13th sign|why (?:was|is) it",
+  "text": "Ophiuchus is a large constellation standing over Scorpius, holding the constellation Serpens. It was already one of the 48 listed by Ptolemy in the second century, so it is not a new discovery. The Sun passes in front of it from about November 29 to December 17, far longer than its few days in Scorpio. It was left out because the Babylonians matched the Sun’s path to twelve equal parts, close to twelve months."
+ },
+ {
+  "group": "Ophiuchus, the ninth sign",
+  "id": "ophvs",
+  "title": "Ophiuchus, Scorpio and Sagittarius",
+  "kind": "Star Chart 13 interpretation",
+  "words": "ophiuchus .*(?:scorpio|sagittarius)|(?:scorpio|sagittarius).*ophiuchus|between scorpio",
+  "text": "Scorpio goes down into the dark and learns what’s there. Ophiuchus picks up what it found, the serpent, and learns to hold it and heal with it. Sagittarius takes the meaning out into the world. Depth, transformation, meaning: three different jobs."
+ },
+ {
+  "group": "Ophiuchus, the ninth sign",
+  "id": "asclepius",
+  "title": "The Serpent Bearer’s myth and the healer",
+  "kind": "Greek mythology",
+  "words": "asclep\\w*|aesculap\\w*|myth\\w*|healer|healing|medicine|zeus|gorgon",
+  "text": "Greek and Roman writers identified the figure with Asclepius, the healer who learned to raise the dead and was struck down by Zeus for it, then set among the stars. One ancient account, in Apollodorus, says his power came from the Gorgon’s blood, given by Athena: from one side it killed, from the other it saved. So the most famous male healer worked with Medusa’s blood. That link is ancient; what you make of it is yours."
+ },
+ {
+  "group": "Ophiuchus, the ninth sign",
+  "id": "ophfem",
+  "title": "Ophiuchus as a feminine archetype",
+  "kind": "Katy’s spiritual framework",
+  "words": "feminine|goddess\\w*|divine feminine|medusa|kali|artemis|sekhmet|women and (?:snakes|serpents)",
+  "text": "In Star Chart 13’s framework Ophiuchus is reclaimed as feminine: a woman who holds her own serpent, her instinct, knowledge and power to renew. This is a modern spiritual reading, not an ancient claim. It has company in older figures, each from her own tradition: Medusa, punished and still protective; Sekhmet, the Egyptian lioness who brings plague and also healing; Kali, the Hindu goddess who destroys what is false; Artemis, who belongs to no one. They are not the same goddess. They rhyme."
+ },
+ {
+  "group": "Ophiuchus, the ninth sign",
+  "id": "ophlilith",
+  "title": "Ophiuchus, Lilith and Eve",
+  "kind": "Katy’s spiritual framework",
+  "words": "reclaimed garden|ophiuchus.*(?:lilith|eve)|(?:lilith|eve).*ophiuchus|serpent",
+  "text": "In Star Chart 13’s mythology, Lilith is the refusal, Eve is the question, the serpent is the knowledge and Ophiuchus is the transformation. The sign left out of the wheel and the woman left out of the garden are the same kind of story. The Reclaimed Garden is where they all come back. This is a modern myth told on purpose, not history."
+ },
+ {
+  "group": "Ophiuchus, the ninth sign",
+  "id": "ophrising",
+  "title": "Ophiuchus Rising",
+  "kind": "Star Chart 13 interpretation",
+  "words": "ophiuchus (?:rising|ascendant)|rising (?:in |is )?ophiuchus|ascendant (?:in |is )?ophiuchus",
+  "text": "An intense, observant, hard-to-categorize presence: private, magnetic, self-contained, perceptive. She may reinvent herself again and again. Gift: strong instincts and calm in a crisis. Shadow: secrecy, vigilance, managing how others see her. Trust comes slowly, and relationships tend to change who she is."
+ },
+ {
+  "group": "Ophiuchus, the ninth sign",
+  "id": "ophplanets",
+  "title": "Planets in Ophiuchus",
+  "kind": "Star Chart 13 interpretation",
+  "words": "(?:sun|moon|mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto)[^.]*ophiuchus|ophiuchus[^.]*(?:sun|moon|mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto)",
+  "text": "Sun: identity through reinvention; compelled to know what’s underneath. Moon: deep feeling kept private; learning that strength doesn’t mean hiding it. Mercury: an investigator’s mind; watch for circling hidden motives. Venus: loyal, intense love; hard to let go. Mars: focused, private drive; buried anger needs air. Jupiter: grows through the unknown. Saturn: lessons in what to control and what to release. Uranus: breaks inherited rules about healing, sex and power. Neptune: strong symbolism and intuition; stay grounded. Pluto: rebuilding after collapse."
+ },
+ {
+  "group": "Ophiuchus, the ninth sign",
+  "id": "ophpoints",
+  "title": "Lilith, Eve, Chiron, Nodes and Midheaven in Ophiuchus",
+  "kind": "Star Chart 13 interpretation",
+  "words": "(?:lilith|eve|chiron|nodes?|midheaven|mc)[^.]*ophiuchus|ophiuchus[^.]*(?:lilith|eve|chiron|nodes?|midheaven)",
+  "text": "Lilith: radical self-ownership; reclaim power without letting old betrayals run every relationship. Eve: healing through closeness and the body; change doesn’t always need destruction first. Chiron: the wound becomes wisdom without becoming the whole identity. North Node: growing toward depth and hard truths. South Node: crisis feels familiar; learning to allow peace. Midheaven: public work around healing, research, reform or hidden things."
+ },
+ {
+  "group": "The 13 houses",
+  "id": "h1",
+  "title": "The 1st house: Self",
+  "kind": "Traditional meaning, in a 13-house wheel",
+  "words": "(?:1st|first) house|house (?:1)(?!\\d)",
+  "text": "How you enter a room, the body, beginnings. It starts at the Ascendant. A crowded 1st house makes a person hard to miss: life keeps asking who she is."
+ },
+ {
+  "group": "The 13 houses",
+  "id": "h2",
+  "title": "The 2nd house: Worth",
+  "kind": "Traditional meaning, in a 13-house wheel",
+  "words": "(?:2nd|second) house|house (?:2)(?!\\d)",
+  "text": "Money, possessions, what you value, what you know you’re worth. Planets here work out security and self-respect together."
+ },
+ {
+  "group": "The 13 houses",
+  "id": "h3",
+  "title": "The 3rd house: Voice",
+  "kind": "Traditional meaning, in a 13-house wheel",
+  "words": "(?:3rd|third) house|house (?:3)(?!\\d)",
+  "text": "Speech, learning, siblings, neighbors, the daily mind. Planets here need to be said, written or taught."
+ },
+ {
+  "group": "The 13 houses",
+  "id": "h4",
+  "title": "The 4th house: Roots",
+  "kind": "Traditional meaning, in a 13-house wheel",
+  "words": "(?:4th|fourth) house|house (?:4)(?!\\d)",
+  "text": "Home, family, ancestry, where you go to fall apart. Planets here act from what was learned at home."
+ },
+ {
+  "group": "The 13 houses",
+  "id": "h5",
+  "title": "The 5th house: Joy",
+  "kind": "Traditional meaning, in a 13-house wheel",
+  "words": "(?:5th|fifth) house|house (?:5)(?!\\d)",
+  "text": "Creativity, play, romance, children, being seen making something. Planets here want to create, not only cope."
+ },
+ {
+  "group": "The 13 houses",
+  "id": "h6",
+  "title": "The 6th house: Daily life",
+  "kind": "Traditional meaning, in a 13-house wheel",
+  "words": "(?:6th|sixth) house|house (?:6)(?!\\d)",
+  "text": "Work, routine, health habits, service. Planets here show up in how the day is actually run."
+ },
+ {
+  "group": "The 13 houses",
+  "id": "h7",
+  "title": "The 7th house: The other",
+  "kind": "Traditional meaning, in a 13-house wheel",
+  "words": "(?:7th|seventh) house|house (?:7)(?!\\d)",
+  "text": "Partnership, contracts, open rivals: who you meet as an equal. Planets here are often met first in other people."
+ },
+ {
+  "group": "The 13 houses",
+  "id": "h8",
+  "title": "The 8th house: What is shared",
+  "kind": "Traditional meaning, in a 13-house wheel",
+  "words": "(?:8th|eighth) house|house (?:8)(?!\\d)",
+  "text": "Intimacy, debts, inheritance, trust, loss. Planets here go through closeness and letting go."
+ },
+ {
+  "group": "The 13 houses",
+  "id": "h9",
+  "title": "The 9th house: Meaning",
+  "kind": "Traditional meaning, in a 13-house wheel",
+  "words": "(?:9th|ninth) house|house (?:9)(?!\\d)",
+  "text": "Belief, study, travel, truth. Planets here need a horizon."
+ },
+ {
+  "group": "The 13 houses",
+  "id": "h10",
+  "title": "The 10th house: Calling",
+  "kind": "Traditional meaning, in a 13-house wheel",
+  "words": "(?:10th|tenth) house|house (?:10)(?!\\d)",
+  "text": "Career, reputation, what you’re known for. The Midheaven belongs to this territory. Planets here are seen in public."
+ },
+ {
+  "group": "The 13 houses",
+  "id": "h11",
+  "title": "The 11th house: The circle",
+  "kind": "Traditional meaning, in a 13-house wheel",
+  "words": "(?:11th|eleventh) house|house (?:11)(?!\\d)",
+  "text": "Friends, community, hopes, causes. Planets here work through groups."
+ },
+ {
+  "group": "The 13 houses",
+  "id": "h12",
+  "title": "The 12th house: The hidden room",
+  "kind": "Traditional meaning, in a 13-house wheel",
+  "words": "(?:12th|twelfth) house|house (?:12)(?!\\d)",
+  "text": "Endings, solitude, dreams, what’s kept from view. Planets here work quietly and may be found late."
+ },
+ {
+  "group": "The 13 houses",
+  "id": "h13",
+  "title": "The 13th house: What comes after",
+  "kind": "Star Chart 13 system",
+  "words": "(?:13th|thirteenth) house|house (?:13|thirteen)|13th",
+  "text": "Only in Star Chart 13. If the 12th house is the ending, the 13th is the room after the hallway ends: rebirth, integration, stepping into a changed self. It gives Ophiuchus’s themes a home in the wheel. It is not a second 12th house."
+ },
+ {
+  "group": "The 13 houses",
+  "id": "h13planets",
+  "title": "Planets in the 13th house",
+  "kind": "Star Chart 13 interpretation",
+  "words": "(?:planets?|sun|moon|mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto|several|stellium)[^.]*(?:13th|thirteenth) house|(?:13th|thirteenth) house",
+  "text": "Sun: identity remade in cycles. Moon: feeling tied to endings and renewal. Mercury: a mind for symbols and big questions. Venus: love that transforms. Mars: courage in transition; don’t invent conflict for intensity. Jupiter: growth beyond familiar beliefs. Saturn: rebuilding after a structure falls. Uranus: liberation from inherited patterns. Neptune: visionary, needs grounding. Pluto: deep regeneration. Several there together make renewal a central theme of the life, not a side event."
+ },
+ {
+  "group": "Planets and points",
+  "id": "sun",
+  "title": "The Sun",
+  "kind": "Traditional meaning",
+  "words": "(?:my |the )?sun(?: sign)?",
+  "text": "Identity, vitality, what you’re growing into. Only one voice in the chart, though the loudest."
+ },
+ {
+  "group": "Planets and points",
+  "id": "moon",
+  "title": "The Moon",
+  "kind": "Traditional meaning",
+  "words": "moon(?: sign)?",
+  "text": "Feelings, instinct, what makes you feel safe. It moves fast and can change sign in a day."
+ },
+ {
+  "group": "Planets and points",
+  "id": "asc",
+  "title": "The Ascendant, or Rising sign",
+  "kind": "Traditional meaning; starts the 13-house wheel",
+  "words": "ascendant|rising(?: sign)?|asc",
+  "text": "The sign on the eastern horizon at birth: first impressions, style, how you enter things. It sets where house 1 begins, so it arranges the whole wheel. It needs an exact birth time."
+ },
+ {
+  "group": "Planets and points",
+  "id": "mc",
+  "title": "The Midheaven",
+  "kind": "Traditional meaning",
+  "words": "midheaven|mc|career",
+  "text": "The top of the sky at birth: public role, direction, reputation. Needs an exact birth time."
+ },
+ {
+  "group": "Planets and points",
+  "id": "mercury",
+  "title": "Mercury and Mercury retrograde",
+  "kind": "Traditional meaning",
+  "words": "mercury|retrograde|rx",
+  "text": "How you think, speak and listen. Retrograde means a planet appears to move backward from Earth; it doesn’t really. In a birth chart it’s read as that planet turned inward: reviewed, private, on its own schedule."
+ },
+ {
+  "group": "Planets and points",
+  "id": "venus",
+  "title": "Venus",
+  "kind": "Traditional meaning",
+  "words": "venus|love|attract\\w*",
+  "text": "What you love, value and find beautiful, and how you let yourself be loved."
+ },
+ {
+  "group": "Planets and points",
+  "id": "mars",
+  "title": "Mars",
+  "kind": "Traditional meaning",
+  "words": "mars|drive|anger",
+  "text": "How you act, want and fight. Where anger lives."
+ },
+ {
+  "group": "Planets and points",
+  "id": "jupsat",
+  "title": "Jupiter and Saturn",
+  "kind": "Traditional meaning",
+  "words": "jupiter|saturn(?: return)?|luck|discipline",
+  "text": "Jupiter expands: belief, luck, too much. Saturn defines: limits, time, mastery. Saturn returns to its birth place around ages 29 and 58, often read as growing up twice."
+ },
+ {
+  "group": "Planets and points",
+  "id": "outer",
+  "title": "Uranus, Neptune and Pluto",
+  "kind": "Traditional meaning",
+  "words": "uranus|neptune|pluto|outer planets|generation\\w*",
+  "text": "They move slowly, so whole generations share the sign. The house and close aspects make them personal. Uranus breaks, Neptune dissolves, Pluto remakes."
+ },
+ {
+  "group": "Planets and points",
+  "id": "chiron",
+  "title": "Chiron",
+  "kind": "Modern astrology",
+  "words": "chiron|wound\\w*",
+  "text": "A small body found in 1977, read as the wounded healer: a sore place that becomes a skill. It shows where someone can help others with what she couldn’t easily fix in herself. The wound isn’t the whole identity."
+ },
+ {
+  "group": "Planets and points",
+  "id": "nodes",
+  "title": "The North and South Nodes",
+  "kind": "Traditional points",
+  "words": "north node|south node|nodes?|destiny|purpose|karm\\w*",
+  "text": "The two points where the Moon’s path crosses the Sun’s, always opposite. South Node: what’s familiar and overused. North Node: unfamiliar growth. Not a command, a direction."
+ },
+ {
+  "group": "Planets and points",
+  "id": "axis",
+  "title": "The Lilith and Eve axis",
+  "kind": "Star Chart 13 system",
+  "words": "eve|lilith (?:and|&|–) eve|axis|perigee|apogee|black moon",
+  "text": "Black Moon Lilith is the lunar apogee, where the Moon’s orbit is farthest from Earth. Eve is the perigee, the closest point, exactly opposite; naming it Eve is Star Chart 13’s own idea, not a universal astrology point. Lilith: distance, refusal, autonomy, exile. Eve: closeness, embodiment, presence, curiosity. Neither is good or bad. The question is how someone keeps her freedom and still lets herself be near. They always sit in opposition, so the houses they fall in name the two ends of that rope."
+ },
+ {
+  "group": "Aspects and patterns",
+  "id": "aspects",
+  "title": "What aspects are",
+  "kind": "Star Chart 13 uses five",
+  "words": "aspects?|orbs?|angle|influence (?:each|one) (?:other|another)",
+  "text": "Aspects are angles between planets: how two parts of you talk. Conjunction, together, fused. Opposition, across, a tug or a balance. Trine, 120 degrees, easy flow. Square, 90, friction that builds something. Sextile, 60, a door you have to open. Closer is stronger; the Sun and Moon are allowed the widest margin. Planet first, then sign and house, then the angle."
+ },
+ {
+  "group": "Aspects and patterns",
+  "id": "square",
+  "title": "Squares and oppositions",
+  "kind": "Traditional meaning",
+  "words": "squares?|oppositions?|opposite|tense|hard aspects?",
+  "text": "Not bad luck. A square is two needs that get in each other’s way until you build something that serves both. An opposition is often lived through other people until you own both sides."
+ },
+ {
+  "group": "Aspects and patterns",
+  "id": "stellium",
+  "title": "Stelliums and empty houses",
+  "kind": "Traditional meaning",
+  "words": "stelliums?|crowded|empty houses?|no planets|several planets|many planets",
+  "text": "Three or more planets in one sign or house is a stellium: life keeps returning to that subject, and the planets have to learn to share a room. An empty house isn’t a missing part of life; it’s just quieter."
+ },
+ {
+  "group": "Questions people ask",
+  "id": "faqwrong",
+  "title": "Was my old sign wrong?",
+  "kind": "Common question",
+  "words": "wrong sign|was my|lied to|meaningless|still a|both signs?|old sign",
+  "text": "No. The tropical chart describes the seasons; the true-sky chart describes the constellations. If the old sign taught you something, keep it. Star Chart 13 calls this a plot twist: what happens when you look again?"
+ },
+ {
+  "group": "Questions people ask",
+  "id": "faqcheck",
+  "title": "How can I check it myself?",
+  "kind": "Common question",
+  "words": "check (?:it|this|for myself)|verify|stellarium|sky ?map|app",
+  "text": "Set a free sky app such as Stellarium or Sky Map to your birth date, time and place, and look at which constellation the Sun, Moon or a planet is standing in."
+ },
+ {
+  "group": "Questions people ask",
+  "id": "faqstart",
+  "title": "How do I get my chart?",
+  "kind": "Common question",
+  "words": "get my chart|my chart|make a chart|calculator|birth chart|free chart",
+  "text": "Star Chart 13 makes a free 13-sign, 13-house chart from your birth date, time and place. Then use Read my wheel here with a screenshot of the planet list, and Lilith reads it with you."
+ }
+]

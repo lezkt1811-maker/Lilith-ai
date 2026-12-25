@@ -1,7 +1,9 @@
 import { Lilith } from "./lilith.js";
 import { CloudEars } from "./ears.js";
-import { streamReply, readChart, detectMode, getKey, setKey, clearKey, KeyError, serverInfo, serverUrl, warmup } from "./claude.js";
+import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey, KeyError, serverInfo, serverUrl, warmup } from "./claude.js";
 import { fixHeard, sayable } from "./say.js";
+import { careFor, provokes, remembers } from "./mind.js";
+import { initRooms } from "./rooms.js";
 import { Voice, getCloudKey, setCloudKey, KOKORO_VOICES, getKokoroVoice, setKokoroVoice, CLOUD_VOICES, getVoiceId, setVoiceId } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
@@ -32,6 +34,8 @@ let ccOn = true;
 let state = "idle";
 let history = [];
 let chart = null; // the placements read from her screenshots; kept only while the page is open
+let room = null; // where in Explore the conversation started: { id, n }
+let log = []; // what was said, for "Our conversation"
 let timerId = null;
 let callStart = 0;
 // AI vs AI mode: Lilith talks with another AI playing on this same phone
@@ -168,6 +172,7 @@ function captionFor(sentence) {
 }
 
 function maybeBackToListening() {
+  if (!inCall && !pendingUtterances && state !== "idle") return setState("idle"); // she finished reading a letter
   if (!inCall || !replyDone || pendingUtterances > 0) return;
   if (state === "speaking" || state === "thinking") {
     if (micOn && canHear()) startListening();
@@ -331,7 +336,7 @@ function stopListening() {
 }
 function startListening() {
   finalBuffer = "";
-  if ($("wheelDialog").open) return setState("idle"); // carries on when the dialog closes
+  if ($("wheelDialog").open || $("roomDialog").open) return setState("idle"); // carries on when the dialog closes
   setState("listening");
   if (!useCloudEars()) return safeStart();
   if (ears.ready) return ears.start();
@@ -405,7 +410,10 @@ function interrupt() {
   replyDone = true;
   // remember what she actually managed to say
   const said = (spokenSoFar || replyText).trim();
-  if (said && history.at(-1)?.role === "user") history.push({ role: "assistant", content: said + " —" });
+  if (said && history.at(-1)?.role === "user") {
+    history.push({ role: "assistant", content: said + " —" });
+    log.push({ who: "her", text: said + " —" });
+  }
 }
 
 let lastAside = "";
@@ -429,6 +437,12 @@ async function sendUserMessage(text) {
   stopListening();
 
   history.push({ role: "user", content: text });
+  log.push({ who: "you", text });
+  const care = careFor(history);
+  showCare(care);
+  const lit = !care && remembers(text);
+  if (lit) lilith.setFire(true);
+  else if (care) lilith.setFire(false);
   capYou.textContent = text;
   capHer.textContent = "";
   spokenSoFar = "";
@@ -472,6 +486,7 @@ async function sendUserMessage(text) {
       history,
       snapshot: snapshot(),
       chart,
+      room,
       signal: ctrl.signal,
       onText: (data) => {
         if (abortCtrl !== ctrl) return;
@@ -480,10 +495,12 @@ async function sendUserMessage(text) {
         if (!moodRead) {
           // She starts a reply with [mad] when something angers her: her eyes turn red, and it isn't spoken.
           const start = sentenceBuf.trimStart();
-          if (!start || (start[0] === "[" && !start.includes("]") && start.length < 14)) return;
+          if (!start || (start[0] === "[" && !start.includes("]") && start.length < 14) || /^\[[^\]]*\]\s*$/.test(start)) return;
           moodRead = true;
-          lilith.setMad(/^\[\s*(mad|angry)\s*\]/i.test(start));
-          sentenceBuf = replyText = start.replace(/^\[[^\]]{0,12}\]\s*/, "");
+          const tags = start.match(/^(?:\[[^\]]{0,12}\]\s*)*/)[0];
+          lilith.setMad(!care && (/mad|angry/i.test(tags) || provokes(text)));
+          lilith.setFire(!care && (lit || /fire/i.test(tags)));
+          sentenceBuf = replyText = start.slice(tags.length);
         }
         flushSentences();
       },
@@ -492,6 +509,8 @@ async function sendUserMessage(text) {
     if (abortCtrl === ctrl) {
       abortCtrl = null;
       history.push({ role: "assistant", content: replyText.trim() || "…" });
+      log.push({ who: "her", text: replyText.trim() });
+      loadMind().then(({ book }) => $("bookBtn").classList.toggle("glow", replyText.includes(book.title)), () => {});
       replyDone = true;
       maybeBackToListening();
     }
@@ -520,18 +539,21 @@ function tick() {
   $("timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
-async function startCall({ showChart = false } = {}) {
-  inCall = true;
-  voice.inCall = true;
+function readyVoice() {
   voice.unlock(); // we're inside the tap, so audio may start
   if (usesFreeVoice()) preloadVoice();
   voice.configure({ serverTts: serverInfo().tts, ttsUrl: serverUrl("api/tts") });
+}
+async function startCall({ first = "", keep = false } = {}) {
+  inCall = true;
+  voice.inCall = true;
+  readyVoice();
   call.classList.add("in-call");
   $("callBtn").title = "End call";
   callStart = Date.now();
   tick();
   timerId = setInterval(tick, 1000);
-  history = [
+  if (!keep) history = [
     { role: "user", content: "(The caller has just joined the video call.)" },
     { role: "assistant", content: GREETING },
   ];
@@ -549,10 +571,13 @@ async function startCall({ showChart = false } = {}) {
   spokenSoFar = "";
   capYou.textContent = "";
   setState("thinking"); // she starts "speaking" when her voice is actually heard
-  if (showChart) {
-    history = [];
-    sendUserMessage(CHART_MESSAGE);
-  } else GREETING.match(SENTENCES).forEach((s) => speak(s));
+  if (first) {
+    if (!keep) history = [];
+    sendUserMessage(first);
+  } else {
+    log.push({ who: "her", text: GREETING });
+    GREETING.match(SENTENCES).forEach((s) => speak(s));
+  }
   if (!canHear()) note("This browser can't hear you · add a free Groq key in ⚙️, or type", 9000, true);
 }
 
@@ -569,10 +594,117 @@ function endCall() {
   openTyping(false);
   capYou.textContent = "";
   lilith.setMad(false);
+  lilith.setFire(false);
+  setRoom(null);
   capHer.textContent = "Call ended. She was never one for long goodbyes.";
   setState("idle");
   statusEl.textContent = "Tap “Call Lilith” to begin";
 }
+
+// ---------- Explore: rooms, letters, library, book ----------
+const PLACE = document.querySelector(".topbar .muted");
+const HOME_LINE = PLACE.textContent;
+async function setRoom(next) {
+  room = next?.id ? next : null;
+  const name = room && (await loadMind().catch(() => null))?.guide.rooms[room.id]?.name;
+  PLACE.textContent = name ? `· ${name}` : HOME_LINE;
+}
+/** Start talking about something chosen in Explore, or carry on the call that's already open. */
+function begin(text, where, { keep = false } = {}) {
+  setRoom(where);
+  if (inCall) {
+    if (text) sendUserMessage(text);
+  } else startCall({ first: text, keep });
+}
+/** A letter is answered in writing. It joins the conversation, so she remembers it if they talk. */
+async function sendLetter(letter, signal, onText) {
+  const turns = [...history.filter((m) => m.content !== "(The caller has just joined the video call.)"), { role: "user", content: letter }];
+  showCare(careFor(turns));
+  let answer = "";
+  await streamReply({
+    history: turns,
+    room: { id: "letters" },
+    signal,
+    onText: (t) => {
+      answer += t;
+      const shown = answer.trimStart().replace(/^(?:\[[^\]]{0,12}\]\s*)+/, "");
+      if (shown && !/^\[[^\]]*$/.test(shown)) onText(shown);
+    },
+  });
+  answer = answer.trim().replace(/^(?:\[[^\]]{0,12}\]\s*)+/, "");
+  if (!answer) throw new Error("She couldn’t answer just now. Your letter is still here; try again in a moment.");
+  history = [...turns, { role: "assistant", content: answer }];
+  log.push({ who: "you", text: letter }, { who: "her", text: answer });
+  return answer;
+}
+function readAloud(text) {
+  if (state === "speaking" || state === "thinking") interrupt();
+  stopListening();
+  readyVoice();
+  capYou.textContent = "";
+  setState("thinking");
+  text.replace(/\s+/g, " ").match(SENTENCES)?.forEach((s) => speak(s));
+}
+const rooms = initRooms({ dialog: $("roomDialog"), loadMind, begin, sendLetter, readAloud, getLog: () => log });
+const pauseEars = () => {
+  if (state !== "listening") return;
+  setState("idle"); // she doesn't listen while you're reading or writing
+  stopListening();
+};
+$("exploreBtn").addEventListener("click", () => (pauseEars(), rooms.open("home")));
+$("bookBtn").addEventListener("click", () => (pauseEars(), rooms.open("book")));
+$("roomDialog").addEventListener("close", () => {
+  if (inCall && state === "idle" && micOn && canHear()) startListening();
+});
+
+// ---------- real help, on screen, when someone may need it ----------
+const HELP = {
+  crisis: ["If you might hurt yourself, please reach a person now. In the US:", [["tel:988", "Call 988"], ["sms:988", "Text 988"], ["tel:911", "Emergency: 911"]]],
+  danger: ["If you’re in danger right now, call 911. For someone to talk to and plan with, any time (US):", [["tel:911", "Call 911"], ["tel:18007997233", "Call 1-800-799-7233"], ["sms:88788?body=START", "Text START to 88788"]]],
+  assault: ["You deserve help from someone trained for this, any time (US):", [["tel:18006564673", "Call 1-800-656-4673"], ["tel:911", "Emergency: 911"]]],
+  eating: ["People who understand eating disorders can help (US, weekdays):", [["tel:18666621235", "Call 1-866-662-1235"], ["tel:988", "Any time: 988"]]],
+};
+let careShown = "";
+function showCare(kind) {
+  if (!kind || kind === careShown) return;
+  careShown = kind;
+  const [text, links] = HELP[kind];
+  $("careText").textContent = text;
+  $("careLinks").replaceChildren(
+    ...links.map(([href, textContent]) => Object.assign(document.createElement("a"), { href, textContent })),
+    Object.assign(document.createElement("a"), { href: "https://findahelpline.com", target: "_blank", rel: "noopener", textContent: "Outside the US" }),
+  );
+  $("care").hidden = false;
+}
+$("careClose").addEventListener("click", () => {
+  $("care").hidden = true;
+  careShown = ""; // comes back if it's needed again
+});
+
+// ---------- calm effects ----------
+const wantsCalm = matchMedia("(prefers-reduced-motion: reduce)");
+const calmChoice = () => {
+  try {
+    return localStorage.getItem("lilith.calm");
+  } catch {
+    return null;
+  }
+};
+function applyCalm() {
+  const on = calmChoice() === null ? wantsCalm.matches : calmChoice() === "1";
+  lilith.setCalm(on);
+  $("calmMode").checked = on;
+}
+wantsCalm.addEventListener?.("change", applyCalm);
+$("calmMode").addEventListener("change", (e) => {
+  try {
+    localStorage.setItem("lilith.calm", e.target.checked ? "1" : "0");
+  } catch {
+    /* lasts for this visit only */
+  }
+  lilith.setCalm(e.target.checked);
+});
+applyCalm();
 
 // ---------- reading her wheel from screenshots ----------
 const CHART_MESSAGE = "Here's my chart! What do you see?";
@@ -655,7 +787,7 @@ $("wheelForm").addEventListener("submit", async (e) => {
     $("wheelBtn").textContent = "🔮 Wheel loaded ✓";
     $("wheelDialog").close();
     if (inCall) sendUserMessage(CHART_MESSAGE);
-    else startCall({ showChart: true });
+    else startCall({ first: CHART_MESSAGE });
   } catch (err) {
     if (attempt !== readingChart) return;
     $("wheelNote").textContent = err.message;

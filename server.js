@@ -1,10 +1,16 @@
 import express from "express";
 import Anthropic from "@anthropic-ai/sdk";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { MIND_FILES, makeMind } from "./public/mind.js";
 import { buildMessages, buildParams, DEFAULT_MODEL, REFUSAL_LINE } from "./public/request.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+const mind = makeMind(MIND_FILES.map((f) => {
+  const text = fs.readFileSync(path.join(here, "public", "mind", f), "utf8");
+  return f.endsWith(".json") ? JSON.parse(text) : text;
+}));
 const app = express();
 const client = new Anthropic(); // reads ANTHROPIC_API_KEY (or an `ant auth login` profile)
 
@@ -59,7 +65,7 @@ app.post("/api/chat", async (req, res) => {
   });
   const send = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 
-  const stream = client.messages.stream(buildParams(messages, MODEL));
+  const stream = client.messages.stream(buildParams(messages, mind, { chart: req.body?.chart, room: req.body?.room, model: MODEL }));
 
   let aborted = false;
   res.on("close", () => {

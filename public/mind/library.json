@@ -1,0 +1,266 @@
+[
+ {
+  "id": "lilitu",
+  "title": "Night spirits of Mesopotamia",
+  "kind": "Ancient texts",
+  "words": "lilitu|lilu|ardat|mesopotam\\w*|sumer\\w*|babylon\\w*|ancient|origins?|oldest",
+  "text": "Mesopotamian texts name wind and night spirits called lilu, lilitu and ardat lili. How directly they became the later Lilith is debated: the names are close, but the stories are different.",
+  "group": "Lilith in history"
+ },
+ {
+  "id": "huluppu",
+  "title": "The huluppu tree",
+  "kind": "Ancient text, disputed link",
+  "words": "huluppu|inanna|gilgamesh|enkidu|sumer\\w*|ancient",
+  "text": "In the Sumerian poem Gilgamesh, Enkidu and the Netherworld, Inanna’s tree holds a serpent in its roots, the Anzu bird in its crown, and in its trunk a spirit-maiden some translators called Lilith. Gilgamesh strikes the serpent, and the maiden tears down her house and flees to the wild. Whether she is Lilith is disputed.",
+  "group": "Lilith in history"
+ },
+ {
+  "id": "burney",
+  "title": "The Queen of the Night relief",
+  "kind": "Artifact, disputed",
+  "words": "burney|relief|queen of the night|owls?|plaque|british museum",
+  "text": "The Burney Relief is a Babylonian clay plaque nearly four thousand years old, now in the British Museum: a winged woman with taloned feet, lions and owls. It was long labelled as Lilith. Most scholars now say Ishtar or Ereshkigal.",
+  "group": "Lilith in history"
+ },
+ {
+  "id": "isaiah",
+  "title": "One word in Isaiah",
+  "kind": "Scripture",
+  "words": "isaiah|bible|biblical|scripture|screech|old testament",
+  "text": "The Bible names Lilith at most once, in Isaiah 34:14, among wild creatures in a ruined land. Translators have made the word screech owl, night monster or night creature, or left it as Lilith.",
+  "group": "Lilith in history"
+ },
+ {
+  "id": "genesis",
+  "title": "Two creation stories",
+  "kind": "Scripture and interpretation",
+  "words": "genesis|creation|created|adam|rib|first (?:woman|wife)|eden",
+  "text": "Genesis tells creation twice. In chapter one, man and woman are made together. In chapter two, woman is made from Adam’s side. Later readers asked what became of the first woman, and Lilith’s legend grew in that gap.",
+  "group": "Lilith in history"
+ },
+ {
+  "id": "talmud",
+  "title": "Bowls, amulets and the Talmud",
+  "kind": "Religious tradition and folk practice",
+  "words": "talmud|bowls?|amulets?|jewish|incantation",
+  "text": "The Talmud mentions a lilith with long hair and wings. Aramaic incantation bowls, buried under houses around the fifth to eighth centuries, drive liliths out; some are worded like divorce papers. Later, amulets were hung to protect mothers and newborns.",
+  "group": "Lilith in history"
+ },
+ {
+  "id": "bensira",
+  "title": "The Alphabet of Ben Sira",
+  "kind": "Medieval folklore, probably satire",
+  "words": "ben sira|first wife|adam|eden|angels?|refused|leave|left|senoy|name of god",
+  "text": "This medieval and probably satirical text, from around the eighth to tenth century, is the first to make Lilith Adam’s first wife. Made of the same earth, she refused to lie beneath him, spoke the secret Name of God and flew away. Three angels, Senoy, Sansenoy and Semangelof, found her by the Red Sea and ordered her back. She refused. The text casts her as a danger to newborns.",
+  "group": "Lilith in history"
+ },
+ {
+  "id": "zohar",
+  "title": "Lilith in Kabbalah",
+  "kind": "Religious tradition",
+  "words": "kabbalah|zohar|samael|jewish mystic\\w*|demon\\w*",
+  "text": "Kabbalah, especially the thirteenth-century Zohar, pairs Lilith with Samael as a queen of the dark side. This is where she becomes most demonic, and also most powerful.",
+  "group": "Lilith in history"
+ },
+ {
+  "id": "serpent",
+  "title": "The woman-faced serpent",
+  "kind": "Art and interpretation",
+  "words": "serpent|snake|michelangelo|sistine|apple|fruit|knowledge",
+  "text": "Some medieval and Renaissance art gives Eden’s serpent a woman’s face, as Michelangelo did on the Sistine ceiling, and many people see Lilith in it. Scholars differ. Read symbolically, the serpent offers knowledge, and the question becomes who was afraid of women having it.",
+  "group": "Lilith and Eve"
+ },
+ {
+  "id": "return",
+  "title": "How women took her back",
+  "kind": "Modern history",
+  "words": "feminis\\w*|modern|plaskow|lilith fair|magazine|reclaim\\w*|1970s|today",
+  "text": "In Judith Plaskow’s 1972 story The Coming of Lilith, Lilith and Eve meet over the garden wall and become friends. Lilith magazine began in 1976, and Lilith Fair, the women’s music festival, in 1997. A warning label became a name women chose.",
+  "group": "Lilith and Eve"
+ },
+ {
+  "id": "autonomy",
+  "title": "Why a free woman became a demon",
+  "kind": "Interpretation",
+  "words": "demoni\\w*|autonomy|sexual\\w*|sex|shame\\w*|slut\\w*|desire|patriarch\\w*|control\\w* women|obey|obedien\\w*",
+  "text": "Feminist readers point out what Lilith is punished for: wanting equality, refusing sex on someone else’s terms, and leaving. In many societies women’s sexuality was controlled through law, property and reputation, and stories about dangerous women helped to police it. That is an interpretation of the legend, not proof of why it was written.",
+  "group": "Lilith and Eve"
+ },
+ {
+  "id": "eve",
+  "title": "Lilith and Eve",
+  "kind": "Modern symbolic reading",
+  "words": "eve|sisters?|two halves|complement\\w*|rivals?|enem\\w*|blame\\w*",
+  "text": "Lilith left; Eve reached for knowledge. One is remembered as too independent, the other as the one to blame. A modern reading treats them as complementary rather than as enemies: the wild self who was whole before anyone named her, and the self who woke in a world already named. The work is not choosing between them but introducing them.",
+  "group": "Lilith and Eve"
+ },
+ {
+  "id": "knowledge",
+  "title": "Knowledge, blame and freedom",
+  "kind": "Interpretation",
+  "words": "knowledge|wisdom|blame\\w*|guilt\\w*|original sin|responsib\\w*|freedom",
+  "text": "Eve is offered knowledge and takes it, and for centuries was handed the blame for everything after. Traditions read this very differently: some as the fall, some, including several Gnostic texts, as an awakening. A useful question to keep: which guilt is really yours, and which was handed to you?",
+  "group": "Lilith and Eve"
+ },
+ {
+  "id": "rejected",
+  "title": "The rejected woman",
+  "kind": "Archetype",
+  "words": "reject\\w*|abandon\\w*|dumped|unwanted|not (?:good )?enough|left me|unloved",
+  "text": "The woman who was told she was too much, or not enough, and began to believe it. Her work is to separate what happened to her from what she is worth, and to stop auditioning for people who have already decided.",
+  "group": "Feminine archetypes"
+ },
+ {
+  "id": "independent",
+  "title": "The independent woman",
+  "kind": "Archetype",
+  "words": "independen\\w*|on my own|alone|self[- ]sufficien\\w*|money|financ\\w*",
+  "text": "The woman who can stand alone. Her strength is real; her shadow is believing she must never need anyone. Freedom includes being able to choose closeness, and practical freedom often starts with small plain things: her own account, her own documents, her own people.",
+  "group": "Feminine archetypes"
+ },
+ {
+  "id": "shadow",
+  "title": "The shadow feminine",
+  "kind": "Archetype",
+  "words": "shadow|anger|angry|rage|jealous\\w*|envy|dark side|dark feminine|hidden",
+  "text": "The parts a woman was taught to hide: anger, desire, ambition, envy, refusal. Jung used the word shadow for what we push out of sight. Pushed down, it leaks out sideways. Looked at, it usually turns out to be guarding something.",
+  "group": "Feminine archetypes"
+ },
+ {
+  "id": "mother",
+  "title": "The mother and creator",
+  "kind": "Archetype",
+  "words": "mother\\w*|creat(?:e|or|ive|ing)|children|birth|daughter",
+  "text": "The one who makes life, homes, work and art. Her shadow is pouring until she is empty and calling it love. She is not only for mothers: anything you bring into the world counts.",
+  "group": "Feminine archetypes"
+ },
+ {
+  "id": "rebel",
+  "title": "The rebel and truth-seeker",
+  "kind": "Archetype",
+  "words": "rebel\\w*|truth|question\\w* (?:everything|authority)|defian\\w*|disobey\\w*|rules",
+  "text": "The woman who asks who made the rule and who it serves. Her shadow is fighting so long that she forgets what she is fighting for.",
+  "group": "Feminine archetypes"
+ },
+ {
+  "id": "wise",
+  "title": "The wise woman",
+  "kind": "Archetype",
+  "words": "wise|crone|elder|older|aging|ageing|intuition",
+  "text": "The woman who has stopped needing to win. She trusts what she has lived, knows what she doesn’t know, and can be still. Her shadow is watching from a distance instead of taking part.",
+  "group": "Feminine archetypes"
+ },
+ {
+  "id": "reclaim",
+  "title": "The woman reclaiming her identity",
+  "kind": "Archetype",
+  "words": "identity|who i am|lost myself|find myself|reinvent\\w*|start(?:ing)? over|new life|purpose",
+  "text": "The woman who looks up one day and can’t say what she likes. She rebuilds in small true choices: what she eats, who she calls, what she stops explaining. Identity comes back through use, not through waiting to feel ready.",
+  "group": "Feminine archetypes"
+ },
+ {
+  "id": "blackmoon",
+  "title": "Black Moon Lilith and the other Liliths",
+  "kind": "Astronomy and astrology",
+  "words": "black moon|1181|asteroid|waldemath|dark moon|algol|apogee|lilith in (?:my )?(?:chart|\\w+)|natal",
+  "text": "Black Moon Lilith is not a body but a point: the Moon’s apogee, where its orbit swings farthest from Earth. It circles the zodiac in about eight years and ten months. The mean version is smoothed and the true one wobbles, so two charts can disagree. Asteroid 1181 Lilith is a real rock found in 1927 and named for the composer Lili Boulanger. Dark Moon Lilith was a second moon claimed in 1898 that turned out not to exist. Astrologers read Black Moon Lilith as where you refuse to submit, what you were shamed for, and the power on the other side of exile.",
+  "group": "Lilith in history"
+ },
+ {
+  "group": "What was done to women",
+  "id": "witch",
+  "title": "The witch trials",
+  "kind": "Documented history",
+  "words": "witch\\w*|salem|malleus|burned|hanged",
+  "text": "Between about 1450 and 1750, roughly 40,000 to 60,000 people were executed for witchcraft in Europe; most historians put women at around three quarters or more of them. Heinrich Kramer’s 1487 handbook, the Malleus Maleficarum, claimed witchcraft came from women’s lust. In Salem in 1692, nineteen people were hanged, fourteen of them women, and Giles Corey was pressed to death. Two corrections worth making: the figure of nine million is false, and most historians no longer think midwives and healers were the main targets."
+ },
+ {
+  "group": "What was done to women",
+  "id": "medicine",
+  "title": "Barred from medicine",
+  "kind": "Documented history",
+  "words": "medicine|doctors?|physicians?|healers?|surgeon|midwi\\w*|jacoba|felicie|blackwell|edinburgh seven",
+  "text": "In Paris in 1322, Jacoba Felicie was tried for practicing medicine without a licence, a licence the university would not give a woman. Patients testified that she had cured them when licensed men had not. She was convicted. In 1869 seven women were admitted to study medicine at Edinburgh; the next year a mob tried to block them from an anatomy exam, and the university refused them degrees."
+ },
+ {
+  "group": "What was done to women",
+  "id": "education",
+  "title": "Shut out of education",
+  "kind": "Documented history",
+  "words": "educat\\w*|universit\\w*|college|school|degrees?|oxford|cambridge|study|learn to read",
+  "text": "Women sat the exams long before they could have the degree. Oxford first gave women degrees in 1920. Cambridge waited until 1948, although women had been studying there since the 1860s and 1870s."
+ },
+ {
+  "group": "What was done to women",
+  "id": "property",
+  "title": "A wife owned nothing",
+  "kind": "Documented history",
+  "words": "property|coverture|own(?:ed)? (?:land|nothing|by)|inherit\\w*|credit|bank account|wages|legal rights?",
+  "text": "Under English and American coverture, a married woman’s legal identity was folded into her husband’s: her wages and most of her property became his. Married Women’s Property Acts changed this piece by piece, in Britain notably in 1870 and 1882. In the United States, a law against refusing women credit because of sex or marital status came only in 1974."
+ },
+ {
+  "group": "What was done to women",
+  "id": "marriage",
+  "title": "Marriage without consent",
+  "kind": "Documented history",
+  "words": "marital rape|forced marriage|marry (?:him|against)|married off|consent|wife beating|divorce",
+  "text": "For centuries English law treated a wife’s consent to sex as given once, at the wedding. In England and Wales the courts finally rejected that in 1991. In the United States it was a crime in every state only by 1993, and some states kept exceptions longer. Forced marriage was ordinary law and custom in many societies, and it still happens."
+ },
+ {
+  "group": "What was done to women",
+  "id": "laundries",
+  "title": "The Magdalene Laundries",
+  "kind": "Documented history",
+  "words": "magdalene laundr\\w*|laundr\\w*|ireland|irish|nuns|institution\\w*|cover[- ]?up",
+  "text": "Between 1922 and 1996 more than 10,000 women and girls were held in Ireland’s Magdalene Laundries, convent workhouses, and made to work without pay. The state denied its part for years. A 2013 government report found it had been directly involved in sending about a quarter of them, and the Taoiseach apologized that February."
+ },
+ {
+  "group": "What was done to women",
+  "id": "writing",
+  "title": "Written under a man’s name",
+  "kind": "Documented history",
+  "words": "writ(?:ers?|ing)|author|pseudonym|bront\\w*|pen name|publish\\w*|mendelssohn|compos\\w*|george eliot",
+  "text": "The Brontë sisters published as Currer, Ellis and Acton Bell, because they suspected women were not judged fairly. Mary Ann Evans became George Eliot. Several of Fanny Mendelssohn’s songs were first printed under her brother Felix’s name, and he had discouraged her from publishing."
+ },
+ {
+  "group": "What was done to women",
+  "id": "sorjuana",
+  "title": "Sor Juana, told to be quiet",
+  "kind": "Documented history",
+  "words": "sor juana|mexic\\w*|nun|silenc\\w*|scholar\\w*",
+  "text": "Sor Juana Inés de la Cruz was one of the greatest minds of seventeenth-century Mexico. In 1690 the Bishop of Puebla, writing under a nun’s name, told her to leave worldly study. She answered with a brilliant defense of a woman’s right to learn. Within a few years she had given up her library. How far she was forced is still debated."
+ },
+ {
+  "group": "What was done to women",
+  "id": "science",
+  "title": "Science that forgot them",
+  "kind": "Documented history",
+  "words": "scien\\w*|franklin|meitner|dna|nobel|credit|stole\\w*|eras\\w*|bell burnell|physics|discover\\w*|matilda",
+  "text": "Rosalind Franklin’s X-ray photograph helped reveal the shape of DNA; it was shown to James Watson without her knowledge, and she had died before the 1962 Nobel Prize went to three men. Lise Meitner helped explain nuclear fission and was left out when Otto Hahn received the 1944 chemistry prize. Jocelyn Bell Burnell found the first pulsars as a student; the 1974 prize went to her supervisor and a colleague."
+ },
+ {
+  "group": "What was done to women",
+  "id": "hypatia",
+  "title": "Hypatia of Alexandria",
+  "kind": "Documented history",
+  "words": "hypatia|alexandria|philosoph\\w*|mathemat\\w*",
+  "text": "Hypatia taught mathematics and philosophy in Alexandria and advised powerful men in public. In 415 a Christian mob killed her during a political fight between the city’s governor and its bishop. Historians argue about how much was religion, politics or her being a woman. She was a scholar with students who adored her, not only a death."
+ },
+ {
+  "group": "What was done to women",
+  "id": "vote",
+  "title": "The vote, and what it cost",
+  "kind": "Documented history",
+  "words": "suffrag\\w*|vot(?:e|es|ing)|force[- ]fe\\w*|emily davison|night of terror|pankhurst",
+  "text": "British suffragettes on hunger strike were force-fed in prison. In November 1917, guards at the Occoquan workhouse in Virginia beat and chained American women jailed for picketing the White House. The Nineteenth Amendment came in 1920, but many Black women in the South were kept from voting until the Voting Rights Act of 1965."
+ },
+ {
+  "group": "What was done to women",
+  "id": "steril",
+  "title": "Sterilized without consent",
+  "kind": "Documented history",
+  "words": "sterili\\w*|eugenic\\w*|carrie buck|buck v|puerto ric\\w*|relf",
+  "text": "In 1927 the US Supreme Court, in Buck v. Bell, allowed Virginia to sterilize Carrie Buck, a young woman labelled unfit after she had been raped. Tens of thousands of Americans were sterilized under such laws, and women who were poor, disabled, Black, Latina or Native were hit hardest."
+ }
+]

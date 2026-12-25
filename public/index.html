@@ -59,7 +59,17 @@
         </div>
       </header>
 
-      <button id="wheelBtn" class="wheel-btn" type="button">🔮 Read my wheel</button>
+      <nav class="pills" aria-label="Explore">
+        <button id="exploreBtn" class="wheel-btn" type="button">✦ Explore</button>
+        <button id="wheelBtn" class="wheel-btn" type="button">🔮 Read my wheel</button>
+        <button id="bookBtn" class="wheel-btn" type="button">📖 Book</button>
+      </nav>
+
+      <aside id="care" class="care" role="alert" hidden>
+        <button id="careClose" type="button" aria-label="Close">✕</button>
+        <p id="careText"></p>
+        <div id="careLinks"></div>
+      </aside>
 
       <!-- Status and captions always sit below her chin, never over her face -->
       <div class="band">
@@ -125,6 +135,10 @@
         <input type="checkbox" id="aiMode" />
         <span><strong>🤖 AI vs AI mode</strong> · let Lilith talk with another AI (like Medusa) playing on this same phone. She hears through the speaker, waits longer before answering, and lets go of the microphone while she talks.</span>
       </label>
+      <label class="toggle-row">
+        <input type="checkbox" id="calmMode" />
+        <span><strong>🕯️ Calm effects</strong> · a still glow instead of moving flames and sparks.</span>
+      </label>
       <p class="fine">Keys are stored only in this browser and sent only to <code>api.anthropic.com</code> and <code>api.groq.com</code>, on your own accounts. Groq is free. Anthropic keys: <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>.</p>
       <div class="key-actions">
         <button type="button" id="forgetKey" class="link">Forget saved keys</button>
@@ -133,6 +147,16 @@
         <button value="ok" class="primary">Save &amp; call</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- Explore: rooms, letters, library, book -->
+  <dialog id="roomDialog" class="key-dialog room-dialog" aria-labelledby="roomTitle">
+    <header>
+      <button type="button" class="room-back" aria-label="Back to Explore">‹</button>
+      <h2 id="roomTitle">Explore with Lilith</h2>
+      <button type="button" class="room-close" aria-label="Close">✕</button>
+    </header>
+    <div class="room-body"></div>
   </dialog>
 
   <!-- Her chart, from screenshots -->
