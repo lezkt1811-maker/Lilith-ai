@@ -3,7 +3,7 @@ import { CloudEars } from "./ears.js";
 import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey, KeyError, serverInfo, serverUrl, warmup } from "./claude.js";
 import { fixHeard, sayable } from "./say.js";
 import { careFor, provokes, remembers } from "./mind.js";
-import { getBanter, notNow, setBanter, spareLine, splitLater } from "./banter.js";
+import { getBanter, hushed, serious, setBanter, spareLine, splitLater } from "./banter.js";
 import { initRooms } from "./rooms.js";
 import { Voice, getCloudKey, setCloudKey, getVolume, setSpeaks, voiceSaved, canAskFaster } from "./voice.js";
 
@@ -85,7 +85,7 @@ voice.onSlow = () => {
 };
 // How she's speaking right now: one of the STYLES in voice.js, chosen once for each reply.
 let style = "everyday";
-const SAD = /\b(?:lonely|alone|sad|cry(?:ing)?|cried|heartbroken|heartbreak|broke up|break ?up|divorc\w*|griev\w*|grief|died|passed away|miss (?:him|her|them)|anxious|anxiety|depress\w*|overwhelmed|exhausted|ashamed|worthless|hopeless|betrayed|cheat(?:ed|ing) on|hurt(?:s|ing)?|scared|afraid|struggling)\b/i;
+const SAD = /\b(?:lonely|alone|sad|cry(?:ing)?|cried|heartbroken|heartbreak|broke up|break ?up|divorc\w*|griev\w*|grief|died|passed away|miss (?:him|her|them)|anxious|anxiety|depress\w*|overwhelmed|exhausted|ashamed|worthless|hopeless|feel(?:ing)? (?:so )?(?:lost|empty|numb|down|low|broken)|betrayed|cheat(?:ed|ing) on|hurt(?:s|ing)?|scared|afraid|struggling)\b/i;
 const SKY = /\b(?:astrolog\w*|ophiuchus|serpent bearer|zodiac|horoscope|birth chart|my chart|my wheel|natal|constellations?|rising|ascendant|moon|planets?|retrograde|aries|taurus|gemini|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces|sun sign|13(?:th)? (?:signs?|houses?)|thirteen(?:th)? (?:signs?|houses?)|star ?chart)\b/i;
 const DEEP = /\b(?:meaning of|purpose|soul|fate|destiny|free will|truth|death|afterlife|eternity|exist(?:ence)?|consciousness|shadow|god(?:dess)?|creation|good and evil|who am i|philosoph\w*|wisdom)\b/i;
 function styleFor(text, { care, angry }) {
@@ -512,7 +512,7 @@ async function sendUserMessage(text) {
       history,
       snapshot: snapshot(),
       chart,
-      room: banter.on ? { ...room, humor: banter.level } : room,
+      room: banter.on ? { ...room, humor: heavy() ? 9 : banter.level } : room,
       signal: ctrl.signal,
       onText: (data) => {
         if (abortCtrl !== ctrl) return;
@@ -649,9 +649,9 @@ const quietNow = () =>
   (state === "listening" || state === "idle") && replyDone && !pendingUtterances && !voice.playing &&
   !ears.speaking && !document.hidden && !document.querySelector("dialog[open]") && !$("typeInput").value.trim() &&
   $("care").hidden && performance.now() - lastTouch > banter.delay * 1000;
-const jokesFit = () =>
-  !/^none\b/i.test(forLater) && !careFor(history) && !notNow(history) &&
-  !history.filter((m) => m.role === "user").slice(-3).some((m) => SAD.test(m.content) || remembers(m.content));
+/** Something sad or serious came up in the last few messages. */
+const heavy = () => history.filter((m) => m.role === "user").slice(-4).some((m) => SAD.test(m.content) || serious(m.content));
+const jokesFit = () => !/^none\b/i.test(forLater) && !careFor(history) && !heavy() && !hushed(history) && !remembers(history.at(-2)?.content || "");
 
 async function buttIn() {
   if (gettingReady || !quietNow() || !jokesFit()) return;
