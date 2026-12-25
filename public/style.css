@@ -28,13 +28,13 @@ body {
 #stage { position: absolute; inset: 0; }
 .panel {
   flex: none; max-height: 66dvh; overflow-y: auto; scrollbar-width: none;
-  display: flex; flex-direction: column; align-items: center; gap: 7px;
-  padding: 8px 12px max(10px, env(safe-area-inset-bottom)); border-top: 1px solid #ffffff14;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 6px 12px max(8px, env(safe-area-inset-bottom)); border-top: 1px solid #ffffff14;
 }
 .panel > * { flex: none; }
 .talk { width: 100%; display: flex; justify-content: center; align-items: center; gap: 12px; }
 /* room for two lines of hers and one of yours, so her picture doesn't jump as you talk */
-.in-call .talk { min-height: 66px; }
+.in-call .talk { min-height: 62px; }
 .call.cc-off:not(.cam-on) .talk { display: none; }
 /* wider than tall: her picture on one side, the panel on the other */
 @media (min-aspect-ratio: 1/1) {
@@ -343,6 +343,16 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 .live-row input { min-width: 0; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid #ffffff30; background: #140805ee; color: var(--text); font-size: 16px; }
 .live-row button { border: 0; border-radius: 14px; background: var(--neon-pink); color: #fff; font-size: 18px; }
 .transport button { white-space: nowrap; }
-/* during a call her picture gets the room */
+.row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.tag .ai { color: var(--muted); font-weight: 400; }
+.show .tag .ai { display: none; }
+.more-btn { display: none; min-height: 40px; padding: 0 13px; border-radius: 999px; border: 1px solid #ffffff30; cursor: pointer; background: #140805d9; color: #fff; font: 600 14px system-ui, sans-serif; white-space: nowrap; }
+.more-btn:focus-visible { outline: 2px solid var(--neon-teal); outline-offset: 2px; }
+/* during a call her picture gets the room: the extras open with "More" */
 .in-call .chart-link { display: none; }
+.in-call .more-btn { display: block; }
+.in-call:not(.more) :is(.pills, .disclaimer) { display: none; }
+.show .more-btn { display: none; }
+@media (max-width: 420px) { .in-call .row, .in-call .transport { gap: 6px; } .in-call .transport button { padding: 0 11px; } }
 @media (max-height: 700px) { .in-call .disclaimer { font-size: 10.5px; } .panel { gap: 5px; padding-top: 6px; } .wheel-btn, .transport button { min-height: 38px; } }
+@media (orientation: landscape) and (max-width: 900px) { .topbar .tag .muted { display: none; } }

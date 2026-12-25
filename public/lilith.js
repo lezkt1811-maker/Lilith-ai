@@ -15,7 +15,6 @@ const F = {
   h: 1500,
   focus: { x: 534, y: 480 }, // kept in the middle of the screen, left to right
   face: { top: 0, bottom: 648 }, // horn tips to just under the chin, jaw open: always in view
-  closeUp: 720, // held upright, show about this much of the painting's width (all four horns)
   pivotY: 1200, // her head sways around this point (the chest)
   crown: { x: 531, y: 215, r: 62 }, // the crescent moon
   fire: { x: 108, y: 780, r: 150 },
@@ -302,35 +301,33 @@ export class Lilith {
     this.canvas.height = Math.round(this.ch * dpr);
     this.dpr = dpr;
 
-    // Fill the frame, from the tips of her horns to just under her chin or lower.
+    // Show the whole painting, horns to waist, whenever the frame is tall enough for it. In a short
+    // frame (typing, with the keyboard up) keep her face a good size and let the bottom go.
     const face = F.face;
-    const cover = Math.max(this.cw / F.w, this.ch / F.h) * 1.04; // a little extra hides the sway
+    const whole = this.ch / (F.h - face.top - 25);
     const fits = this.ch / (face.bottom - face.top);
-    this.s = Math.min(Math.max(cover, this.cw / F.closeUp), fits);
+    this.s = Math.min(Math.max(whole, (this.cw * 0.86) / F.w), fits);
     const s = this.s;
     const iw = F.w * s;
     const ox = this.cw / 2 - F.focus.x * s;
     this.ox = iw >= this.cw ? Math.min(0, Math.max(this.cw - iw, ox)) : (this.cw - iw) / 2;
     this.oy = (face.top - 7) * s; // the top edge stays out of sight as she sways
 
-    // Where the painting is narrower than the screen, melt its sides into the backdrop.
-    this.sides = null;
-    if (iw < this.cw - 1 && this.backdrop) {
-      const c = (this.sides = makeCanvas(Math.round(this.cw), Math.round(this.ch)));
-      const g = c.getContext("2d");
-      const at = (x) => Math.min(1, Math.max(0, x / this.cw));
-      const fade = iw * 0.08;
-      const grad = g.createLinearGradient(0, 0, this.cw, 0);
-      grad.addColorStop(0, "#000");
-      grad.addColorStop(at(this.ox + 8), "#000");
-      grad.addColorStop(at(this.ox + fade), "transparent");
-      grad.addColorStop(at(this.ox + iw - fade), "transparent");
-      grad.addColorStop(at(this.ox + iw - 8), "#000");
-      grad.addColorStop(1, "#000");
-      g.fillStyle = grad;
-      g.fillRect(0, 0, c.width, c.height);
-      g.globalCompositeOperation = "source-in";
-      g.drawImage(this.backdrop, 0, 0, c.width, c.height);
+    // Where the painting is narrower than the frame, its burning edges carry on to the sides (see mirrorSides).
+    this.gap = iw < this.cw - 1 ? this.ox + 7 : 0;
+  }
+
+  /** Continues the finished picture past its left and right edges, like a folded mirror. */
+  mirrorSides(ctx) {
+    const { gap, cw, ch, dpr } = this;
+    const w = Math.min(gap, cw / 2 - gap);
+    if (gap <= 0 || w <= 0) return;
+    for (const [from, to] of [[gap, gap], [cw - gap - w, cw - gap]]) {
+      ctx.save();
+      ctx.translate(to, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(this.canvas, from * dpr, 0, w * dpr, ch * dpr, from === gap ? 0 : -w, 0, w, ch);
+      ctx.restore();
     }
   }
 
@@ -412,7 +409,7 @@ export class Lilith {
 
     ctx.restore();
 
-    if (this.sides) ctx.drawImage(this.sides, 0, 0, this.cw, this.ch);
+    this.mirrorSides(ctx);
 
     // 6. floating embers
     this.drawEmbers(ctx, dt);

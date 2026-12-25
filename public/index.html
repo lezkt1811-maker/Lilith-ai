@@ -26,8 +26,8 @@
       } catch {}
     })();
   </script>
-  <script type="importmap">{"imports":{"./app.js":"./app.js?v=89eb439e","./banter.js":"./banter.js?v=89eb439e","./bench-worker.js":"./bench-worker.js?v=89eb439e","./chart.js":"./chart.js?v=89eb439e","./claude.js":"./claude.js?v=89eb439e","./config.js":"./config.js?v=89eb439e","./ears.js":"./ears.js?v=89eb439e","./fire.js":"./fire.js?v=89eb439e","./kokoro-worker.js":"./kokoro-worker.js?v=89eb439e","./lilith.js":"./lilith.js?v=89eb439e","./lips.js":"./lips.js?v=89eb439e","./mesh.js":"./mesh.js?v=89eb439e","./mind.js":"./mind.js?v=89eb439e","./request.js":"./request.js?v=89eb439e","./rooms.js":"./rooms.js?v=89eb439e","./say.js":"./say.js?v=89eb439e","./sky.js":"./sky.js?v=89eb439e","./voice.js":"./voice.js?v=89eb439e"}}</script>
-  <link rel="stylesheet" href="style.css?v=320f1b80" />
+  <script type="importmap">{"imports":{"./app.js":"./app.js?v=f4effe04","./banter.js":"./banter.js?v=f4effe04","./chart.js":"./chart.js?v=f4effe04","./claude.js":"./claude.js?v=f4effe04","./config.js":"./config.js?v=f4effe04","./ears.js":"./ears.js?v=f4effe04","./fire.js":"./fire.js?v=f4effe04","./kokoro-worker.js":"./kokoro-worker.js?v=f4effe04","./lilith.js":"./lilith.js?v=f4effe04","./lips.js":"./lips.js?v=f4effe04","./mesh.js":"./mesh.js?v=f4effe04","./mind.js":"./mind.js?v=f4effe04","./request.js":"./request.js?v=f4effe04","./rooms.js":"./rooms.js?v=f4effe04","./say.js":"./say.js?v=f4effe04","./sky.js":"./sky.js?v=f4effe04","./voice.js":"./voice.js?v=f4effe04"}}</script>
+  <link rel="stylesheet" href="style.css?v=ade954ed" />
   <link rel="preload" as="image" href="lilith.jpg?v=8d7015c2" />
   <!-- open connections early so her first reply and voice start faster -->
   <link rel="preconnect" href="https://api.anthropic.com" crossorigin />
@@ -39,7 +39,7 @@
     <header class="topbar">
       <div class="tag">
         <span class="live"></span>
-        Lilith <span class="muted">· the first to say no</span>
+        Lilith <span class="ai">· AI</span> <span class="muted">· the first to say no</span>
       </div>
       <div class="top-right">
         <button id="voiceBtn" class="key-btn" type="button" title="Her voice and mood" aria-label="Her voice and mood">🔊</button>
@@ -77,11 +77,15 @@
         </div>
       </div>
 
+      <div class="row">
       <div class="transport" id="transport">
         <button id="sayBtn" type="button" hidden>🔊 Speak</button>
         <button id="pauseBtn" type="button" hidden>⏸ Pause</button>
         <button id="fireBtn" type="button" aria-pressed="false" aria-label="Fire her up">🔥 Fire</button>
         <button id="stopBtn" type="button" hidden>⏹ Stop</button>
+      </div>
+        <a class="chart-link" href="https://starchart13.com" target="_blank" rel="noopener">🔮 Run your 13-sign chart</a>
+        <button id="moreBtn" class="more-btn" type="button" aria-expanded="false">✦ More</button>
       </div>
 
       <!-- Live show (add ?live to the address): the host passes her viewers' comments -->
@@ -109,7 +113,6 @@
         <button id="bookBtn" class="wheel-btn" type="button">📖 Book</button>
       </nav>
 
-      <a class="chart-link" href="https://starchart13.com" target="_blank" rel="noopener">🔮 Run your 13-sign chart</a>
 
       <div class="disclaimer">You’re talking to an AI. It can make mistakes, and chats may be reviewed. Don't share private details.</div>
 
@@ -179,10 +182,8 @@
     <button type="button" id="hearVoice" class="wide-btn">▶ Hear her</button>
     <p id="soundNote" class="fine" role="status"></p>
     <p class="fine">No sound? Turn up your phone's media volume while she's talking, and check that Bluetooth isn't sending her somewhere else.</p>
-    <button type="button" id="faster" class="wide-btn">⚡ Make her voice faster (310 MB, one time, use Wi-Fi)</button>
-    <p id="fasterNote" class="fine" role="status"></p>
     <p id="speedNote" class="fine"></p>
-    <p class="fine">Her voice is free and made on your own device. It downloads once, about 92 MB.</p>
+    <p class="fine">Her voice is free and made on your own device. It downloads once, about 96 MB.</p>
     <h3 class="set-title">😏 Uninvited Commentary Mode</h3>
     <label class="toggle-row">
       <input type="checkbox" id="banterOn" />
@@ -238,6 +239,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=89eb439e"></script>
+  <script type="module" src="app.js?v=f4effe04"></script>
 </body>
 </html>
