@@ -1,8 +1,8 @@
 // Cloudflare settings for Lilith's free brain.
 // Deploy: npx wrangler deploy
 {
-  "name": "lilith-call",
-  "main": "worker/lilith-call.js",
+  "name": "lilith-ai",
+  "main": "worker/lilith-worker.js",
   "compatibility_date": "2026-07-01",
   "keep_vars": true,
   "observability": { "enabled": true },
