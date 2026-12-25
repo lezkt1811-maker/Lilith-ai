@@ -14,11 +14,11 @@ const CLOUD_KEY_STORE = "lilith.groqKey";
 
 /** How she speaks about different things: pace, loudness, and the breath after each sentence (seconds). */
 export const STYLES = {
-  everyday: { speed: 1.04, gain: 1, pause: 0.2 }, // warm, conversational
-  wrath: { speed: 1.1, gain: 1.18, pause: 0.14 }, // wrongs done to women: forceful
-  stars: { speed: 0.95, gain: 1, pause: 0.36 }, // astrology: measured, mystical
-  comfort: { speed: 0.94, gain: 0.9, pause: 0.36 }, // support: gentle
-  deep: { speed: 0.96, gain: 0.97, pause: 0.42 }, // philosophy: slow, reflective
+  everyday: { speed: 1.14, gain: 1, pause: 0.14 }, // warm, conversational
+  wrath: { speed: 1.18, gain: 1.18, pause: 0.1 }, // wrongs done to women: forceful
+  stars: { speed: 1.06, gain: 1, pause: 0.2 }, // astrology: measured, mystical
+  comfort: { speed: 1.0, gain: 0.9, pause: 0.26 }, // support: gentle
+  deep: { speed: 1.05, gain: 0.97, pause: 0.24 }, // philosophy: slow, reflective
 };
 const LOUDNESS = 0.11; // every line is brought to the same level before its style is applied
 const WAIT_FOR_VOICE = 6000; // ms to hold a sentence while her voice downloads, before captions take over
@@ -47,14 +47,12 @@ export const getSpeaks = () => store.get("lilith.speaks") !== "0";
 export const setSpeaks = (on) => store.set("lilith.speaks", on ? "1" : "0");
 /** Her voice has been downloaded to this device before. */
 export const voiceSaved = () => store.get("lilith.voiceSaved") === "1";
-// If the page died while trying the faster version, this phone can't take it: don't try again.
+// The graphics chip makes her voice fastest: "yes" it works here, "no" it doesn't, "" not tried yet.
+// If the page died while trying it, this device can't take it: don't try again.
 if (store.get("lilith.gpuTrying")) {
   store.set("lilith.gpuTrying", "");
-  store.set("lilith.gpuVoice", "no");
+  store.set("lilith.gpu", "no");
 }
-const wantsFaster = () => store.get("lilith.gpuVoice") === "1";
-/** The faster version hasn't been downloaded or ruled out here yet. */
-export const canAskFaster = () => !!navigator.gpu && !store.get("lilith.gpuVoice");
 
 // ---------------- the engine (runs in kokoro-worker.js) ----------------
 class KokoroClient {
@@ -84,11 +82,17 @@ class KokoroClient {
       const m = e.data;
       if (m.type === "ready") {
         this.ready = true;
+        store.set("lilith.gpuTrying", "");
         store.set("lilith.voiceSaved", "1");
+        self.caches?.open("transformers-cache").then((c) => c.keys().then((ks) => ks.forEach((k) => /model_(quantized|fp16)\.onnx/.test(k.url) && c.delete(k)))).catch(() => {}); // her old voice file, to free the space
         this.resolveReady();
         this.onstatus?.(m);
-      } else if (m.type === "progress" || m.type === "upgraded" || m.type === "upgrade-skipped") {
-        if (m.type !== "progress") store.set("lilith.gpuTrying", "");
+      } else if (m.type === "progress" || m.type === "upgrading" || m.type === "upgraded" || m.type === "upgrade-skipped") {
+        if (m.type === "upgrading") store.set("lilith.gpuTrying", "1");
+        else if (m.type !== "progress") {
+          store.set("lilith.gpuTrying", "");
+          store.set("lilith.gpu", m.type === "upgraded" ? "yes" : "no");
+        }
         this.onstatus?.(m);
       } else if (m.type === "error") {
         this.fail(m.message, m);
@@ -106,7 +110,10 @@ class KokoroClient {
     this.startWorker();
     if (this.loading || !this.worker) return;
     this.loading = true;
-    this.worker.postMessage({ type: "load", allowGpu: wantsFaster() });
+    const known = store.get("lilith.gpu");
+    const small = navigator.deviceMemory && navigator.deviceMemory < 4; // not enough room for both versions
+    if (known === "yes") store.set("lilith.gpuTrying", "1");
+    this.worker.postMessage({ type: "load", gpu: small ? "no" : known });
   }
   fail(message, extra = {}) {
     this.failed = true;
@@ -118,13 +125,6 @@ class KokoroClient {
   whenReady() {
     this.load();
     return this.readyPromise;
-  }
-  /** Downloads the bigger, faster version for phones with a capable graphics chip. */
-  faster() {
-    store.set("lilith.gpuVoice", "1");
-    store.set("lilith.gpuTrying", "1");
-    this.load();
-    this.worker?.postMessage({ type: "load", allowGpu: true });
   }
   generate(text, speed) {
     return new Promise((resolve, reject) => {
@@ -166,7 +166,6 @@ export class Voice {
     // seconds of work for each second of speech here, remembered from last time; phones start with a guess
     this.slowness = Number(store.get("lilith.slowness")) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 1.1 : 0);
     this.onSilent = null; // called when she speaks but can't be heard, with the reason
-    this.onSlow = null; // called once if this device makes her voice slower than she talks
     this.timers = new Set();
     this.kokoro = new KokoroClient();
   }
@@ -273,7 +272,6 @@ export class Voice {
       this.slowness = this.slowness ? this.slowness * 0.5 + made.slowness * 0.5 : made.slowness;
       store.set("lilith.slowness", this.slowness.toFixed(2));
       this.slowCount = (this.slowCount || 0) + 1;
-      if (this.slowCount === 2 && this.slowness > 0.9) this.onSlow?.(this.slowness);
     }
     let track = null;
     try {

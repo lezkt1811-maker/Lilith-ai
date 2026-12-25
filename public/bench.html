@@ -1,7 +1,0 @@
-<!doctype html><meta charset="utf-8"><title>bench</title><pre id="o">starting</pre>
-<script>if(!crossOriginIsolated&&navigator.serviceWorker)navigator.serviceWorker.register("./coi-sw.js").then(()=>navigator.serviceWorker.ready).then(()=>setTimeout(()=>location.reload(),500))</script>
-<script type="module">
-if(crossOriginIsolated||!navigator.serviceWorker){
-const w=new Worker(new URL("./bench-worker.js",location.href),{type:"module"});
-w.onmessage=e=>o.textContent+="\n"+e.data;w.onerror=e=>o.textContent+="\nERR "+e.message;w.postMessage(new URLSearchParams(location.search).get("d")||"q8,fp16")}
-</script>

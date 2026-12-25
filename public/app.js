@@ -5,7 +5,7 @@ import { fixHeard, sayable } from "./say.js";
 import { careFor, provokes, remembers } from "./mind.js";
 import { getBanter, hushed, joking, serious, setBanter, spareLine, splitLater } from "./banter.js";
 import { initRooms } from "./rooms.js";
-import { Voice, getCloudKey, setCloudKey, getVolume, setSpeaks, voiceSaved, canAskFaster } from "./voice.js";
+import { Voice, getCloudKey, setCloudKey, getVolume, setSpeaks, voiceSaved } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
 const call = $("call");
@@ -85,14 +85,6 @@ function note(text, ms = 5000, important = false) {
 
 // ---------- speech output ----------
 const voice = new Voice();
-voice.onSlow = () => {
-  if (!canAskFaster()) return;
-  // On Wi-Fi, fetch the faster version by herself. On mobile data, it's the visitor's choice.
-  if (navigator.connection?.type === "wifi" && !navigator.connection.saveData) {
-    note("Speeding up her voice for this phone…", 5000);
-    voice.kokoro.faster();
-  } else note("Her voice is slow on this phone · on Wi-Fi, tap 🔊 then ⚡", 9000, true);
-};
 let toldSilent = 0;
 voice.onSilent = (why) => {
   if (performance.now() - toldSilent < 20000) return;
@@ -463,7 +455,7 @@ function thinkAloud(ctrl) {
     if (!ready.length) return;
     lastAside = ready[Math.floor(Math.random() * ready.length)];
     speak(lastAside, { aside: true });
-  }, 300);
+  }, 900); // her answer usually opens with a recorded line, well before this
 }
 let slowestStart = 3; // seconds her last answer took to start (assume slow at first)
 let turnStart = 0; // when you finished talking, to measure how fast she answers
@@ -761,6 +753,11 @@ const pauseEars = () => {
   setState("idle"); // she doesn't listen while you're reading or writing
   stopListening();
 };
+const more = (open) => {
+  call.classList.toggle("more", open);
+  $("moreBtn").setAttribute("aria-expanded", String(open));
+};
+$("moreBtn").addEventListener("click", () => more(!call.classList.contains("more")));
 $("exploreBtn").addEventListener("click", () => (pauseEars(), rooms.open("home")));
 $("bookBtn").addEventListener("click", () => (pauseEars(), rooms.open("book")));
 $("roomDialog").addEventListener("close", () => {
@@ -984,17 +981,12 @@ let voiceReady = false;
 function preloadVoice() {
   voice.preload((s) => {
     if (s.type === "progress" && s.phase !== "gpu" && !voiceReady) note(`Loading Lilith's voice… ${s.progress}% (one time only)`, 4000);
-    else if (s.type === "progress" && s.phase === "gpu") fasterNote(`Downloading… ${s.progress}%`);
     else if (s.type === "upgraded") {
-      fasterNote("Done. She answers faster on this phone now.");
+      console.info(`voice now on the graphics chip: ${s.warmupMs}ms, was ${s.before}ms`);
+      note("Her voice just got faster ⚡", 3000);
       voice.slowness = 0; // measured again from her next words
     } else if (s.type === "upgrade-skipped") {
-      console.info("GPU voice not used:", s);
-      const never = /not faster|no WebGPU|silent audio/.test(s.message);
-      try {
-        never ? localStorage.setItem("lilith.gpuVoice", "no") : localStorage.removeItem("lilith.gpuVoice");
-      } catch {}
-      fasterNote(never ? "This phone is already as fast as it can go." : "That didn't finish. Her voice still works as before.");
+      console.info("graphics chip not used:", s.message);
     } else if (s.type === "ready") {
       voiceReady = true;
       console.info(`voice ready on ${s.device} (${s.threads} thread${s.threads === 1 ? "" : "s"}), warm-up ${s.warmupMs}ms`);
@@ -1024,7 +1016,6 @@ $("voiceBtn").addEventListener("click", () => {
   $("speedNote").textContent = voice.slowCount ? `On this phone, 1 second of speech takes her ${voice.slowness.toFixed(1)} seconds to make.` : "";
   $("banterDelay").value = String(banter.delay);
   $("banterLevel").value = String(banter.level);
-  $("faster").hidden = !canAskFaster();
   $("voiceDialog").showModal();
 });
 document.querySelector(".top-right").addEventListener("click", (e) => e.stopPropagation()); // or the tap would interrupt her
@@ -1043,13 +1034,6 @@ $("hearVoice").addEventListener("click", () => {
   voice.unlock();
   for (const line of ["They told you I was a warning.", "I'd call it an invitation."])
     voice.speak(line, { onlevel: (level, shape) => lilith.setLevel(level, shape) }, "everyday", true);
-});
-const fasterNote = (text) => ($("fasterNote").textContent = text);
-$("faster").addEventListener("click", () => {
-  $("faster").hidden = true;
-  fasterNote("Starting…");
-  preloadVoice();
-  voice.kokoro.faster();
 });
 
 // Speak, Pause and Stop, beside her captions

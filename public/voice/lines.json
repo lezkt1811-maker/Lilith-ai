@@ -58,5 +58,197 @@
  "Give me a moment.": {
   "file": "15.mp3",
   "phonemes": "ɡˈɪv mˌiː ɐ mˈoʊmənt."
+ },
+ "Oh, this should be good.": {
+  "file": "16.mp3",
+  "phonemes": "ˈoʊ, ðɪs ʃˌʊd biː ɡˈʊd."
+ },
+ "Well, look at you.": {
+  "file": "17.mp3",
+  "phonemes": "wˈɛl, lˈʊk æt juː."
+ },
+ "Now that is interesting.": {
+  "file": "18.mp3",
+  "phonemes": "nˈaʊ ðæt ɪz ˈɪntɹɛstɪŋ."
+ },
+ "Careful, I like that.": {
+  "file": "19.mp3",
+  "phonemes": "kˈɛɹfəl, aɪ lˈaɪk ðˈæt."
+ },
+ "Go on, then.": {
+  "file": "20.mp3",
+  "phonemes": "ɡˌoʊ ˈɔn, ðˈɛn."
+ },
+ "Oh, I have opinions.": {
+  "file": "21.mp3",
+  "phonemes": "ˈoʊ, aɪ hæv əpˈɪniənz."
+ },
+ "Well, that escalated.": {
+  "file": "22.mp3",
+  "phonemes": "wˈɛl, ðæt ˈɛskɐlˌeɪɾᵻd."
+ },
+ "You had my attention already.": {
+  "file": "23.mp3",
+  "phonemes": "juː hæd maɪ ɐtˈɛnʃən ɔːlɹˈɛdi."
+ },
+ "Bold of you.": {
+  "file": "24.mp3",
+  "phonemes": "bˈoʊld ʌv juː."
+ },
+ "I was hoping you'd ask.": {
+  "file": "25.mp3",
+  "phonemes": "aɪ wʌz hˈoʊpɪŋ juːd ˈæsk."
+ },
+ "Now you're talking.": {
+  "file": "26.mp3",
+  "phonemes": "nˈaʊ jʊɹ tˈɔːkɪŋ."
+ },
+ "Oh, come closer.": {
+  "file": "27.mp3",
+  "phonemes": "ˈoʊ, kˈʌm klˈoʊsɚ."
+ },
+ "Tell me everything.": {
+  "file": "28.mp3",
+  "phonemes": "tˈɛl mˌiː ˈɛvɹɪθˌɪŋ."
+ },
+ "That's a very good question.": {
+  "file": "29.mp3",
+  "phonemes": "ðæts ɐ vˈɛɹi ɡˈʊd kwˈɛstʃən."
+ },
+ "Ha, fair enough.": {
+  "file": "30.mp3",
+  "phonemes": "hˈɑː, fˈɛɹ ɪnˈʌf."
+ },
+ "Honestly, same.": {
+  "file": "31.mp3",
+  "phonemes": "ˈɑːnɪstli, sˈeɪm."
+ },
+ "Oh, absolutely not.": {
+  "file": "32.mp3",
+  "phonemes": "ˈoʊ, ˌæbsəlˈuːtli nˈɑːt."
+ },
+ "Yes, and proudly.": {
+  "file": "33.mp3",
+  "phonemes": "jˈɛs, ænd pɹˈaʊdli."
+ },
+ "No, and I checked.": {
+  "file": "34.mp3",
+  "phonemes": "nˈoʊ, ænd aɪ tʃˈɛkt."
+ },
+ "Let me be plain.": {
+  "file": "35.mp3",
+  "phonemes": "lˈɛt mˌiː biː plˈeɪn."
+ },
+ "Here's what I know.": {
+  "file": "36.mp3",
+  "phonemes": "hˈɪɹz wʌt aɪ nˈoʊ."
+ },
+ "Here's the short version.": {
+  "file": "37.mp3",
+  "phonemes": "hˈɪɹz ðə ʃˈɔːɹt vˈɜːʒən."
+ },
+ "That one has teeth.": {
+  "file": "38.mp3",
+  "phonemes": "ðˈætwˌʌn hɐz tˈiːθ."
+ },
+ "I love this question.": {
+  "file": "39.mp3",
+  "phonemes": "aɪ lˈʌv ðɪs kwˈɛstʃən."
+ },
+ "Oh, sweet disaster.": {
+  "file": "40.mp3",
+  "phonemes": "ˈoʊ, swˈiːt dɪzˈæstɚ."
+ },
+ "Well, someone had to say it.": {
+  "file": "41.mp3",
+  "phonemes": "wˈɛl, sˈʌmwʌn hædtə sˈeɪ ɪt."
+ },
+ "That sounds like a trap.": {
+  "file": "42.mp3",
+  "phonemes": "ðæt sˈaʊndz lˈaɪk ɐ tɹˈæp."
+ },
+ "You're not wrong.": {
+  "file": "43.mp3",
+  "phonemes": "jʊɹ nˌɑːt ɹˈɔŋ."
+ },
+ "I'll allow it.": {
+  "file": "44.mp3",
+  "phonemes": "aɪl ɐlˈaʊ ɪt."
+ },
+ "Good, you noticed.": {
+  "file": "45.mp3",
+  "phonemes": "ɡˈʊd, juː nˈoʊɾɪst."
+ },
+ "Interesting choice.": {
+  "file": "46.mp3",
+  "phonemes": "ˈɪntɹɛstɪŋ tʃˈɔɪs."
+ },
+ "Says who?": {
+  "file": "47.mp3",
+  "phonemes": "sˈɛz hˈuː?"
+ },
+ "Oh, they told you that too?": {
+  "file": "48.mp3",
+  "phonemes": "ˈoʊ, ðeɪ tˈoʊld juː ðæt tˈuː?"
+ },
+ "Now we're getting somewhere.": {
+  "file": "49.mp3",
+  "phonemes": "nˈaʊ wɪɹ ɡˌɛɾɪŋ sˈʌmwɛɹ."
+ },
+ "I've seen this one before.": {
+  "file": "50.mp3",
+  "phonemes": "aɪv sˈiːn ðˈɪswˌʌn bᵻfˈoːɹ."
+ },
+ "Pull up a chair.": {
+  "file": "51.mp3",
+  "phonemes": "pˈʊl ˌʌp ɐ tʃˈɛɹ."
+ },
+ "Look up for a second.": {
+  "file": "52.mp3",
+  "phonemes": "lˈʊk ˌʌp fɚɹə sˈɛkənd."
+ },
+ "The sky has notes.": {
+  "file": "53.mp3",
+  "phonemes": "ðə skˈaɪ hɐz nˈoʊts."
+ },
+ "Ah, the stars.": {
+  "file": "54.mp3",
+  "phonemes": "ˈɑː, ðə stˈɑːɹz."
+ },
+ "Hello to you too.": {
+  "file": "55.mp3",
+  "phonemes": "həlˈoʊ tə juː tˈuː."
+ },
+ "There it is.": {
+  "file": "56.mp3",
+  "phonemes": "ðɛɹ ɪɾ ˈɪz."
+ },
+ "Of course you did.": {
+  "file": "57.mp3",
+  "phonemes": "ʌv kˈoːɹs juː dˈɪd."
+ },
+ "That's the spirit.": {
+  "file": "58.mp3",
+  "phonemes": "ðæts ðə spˈɪɹɪt."
+ },
+ "I'm listening.": {
+  "file": "59.mp3",
+  "phonemes": "aɪm lˈɪsənɪŋ."
+ },
+ "Well, that's new.": {
+  "file": "60.mp3",
+  "phonemes": "wˈɛl, ðæts nˈuː."
+ },
+ "Don't tempt me.": {
+  "file": "61.mp3",
+  "phonemes": "dˈoʊnt tˈɛmpt mˌiː."
+ },
+ "Let's look at that.": {
+  "file": "62.mp3",
+  "phonemes": "lˈɛts lˈʊk æt ðˈæt."
+ },
+ "Good to meet you.": {
+  "file": "63.mp3",
+  "phonemes": "ɡˈʊd tə mˈiːt juː."
  }
 }
