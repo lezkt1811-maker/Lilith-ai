@@ -336,11 +336,12 @@ export class Lilith {
   // ---------- animation ----------
   frame(ts) {
     if (ts - this.last < 1000 / FPS[this.state] - 3) return void requestAnimationFrame((n) => this.frame(n));
-    const dt = Math.min(0.05, (ts - this.last) / 1000);
+    const passed = Math.min(1, (ts - this.last) / 1000); // real time, even when a slow phone skips frames
+    const dt = Math.min(0.05, passed);
     this.last = ts;
     this.t += dt;
     if (this.state === "listening" || this.state === "idle") this.madFor = Math.max(0, this.madFor - dt);
-    this.fire = Math.max(0, Math.min(1, this.fire + (this.fireOn ? dt * 0.8 : -dt * 0.3)));
+    this.fire = Math.max(0, Math.min(1, this.fire + (this.fireOn ? passed * 0.8 : -passed * 0.3)));
     this.mad = lerp(this.mad, this.madFor > 0 || this.fireOn ? 1 : 0, dt * 3.2);
     const t = this.t;
     const target = MOTION[this.state];
@@ -657,6 +658,7 @@ export class Lilith {
       }
     }
     if (this.flames && !this.calm) this.flames.draw(ctx, F.w, F.h, t, k);
+    if (!this.flames && !this.calm) this.drawPlainFlames(ctx, t, k);
     // light thrown on her from both sides (and all there is when effects are calm)
     ctx.save();
     ctx.globalCompositeOperation = "screen";
@@ -672,6 +674,33 @@ export class Lilith {
       r.addColorStop(1, `rgba(${rgb},0)`);
       ctx.fillStyle = r;
       ctx.fillRect(x - R, y - R, R * 2, R * 2);
+    }
+    ctx.restore();
+  }
+
+  /** Flames for phones without WebGL: soft tongues that sway, rise and fade. */
+  drawPlainFlames(ctx, t, k) {
+    const hues = ["255,40,150", "125,50,255", "50,140,255", "225,25,60"];
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    for (let i = 0; i < 28; i++) {
+      const life = (t * (0.32 + (i % 5) * 0.05) + i * 0.37) % 1;
+      const side = i % 2 ? 1 : -1;
+      const x = 538 + side * (215 + ((i * 47) % 130)) + Math.sin(t * 3 + i * 1.7) * 16;
+      const y = 1250 - life * 950;
+      const h = 210 * (1 - life * 0.45);
+      const a = Math.sin(Math.PI * life) * 0.5 * k;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.sin(t * 2.3 + i) * 0.12);
+      ctx.scale(0.24, 1);
+      const g = ctx.createRadialGradient(0, h * 0.35, 0, 0, 0, h);
+      g.addColorStop(0, `rgba(255,190,225,${a.toFixed(3)})`);
+      g.addColorStop(0.3, `rgba(${hues[i % 4]},${(a * 0.85).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${hues[i % 4]},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(-h, -h, h * 2, h * 2);
+      ctx.restore();
     }
     ctx.restore();
   }
