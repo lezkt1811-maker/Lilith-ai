@@ -358,3 +358,4 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 @media (orientation: landscape) and (max-width: 900px) { .topbar .tag .muted { display: none; } }
 /* live show: TikTok keeps the microphone, so she has no mic button there */
 .show #micBtn { display: none !important; }
+#callBtn:disabled { opacity: 0.45; }
