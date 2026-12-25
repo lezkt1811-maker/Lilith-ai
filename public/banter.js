@@ -65,13 +65,12 @@ export function spareLine(level) {
   return line;
 }
 
-const SERIOUS = /\b(?:cancer|diagnos\w*|doctor|hospital|surgery|medic(?:al|ation|ine)|pills?|pregnan\w*|miscarr\w*|abortion|symptoms?|chest pain|in pain|bleeding|sick|illness|disease|therap(?:y|ist)|panic|trauma\w*|ptsd|funeral|dying|died|death|dead|lawyer|court|custody|police|evict\w*|homeless|laid off|fired|lost my|bankrupt\w*|serious(?:ly)?|help me|worried|upset|angry with|addict\w*|relapse\w*|sober)\b/i;
+const SERIOUS = /\b(?:cancer|diagnos\w*|doctor|hospital|surgery|medic(?:al|ation|ine)|pills?|pregnan\w*|miscarr\w*|abortion|symptoms?|chest pain|in pain|bleeding|sick|illness|disease|therap(?:y|ist)|panic|trauma\w*|ptsd|funeral|dying|died|death|dead|lawyer|court|custody|police|evict\w*|homeless|laid off|fired|lost my|bankrupt\w*|serious(?:ly)?|help me|worried|upset|tumou?r|stroke|heart attack|hospice|angry with|addict\w*|relapse\w*|sober)\b/i;
 const HUSH = /\b(?:good ?night|(?:to|go|going|off to) (?:bed|sleep)|good ?bye|bye|gotta go|have to go|shut up|be quiet|quiet please|hush|stop talking|leave me alone|not now|no jokes?|stop joking)\b/i;
-/** True if a joke would be wrong now: something serious in the last few messages, or she was asked to hush. */
-export const notNow = (turns) => {
-  const said = turns.filter((t) => t.role === "user").map((t) => t.content);
-  return SERIOUS.test(said.slice(-4).join("\n")) || HUSH.test(said.at(-1) || "");
-};
+/** A joke would be wrong now. */
+export const serious = (text) => SERIOUS.test(text);
+/** She was asked to be quiet, or they said goodbye. */
+export const hushed = (turns) => HUSH.test(turns.findLast((t) => t.role === "user")?.content || "");
 
 /**
  * Splits what has arrived of a reply into the part to say and the remark she kept for later.
