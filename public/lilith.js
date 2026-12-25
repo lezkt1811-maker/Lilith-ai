@@ -1,6 +1,6 @@
 // Live portrait: brings the painted Lilith to life on a <canvas>.
-// Her lips follow the sounds she makes, she blinks and nods, her green cat eyes turn red when she is angry, her long hair
-// drifts, the fire beside her flickers, and her crescent crown lights up while she thinks.
+// Her lips follow the sounds she makes, she blinks and nods, her golden cat eyes blaze red when she is angry, fangs and a snake tongue show as she talks, her long hair
+// drifts, fire burns behind her, and the crescent in her hair lights up while she thinks.
 //   new Lilith(container) · setState("idle"|"listening"|"thinking"|"speaking") · setLevel(level, shape)
 
 import { FaceMesh } from "./mesh.js";
@@ -11,28 +11,46 @@ const IMAGE_URL = "lilith.jpg";
 // Everything specific to the portrait lives here. To use another picture, replace lilith.jpg
 // and update these positions (in the image's own pixels).
 const F = {
-  w: 1104,
-  h: 1500,
-  focus: { x: 538, y: 480 }, // kept in the middle of the screen, left to right
-  face: { top: 100, bottom: 630 }, // crescent crown to just under the chin: no text is ever placed here
-  closeUp: 640, // held upright, show about this much of the painting's width (both horns)
+  w: 1024,
+  h: 1536,
+  focus: { x: 540, y: 460 }, // kept in the middle of the screen, left to right
+  face: { top: 70, bottom: 690 }, // horns to just under the chin, jaw open: no text is ever placed here
+  closeUp: 710, // held upright, show about this much of the painting's width
   pivotY: 1200, // her head sways around this point (the chest)
-  // skin..skin+band: the upper lid, stretched down by `drop` to close the eye
+  // each eye: its two corners, and how high/low the middle of the upper and lower lid pulls
   eyes: [
-    { x: 482, y: 436, w: 66, skin: 413, band: 11, drop: 27 },
-    { x: 594, y: 434, w: 62, skin: 411, band: 11, drop: 27 },
+    { a: [450, 407], b: [525, 432], up: 378, down: 432 },
+    { a: [592, 440], b: [664, 430], up: 391, down: 449 },
   ],
   irises: [
-    { x: 476.5, y: 436.5 },
-    { x: 596.5, y: 435.5 },
+    { x: 483.5, y: 411 },
+    { x: 628.5, y: 427 },
   ],
-  crown: { x: 531, y: 215, r: 62 }, // the crescent moon
-  fire: { x: 108, y: 780, r: 150 },
+  crown: { x: 545, y: 184, r: 62 }, // the crescent moon in her hair
+  fire: { x: 980, y: 640, r: 210 },
   // lip: the line between her lips; chin: her jawline; top/bottom: the area that moves;
-  // reach: how far to each side; halfW: half the width of her lips; open: how far they part
-  mouth: { x: 538, lip: 557, top: 525, chin: 617, bottom: 700, halfW: 43, reach: 90, open: 26 },
-  // Where her hair drifts: below the horns, around (never over) her face and chest.
-  hairWave: { from: 440, full: 540, fade: 1050, to: 1400, face: { x: 538, y: 470, rx: 128, ry: 170 }, chest: 118 },
+  // reach: how far to each side; halfW: half the width of her lips; open: how far they part;
+  // lean: her head is tilted, so the jaw drops this much to the left for every pixel down
+  mouth: { x: 537, lip: 575, top: 538, chin: 658, bottom: 752, halfW: 57, reach: 112, open: 46, lean: 0.14 },
+  // The line between her lips isn't straight: [x, y] along it.
+  lipLine: [[430, 562], [480, 562], [490, 567], [500, 570], [510, 572], [520, 573], [530, 575], [540, 577.5], [550, 578], [560, 577], [570, 578], [580, 576.5], [590, 573], [596, 571], [650, 571]],
+  // Where her hair drifts: below the horns, around (never over) her face, chest and tattooed arm.
+  hairWave: { from: 250, full: 420, fade: 960, to: 1080, face: { x: 545, y: 440, rx: 158, ry: 262 }, body: { x: 650, from: 640, to: 730 } },
+};
+/** How far her real lip line is above or below the level one, at x. */
+const lipBend = (x) => {
+  const p = F.lipLine;
+  let i = 1;
+  while (i < p.length - 1 && x > p[i][0]) i++;
+  const [x0, y0] = p[i - 1];
+  const [x1, y1] = p[i];
+  const k = Math.min(1, Math.max(0, (x - x0) / (x1 - x0)));
+  return y0 + (y1 - y0) * k - F.mouth.lip;
+};
+/** The level mouth, bent to fit her lips. Fades out toward the nose and the neck. */
+const bend = ([x, y]) => {
+  const v = y - F.mouth.lip;
+  return [x, y + lipBend(x) * (v < 0 ? smooth(F.mouth.top - F.mouth.lip, -16, v) : 1 - smooth(50, F.mouth.bottom - F.mouth.lip, v))];
 };
 
 const MOTION = {
@@ -66,7 +84,7 @@ export class Lilith {
     this.container = container;
     this.state = "idle";
     this.m = { ...MOTION.idle };
-    this.mad = 0; // 0 calm (green eyes) .. 1 angry (red eyes)
+    this.mad = 0; // 0 calm (gold eyes) .. 1 angry (red eyes)
     this.fire = 0; // 0 none .. 1 the Wrath of Lilith, all around her
     this.fireOn = false;
     this.calm = false; // calm effects: a still glow instead of moving flames
@@ -91,7 +109,7 @@ export class Lilith {
     this.canvas = document.createElement("canvas");
     this.canvas.className = "lilith-canvas";
     this.canvas.setAttribute("role", "img");
-    this.canvas.setAttribute("aria-label", "Lilith: a woman with long dark hair, great curved horns, a crescent moon crown, glowing green cat eyes and a crimson robe, with fire beside her");
+    this.canvas.setAttribute("aria-label", "Lilith: a woman with wild black hair, curled horns, golden crescent moons, golden cat eyes and fangs, a black cat beside her and fire behind her");
     container.appendChild(this.canvas);
     this.ctx = this.canvas.getContext("2d");
 
@@ -124,7 +142,7 @@ export class Lilith {
     this.calm = on;
   }
 
-  /** Angry or not: her eyes go from green to burning red, and cool off a few seconds after she stops talking. */
+  /** Angry or not: her eyes go from gold to burning red, and cool off a few seconds after she stops talking. */
   setMad(on) {
     this.madFor = on || this.ignited ? 6 : 0;
   }
@@ -147,7 +165,7 @@ export class Lilith {
     const { w, h } = F;
     try {
       const m = F.mouth;
-      this.mesh = new FaceMesh(this.img, { x: m.x - m.reach, y: m.top, w: m.reach * 2, h: m.bottom - m.top }, m.lip);
+      this.mesh = new FaceMesh(this.img, { x: m.x - m.reach, y: m.top, w: m.reach * 2, h: m.bottom - m.top }, m.lip, bend);
     } catch (err) {
       console.info("Mouth drawn without WebGL:", err.message);
     }
@@ -177,8 +195,8 @@ export class Lilith {
         const dy = (y - face.y) / face.ry;
         const d = Math.sqrt(dx * dx + dy * dy);
         let a = smooth(1.0, 1.28, d); // 0 inside the face, 1 well outside it
-        // keep the neck still too
-        if (y > face.y && Math.abs(x - face.x) < F.hairWave.chest) a *= smooth(face.y + face.ry * 0.6, face.y - 40, y) || 0;
+        const { body } = F.hairWave; // her neck, arm and dress keep still
+        a *= Math.max(1 - smooth(body.from, body.to, y), smooth(body.x, body.x + 70, x));
         const i = (row * hw + col) * 4;
         data.data[i] = data.data[i + 1] = data.data[i + 2] = 255;
         data.data[i + 3] = Math.round(255 * a * below);
@@ -186,7 +204,6 @@ export class Lilith {
     }
     hm.putImageData(data, 0, 0);
     this.waveLayer = makeCanvas(hw, hh);
-    this.prepareMouthAndLids();
   }
 
   /** A cat's iris with a slit pupil, painted large and drawn small so it stays crisp. */
@@ -240,48 +257,15 @@ export class Lilith {
   }
 
   drawIrises(ctx) {
-    this.greenEye ||= this.catIris("#e6ff7a", "#63d13c", "#0d4a18");
-    this.redEye ||= this.catIris("#ffb347", "#f0241a", "#5a0508");
+    this.goldEye ||= this.catIris("#fff3a0", "#eda321", "#5c2503");
+    this.redEye ||= this.catIris("#ffd9a0", "#ff1c10", "#8a0204");
     for (const e of F.irises) {
-      ctx.drawImage(this.greenEye, e.x - 17, e.y - 11, 34, 22);
+      ctx.drawImage(this.goldEye, e.x - 17, e.y - 11, 34, 22);
       if (this.mad < 0.01) continue;
       ctx.globalAlpha = Math.min(1, this.mad);
       ctx.drawImage(this.redEye, e.x - 17, e.y - 11, 34, 22);
       ctx.globalAlpha = 1;
     }
-  }
-
-  prepareMouthAndLids() {
-    // Eyelids: skin from above each eye gets stretched down over it.
-    this.lids = F.eyes.map((e) => ({ mask: this.featherMask(e.w, 40, { left: 13, right: 13, top: 3, bottom: 6 }), pic: makeCanvas(e.w, 40) }));
-  }
-
-  featherMask(w, h, { left, right, top, bottom }) {
-    const c = makeCanvas(w, h);
-    const g = c.getContext("2d");
-    const data = g.createImageData(w, h);
-    for (let y = 0; y < h; y++) {
-      const ay = (top ? smooth(0, top, y) : 1) * (bottom ? smooth(h, h - bottom, y) : 1);
-      for (let x = 0; x < w; x++) {
-        const ax = (left ? smooth(0, left, x) : 1) * (right ? smooth(w, w - right, x) : 1);
-        const i = (y * w + x) * 4;
-        data.data[i] = data.data[i + 1] = data.data[i + 2] = 255;
-        data.data[i + 3] = Math.round(255 * ax * ay);
-      }
-    }
-    g.putImageData(data, 0, 0);
-    return c;
-  }
-
-  /** Copy part of the portrait into a scratch canvas through a soft mask. */
-  masked(scratch, mask, sx, sy, sw, sh) {
-    const g = scratch.getContext("2d");
-    g.globalCompositeOperation = "copy";
-    g.drawImage(this.img, sx, sy, sw, sh, 0, 0, scratch.width, scratch.height);
-    g.globalCompositeOperation = "destination-in";
-    g.drawImage(mask, 0, 0);
-    g.globalCompositeOperation = "source-over";
-    return scratch;
   }
 
   resize() {
@@ -395,7 +379,7 @@ export class Lilith {
     this.drawMouth(ctx, t, dt);
 
     // 4. blinking
-    if (this.fire > 0) this.drawFire(ctx, t);
+    this.drawFire(ctx, t);
     this.drawIrises(ctx);
     this.drawBlink(ctx, ts);
 
@@ -420,7 +404,7 @@ export class Lilith {
     const sp = this.m.speed;
     g.globalCompositeOperation = "copy";
     const strip = 9;
-    for (let y = 432; y < F.hairWave.to; y += strip) {
+    for (let y = F.hairWave.from - 8; y < F.hairWave.to; y += strip) {
       const dx =
         A * Math.sin(y * 0.024 + t * sp) +
         A * 0.6 * Math.sin(y * 0.057 - t * sp * 1.4 + 1.3);
@@ -453,14 +437,14 @@ export class Lilith {
     const mo = F.mouth;
     const p = (performance.now() - this.flickAt) / 1000;
     const quiver = Math.sin(p * 34);
-    const L = out * (74 + 13 * quiver);
-    const top = mo.lip + open * 0.35;
+    const L = out * (92 + 15 * quiver);
+    const top = mo.lip + 3 + open * 0.35;
     const bend = 5 * Math.sin(p * 13) * out;
     const FORK = 0.56;
     const at = (u, side) => {
       const f = Math.max(0, (u - FORK) / (1 - FORK));
       const spread = side * (13 + 3 * quiver) * f ** 1.35 * out;
-      return [mo.x + bend * u * u + spread, top + L * u - 5 * f * f * out, u < FORK ? 6.4 - 3 * (u / FORK) : 2.9 * (1 - f) + 0.3];
+      return [mo.x + bend * u * u + spread - L * u * mo.lean * 0.6, top + L * u - 5 * f * f * out, u < FORK ? 6.4 - 3 * (u / FORK) : 2.9 * (1 - f) + 0.3];
     };
     const shape = new Path2D();
     for (const side of [-1, 1]) {
@@ -482,9 +466,9 @@ export class Lilith {
     ctx.shadowOffsetY = 3 * this.s * this.dpr;
     const g = ctx.createLinearGradient(0, top, 0, top + Math.max(1, L));
     g.addColorStop(0, "#1c0106");
-    g.addColorStop(0.24, "#7d0c1c");
-    g.addColorStop(0.6, "#a51a2a");
-    g.addColorStop(1, "#3d040d");
+    g.addColorStop(0.24, "#98122a");
+    g.addColorStop(0.6, "#cf2743");
+    g.addColorStop(1, "#5c0818");
     ctx.fillStyle = g;
     ctx.fill(shape);
     ctx.shadowColor = "transparent";
@@ -507,7 +491,7 @@ export class Lilith {
     const live = performance.now() - this.levelAt < 200;
     const want = live ? { ...REST, ...this.shape, jaw: this.level } : { ...REST };
     if (out > 0) { // lips part to let the tongue through
-      want.jaw = Math.max(want.jaw, 0.24 * out);
+      want.jaw = Math.max(want.jaw, 0.26 * out);
       want.press *= 1 - out;
       want.bite *= 1 - out;
     }
@@ -518,7 +502,7 @@ export class Lilith {
     for (const k of ["wide", "round", "press", "bite", "teeth", "tongueUp"]) this[k] = lerp(this[k], want[k], ease);
     this.nodNow = lerp(this.nodNow, want.nod, Math.min(1, dt * 14));
     const { mouth, wide, round, press, bite, teeth, tongueUp } = this;
-    if (mouth < 0.012 && wide < 0.02 && round < 0.02 && press < 0.02 && bite < 0.02) return;
+    if (mouth < 0.012 && wide < 0.02 && round < 0.02 && press < 0.02 && bite < 0.02) return this.drawFangs(ctx, null, 0);
 
     const mo = F.mouth;
     const { lip } = mo;
@@ -544,30 +528,32 @@ export class Lilith {
         ny += press * 5 * lips * Math.max(0, 1 - Math.abs(v + 9) / 10); // "m": lips roll in
         ny -= round * 2.6 * lips * smooth(-22, -8, v) * (1 - smooth(-8, 0, v)); // fuller in "oo"
       } else {
-        const chin = drop * arch(d, mo.reach, 2);
+        const chin = drop * arch(d, mo.reach, 1.6);
         const c = mo.chin - lip;
         ny += v < c ? lerp(gap, chin, v / c) : chin * (1 - (v - c) / (mo.bottom - mo.chin));
         ny -= bite * 4.2 * lips * (1 - smooth(6, 34, v)); // the lower lip tucks under the teeth
         ny -= press * 5.4 * lips * Math.max(0, 1 - Math.abs(v - 11) / 12);
         ny += round * 3.2 * lips * smooth(4, 14, v) * (1 - smooth(16, 34, v));
       }
-      return [mo.x + nx, ny];
+      return [mo.x + nx - (ny - y) * mo.lean, ny];
     };
+    const moved = (x, y, upper) => bend(move(x, y, upper));
 
     // the opening between the lips, exactly where the two sheets part
     const upperEdge = [];
     const lowerEdge = [];
     for (let d = -mo.halfW; d <= mo.halfW; d += 2) {
-      upperEdge.push(move(mo.x + d, lip, true));
-      lowerEdge.push(move(mo.x + d, lip, false));
+      upperEdge.push(moved(mo.x + d, lip, true));
+      lowerEdge.push(moved(mo.x + d, lip, false));
     }
     if (open > 0.6 || bite > 0.05) this.drawInside(ctx, upperEdge, lowerEdge, { open, teeth, bite, tongueUp, round });
 
-    if (this.mesh && !this.mesh.lost) this.mesh.draw(ctx, move, this.s * this.dpr);
-    else this.drawColumns(ctx, move);
+    if (this.mesh && !this.mesh.lost) this.mesh.draw(ctx, moved, this.s * this.dpr);
+    else this.drawColumns(ctx, moved);
 
     if (bite > 0.15) this.drawTeeth(ctx, upperEdge, Math.min(0.8, bite * 0.85), 2.4 + 2.6 * bite, true);
     if (out > 0.02) this.drawSnakeTongue(ctx, out, open);
+    this.drawFangs(ctx, upperEdge, open);
   }
 
   /** Inside of her mouth: darkness, tongue, teeth. */
@@ -603,7 +589,7 @@ export class Lilith {
     // upper teeth show whenever the lips part; lower teeth meet them in "s", "sh", "ee"
     // (hidden behind the pushed-out lips in "oo" and "w")
     const a = Math.min(0.85, Math.max((open - 2) / 7, teeth * Math.min(1, open / 1.5))) * (1 - 0.85 * round * (1 - teeth));
-    if (a > 0.03 && bite < 0.5) this.drawTeeth(ctx, upperEdge, a, Math.min(7.5, open * (0.42 + teeth * 0.22) + 0.8), false);
+    if (a > 0.03 && bite < 0.5) this.drawTeeth(ctx, upperEdge, a, Math.min(11, open * (0.42 + teeth * 0.22) + 0.8), false);
     if (teeth > 0.2) {
       const la = Math.min(0.6, teeth * 0.7);
       ctx.beginPath();
@@ -625,6 +611,44 @@ export class Lilith {
     return g;
   }
 
+  /** Two sharp fangs. Their tips show over her lower lip even when her mouth is closed. */
+  drawFangs(ctx, edge, open) {
+    const mo = F.mouth;
+    const L = (10 + Math.min(13, open * 0.5)) * (1 - 0.85 * this.press) * (1 - 0.5 * this.round);
+    if (L < 2) return;
+    ctx.save();
+    for (const side of [-1, 1]) {
+      let at = bend([mo.x + side * mo.halfW * 0.47, mo.lip]);
+      if (edge) at = edge[Math.round(((1 + side * 0.47) / 2) * (edge.length - 1))];
+      const [x, y0] = at;
+      const y = y0 - 1.5;
+      const w = 4.1;
+      const tip = [x - side * 1.6 - L * mo.lean, y + L];
+      ctx.beginPath();
+      ctx.moveTo(x - w, y);
+      ctx.quadraticCurveTo(x - w * 0.75, y + L * 0.55, tip[0], tip[1]);
+      ctx.quadraticCurveTo(x + w * 0.8, y + L * 0.5, x + w, y);
+      ctx.closePath();
+      ctx.shadowColor = "rgba(20,0,0,0.7)";
+      ctx.shadowBlur = 2.5 * this.s * this.dpr;
+      ctx.shadowOffsetY = 1.2 * this.s * this.dpr;
+      const g = ctx.createLinearGradient(0, y, 0, y + L);
+      g.addColorStop(0, "#6b3a26");
+      g.addColorStop(0.3, "#d8bb93");
+      g.addColorStop(1, "#fff4dd");
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.shadowColor = "transparent";
+      ctx.strokeStyle = "rgba(255,255,255,0.65)";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(x - 1.4, y + L * 0.3);
+      ctx.lineTo(tip[0] - 0.2, y + L * 0.8);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   /** Upper teeth, hanging from the edge of the upper lip. */
   drawTeeth(ctx, edge, a, h, short) {
     const mo = F.mouth;
@@ -634,10 +658,21 @@ export class Lilith {
     if (row.length < 3) return;
     ctx.beginPath();
     for (const [x, y] of row) ctx.lineTo(x, y - 1);
-    for (const [x, y] of [...row].reverse()) ctx.lineTo(x, y + h * (1 - ((x - mo.x) / span) ** 4));
+    // each tooth has its own rounded edge
+    for (const [x, y] of [...row].reverse()) ctx.lineTo(x, y + h * (1 - ((x - mo.x) / span) ** 4) * (0.86 + 0.14 * Math.abs(Math.sin(((x - mo.x) / 11.5) * Math.PI))));
     ctx.closePath();
     ctx.fillStyle = this.teethColor(ctx, span, a);
     ctx.fill();
+    if (h < 4) return;
+    ctx.strokeStyle = `rgba(70,28,14,${(a * 0.45).toFixed(2)})`;
+    ctx.lineWidth = 0.8;
+    for (const [x, y] of row) {
+      if (Math.abs(((x - mo.x) / 11.5) % 1) > 0.09) continue;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y + h * 0.82);
+      ctx.stroke();
+    }
   }
 
   /** Simpler version for the rare phone without WebGL: the same movement in upright slices. */
@@ -669,37 +704,44 @@ export class Lilith {
     const k = p > 0 && p < 1 ? Math.sin(p * Math.PI) : 0;
     this.blinkK = k;
     if (k < 0.03) return;
-    F.eyes.forEach((e, i) => {
-      const { mask, pic } = this.lids[i];
-      const x = e.x - e.w / 2;
-      this.masked(pic, mask, x, e.skin, e.w, e.band);
-      ctx.drawImage(pic, x, e.skin, e.w, e.band + e.drop * k);
-      if (k > 0.4) {
-        const y = e.skin + e.band + e.drop * k - 4; // lash line along the closing lid
-        ctx.strokeStyle = `rgba(14,4,3,${((k - 0.4) * 1.5).toFixed(2)})`;
-        ctx.lineWidth = 2.4;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(x + 9, y - 3);
-        ctx.quadraticCurveTo(e.x, y + 4, x + e.w - 9, y - 3);
-        ctx.stroke();
-      }
-    });
+    for (const { a, b, up, down } of F.eyes) {
+      const mid = (a[0] + b[0]) / 2;
+      const edge = lerp(up, down, k); // the lid slides from the upper curve to the lower one
+      ctx.save();
+      const g = ctx.createLinearGradient(0, up + 12, 0, Math.max(up + 13, (edge + Math.max(a[1], b[1])) / 2));
+      g.addColorStop(0, "#1c0a05");
+      g.addColorStop(0.45, "#3b190c");
+      g.addColorStop(1, "#5e2d17");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(...a);
+      ctx.quadraticCurveTo(mid, up, ...b);
+      ctx.quadraticCurveTo(mid, edge, ...a);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(12,4,3,${Math.min(1, k * 1.6).toFixed(2)})`; // lashes
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(...a);
+      ctx.quadraticCurveTo(mid, edge, ...b);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   drawGlow(ctx, t) {
     ctx.save();
     ctx.globalCompositeOperation = "screen";
-    // light from her eyes: soft green usually, blazing red when she's angry
+    // light from her eyes: soft gold usually, blazing red when she's angry
     const pulse = 0.88 + 0.12 * Math.sin(t * (2.2 + this.mad * 3)) + this.mouth * 0.22;
     const g = this.m.glow * pulse * (1 + this.fire * 0.4) * (1 - (this.blinkK || 0) * 0.95);
     for (const e of F.irises) {
       for (const [radius, tall, rgb, a, mode] of [
-        [24, 0.6, "120,255,90", 0.4 * (1 - this.mad), "color-dodge"],
-        [80, 0.8, "70,230,70", 0.17 * (1 - this.mad), "screen"],
-        [32, 0.65, "255,60,35", 0.85 * this.mad, "color-dodge"],
-        [60, 0.8, "255,35,20", 0.4 * this.mad, "screen"],
-        [150, 1, "230,20,8", 0.36 * this.mad, "screen"],
+        [24, 0.6, "255,200,80", 0.36 * (1 - this.mad), "color-dodge"],
+        [70, 0.8, "255,160,40", 0.13 * (1 - this.mad), "screen"],
+        [30, 0.65, "255,70,40", this.mad, "color-dodge"],
+        [62, 0.8, "255,30,14", 0.75 * this.mad, "screen"],
+        [150, 1, "255,16,4", 0.2 * this.mad, "screen"],
       ]) {
         if (a < 0.01) continue;
         ctx.save();
@@ -718,7 +760,7 @@ export class Lilith {
     ctx.globalCompositeOperation = "screen";
     const flicker = 0.5 + 0.2 * Math.sin(t * 7.3) + 0.16 * Math.sin(t * 12.1 + 1) + 0.12 * Math.sin(t * 3.1);
     for (const [spot, rgb, a] of [
-      [F.crown, "255,196,90", (this.m.crown + this.fire * 0.45) * (0.8 + 0.2 * Math.sin(t * 2.6))],
+      [F.crown, this.fire > 0.3 ? "255,60,16" : "255,196,90", (this.m.crown + this.fire * 0.3) * (0.8 + 0.2 * Math.sin(t * 2.6))],
       [F.fire, "255,120,30", (0.42 + this.mad * 0.35) * flicker],
     ]) {
       const R = spot.r * 1.6;
@@ -732,27 +774,43 @@ export class Lilith {
     ctx.restore();
   }
 
+  /** The fire behind her always burns. When she's lit (this.fire), it takes her too: she darkens to glowing red. */
   drawFire(ctx, t) {
     const k = this.fire * this.fire * (3 - 2 * this.fire);
     if (this.flames === undefined) {
-      try {
-        this.flames = new Fire();
-      } catch (err) {
-        console.info("Flames drawn as a glow:", err.message);
-        this.flames = null;
-      }
+      this.flames = null;
+      const mask = new Image(); // where the open sky behind her is
+      mask.onload = () => {
+        try {
+          this.flames = new Fire(mask);
+        } catch (err) {
+          console.info("Flames drawn without WebGL:", err.message);
+          this.plain = true;
+        }
+      };
+      mask.src = "fire-mask.jpg";
+    }
+    if (k > 0) {
+      // she goes dark, glowing red, brightest at the edges where the fire is
+      ctx.save();
+      ctx.globalCompositeOperation = "multiply";
+      const mix = (a, b) => Math.round(a + (b - a) * k);
+      ctx.fillStyle = `rgb(${mix(255, 176)},${mix(255, 34)},${mix(255, 26)})`;
+      ctx.fillRect(-60, -60, F.w + 120, F.h + 120);
+      ctx.restore();
     }
     if (this.flames && !this.calm) this.flames.draw(ctx, F.w, F.h, t, k);
-    if (!this.flames && !this.calm) this.drawPlainFlames(ctx, t, k);
+    if (this.plain && !this.calm && k > 0) this.drawPlainFlames(ctx, t, k);
+    if (!k) return;
     // light thrown on her from both sides (and all there is when effects are calm)
     ctx.save();
     ctx.globalCompositeOperation = "screen";
     const flick = this.calm ? 0.9 : 0.75 + 0.15 * Math.sin(t * 9) + 0.1 * Math.sin(t * 14.3 + 2);
     for (const [x, y, R, rgb, a] of [
-      [250, 900, 420, "255,40,140", 0.34],
-      [830, 900, 420, "120,50,255", 0.34],
-      [250, 420, 300, "60,130,255", 0.16],
-      [830, 420, 300, "220,20,50", 0.2],
+      [120, 900, 400, "200,14,2", 0.3],
+      [940, 900, 400, "200,14,2", 0.3],
+      [130, 360, 280, "210,20,4", 0.26],
+      [950, 360, 280, "210,20,4", 0.26],
     ]) {
       const r = ctx.createRadialGradient(x, y, 0, x, y, R);
       r.addColorStop(0, `rgba(${rgb},${(a * k * flick).toFixed(3)})`);
@@ -765,7 +823,7 @@ export class Lilith {
 
   /** Flames for phones without WebGL: soft tongues that sway, rise and fade. */
   drawPlainFlames(ctx, t, k) {
-    const hues = ["255,40,150", "125,50,255", "50,140,255", "225,25,60"];
+    const hues = ["255,70,10", "225,20,8", "255,120,20", "200,10,10"];
     ctx.save();
     ctx.globalCompositeOperation = "screen";
     for (let i = 0; i < 28; i++) {
@@ -780,7 +838,7 @@ export class Lilith {
       ctx.rotate(Math.sin(t * 2.3 + i) * 0.12);
       ctx.scale(0.24, 1);
       const g = ctx.createRadialGradient(0, h * 0.35, 0, 0, 0, h);
-      g.addColorStop(0, `rgba(255,190,225,${a.toFixed(3)})`);
+      g.addColorStop(0, `rgba(255,215,140,${a.toFixed(3)})`);
       g.addColorStop(0.3, `rgba(${hues[i % 4]},${(a * 0.85).toFixed(3)})`);
       g.addColorStop(1, `rgba(${hues[i % 4]},0)`);
       ctx.fillStyle = g;
@@ -791,7 +849,7 @@ export class Lilith {
   }
 
   drawSparks(ctx, dt) {
-    const hues = ["255,60,160", "190,90,255", "90,170,255", "255,60,70", "255,190,220"];
+    const hues = ["255,90,20", "255,40,12", "255,160,50", "230,20,10", "255,215,130"];
     while (this.sparks.length < 34) this.sparks.push({ life: Math.random() * -2 });
     ctx.save();
     ctx.globalCompositeOperation = "screen";

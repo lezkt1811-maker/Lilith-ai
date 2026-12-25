@@ -7,8 +7,9 @@ void main(){ gl_FragColor = vec4(texture2D(img, v).rgb, 1.0); }`;
 const COLS = 48;
 
 export class FaceMesh {
-  /** source: the painting · box: { x, y, w, h } the part that moves · lip: y of the lip line */
-  constructor(source, box, lip) {
+  /** source: the painting · box: { x, y, w, h } the part that moves · lip: y of the lip line
+   *  bend: fits the level sheet to a lip line that curves */
+  constructor(source, box, lip, bend = (p) => p) {
     this.box = box;
     this.canvas = document.createElement("canvas");
     const gl = (this.gl = this.canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true }));
@@ -43,7 +44,7 @@ export class FaceMesh {
     });
     this.count = index.length;
     this.to = new Float32Array(this.points.length * 2);
-    const uv = new Float32Array(this.points.flatMap(([x, y]) => [x / source.width, y / source.height]));
+    const uv = new Float32Array(this.points.flatMap((p) => bend(p)).map((n, i) => n / (i % 2 ? source.height : source.width)));
 
     const attr = (name, data, usage) => {
       const buf = gl.createBuffer();

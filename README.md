@@ -3,7 +3,7 @@
 Video-call a **live Lilith**. She listens, talks back out loud, and knows her own story, from the night spirits of Mesopotamia to the garden, the Red Sea and the women who took her name back. She works just like [Medusa](https://github.com/lezkt1811-maker/Medusa-Chatbot), with her own face, voice and background.
 
 - **Hands-free voice conversation.** Just talk. Tap her (or press `Esc`) to interrupt.
-- **A living portrait.** Her lips form the actual sounds she says, she nods and blinks, her green cat eyes turn burning red when she's angry, her hair drifts, and her crescent crown lights up while she thinks.
+- **A living portrait.** Her lips form the actual sounds she says, she nods and blinks, her golden cat eyes blaze red when she's angry, she has fangs and a snake tongue that flicks out as she talks, and fire burns behind her. The 🔥 button sets her ablaze any time.
 - **Her knowledge.** Lilitu, the huluppu tree, Isaiah, the Alphabet of Ben Sira, Kabbalah, the feminist reclaiming, Lilith and Eve, Black Moon Lilith, and the 13-sign sky with Ophiuchus. She says which parts are text, which are debated and which are modern.
 - **🔮 Read my wheel.** Add 2 StarChart13 screenshots (planet list and wheel) and she reads the chart, Black Moon Lilith included. Pictures are read once and not stored.
 - **✦ Explore.** Lilith's Wisdom, the Shadow Mirror, Letters to Lilith, A Question for the Soul, the Lilith Library, the book, Star Chart 13 and the written conversation. All of them lead into the same conversation with her.
