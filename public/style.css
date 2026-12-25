@@ -339,7 +339,7 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 .room-dialog .room-body { order: 2; flex: 1; min-height: 0; }
 
 /* ---------- live show (?live): a clean picture for the audience, a small bar for the host ---------- */
-.show .top-right, .show .pills, .show .chart-link, .show .disclaimer, .show #camBtn, .show #typeBtn, .show #ccBtn, .show .type-form { display: none !important; }
+.show #keyBtn, .show .timer, .show .pills, .show .chart-link, .show .disclaimer, .show #camBtn, .show #typeBtn, .show #ccBtn, .show .type-form { display: none !important; }
 .show .topbar .muted { display: inline !important; color: #fff; }
 .show .tile.lilith { --controls: 150px; }
 .show .band { justify-content: flex-start; gap: 10px; }

@@ -26,8 +26,8 @@
       } catch {}
     })();
   </script>
-  <script type="importmap">{"imports":{"./app.js":"./app.js?v=f46032be","./banter.js":"./banter.js?v=f46032be","./chart.js":"./chart.js?v=f46032be","./claude.js":"./claude.js?v=f46032be","./config.js":"./config.js?v=f46032be","./ears.js":"./ears.js?v=f46032be","./fire.js":"./fire.js?v=f46032be","./kokoro-worker.js":"./kokoro-worker.js?v=f46032be","./lilith.js":"./lilith.js?v=f46032be","./lips.js":"./lips.js?v=f46032be","./mesh.js":"./mesh.js?v=f46032be","./mind.js":"./mind.js?v=f46032be","./request.js":"./request.js?v=f46032be","./rooms.js":"./rooms.js?v=f46032be","./say.js":"./say.js?v=f46032be","./sky.js":"./sky.js?v=f46032be","./voice.js":"./voice.js?v=f46032be"}}</script>
-  <link rel="stylesheet" href="style.css?v=97ce71cc" />
+  <script type="importmap">{"imports":{"./app.js":"./app.js?v=519f2b79","./banter.js":"./banter.js?v=519f2b79","./chart.js":"./chart.js?v=519f2b79","./claude.js":"./claude.js?v=519f2b79","./config.js":"./config.js?v=519f2b79","./ears.js":"./ears.js?v=519f2b79","./fire.js":"./fire.js?v=519f2b79","./kokoro-worker.js":"./kokoro-worker.js?v=519f2b79","./lilith.js":"./lilith.js?v=519f2b79","./lips.js":"./lips.js?v=519f2b79","./mesh.js":"./mesh.js?v=519f2b79","./mind.js":"./mind.js?v=519f2b79","./request.js":"./request.js?v=519f2b79","./rooms.js":"./rooms.js?v=519f2b79","./say.js":"./say.js?v=519f2b79","./sky.js":"./sky.js?v=519f2b79","./voice.js":"./voice.js?v=519f2b79"}}</script>
+  <link rel="stylesheet" href="style.css?v=9289ff91" />
   <link rel="preload" as="image" href="lilith.jpg?v=8192def8" />
   <!-- open connections early so her first reply and voice start faster -->
   <link rel="preconnect" href="https://api.anthropic.com" crossorigin />
@@ -175,6 +175,8 @@
     <label class="field-label" for="volume">Volume</label>
     <input id="volume" class="volume" type="range" min="0" max="100" step="5" />
     <button type="button" id="hearVoice" class="wide-btn">▶ Hear her</button>
+    <p id="soundNote" class="fine" role="status"></p>
+    <p class="fine">No sound? Turn up your phone's media volume while she's talking, and check that Bluetooth isn't sending her somewhere else.</p>
     <button type="button" id="faster" class="wide-btn">⚡ Make her voice faster (310 MB, one time, use Wi-Fi)</button>
     <p id="fasterNote" class="fine" role="status"></p>
     <p id="speedNote" class="fine"></p>
@@ -234,6 +236,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=f46032be"></script>
+  <script type="module" src="app.js?v=519f2b79"></script>
 </body>
 </html>

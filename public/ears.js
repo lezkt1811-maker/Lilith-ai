@@ -38,7 +38,9 @@ export class CloudEars {
       // since it plays from this same phone.
       audio: this.aiMode
         ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-        : { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        : // On Android, echo cancellation turns the call into a "phone call": her voice moves to the quiet
+          // earpiece. She never listens while she talks, so it isn't needed there. (iPhones do need it.)
+          { echoCancellation: !/Android/i.test(navigator.userAgent), noiseSuppression: true, autoGainControl: true },
     });
     this.everOpened = true;
     this.ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
