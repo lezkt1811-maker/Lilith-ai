@@ -16,7 +16,7 @@ const F = {
   h: 1500,
   focus: { x: 534, y: 480 }, // kept in the middle of the screen, left to right
   face: { top: 0, bottom: 648 }, // horn tips to just under the chin, jaw open: always in view
-  shown: 1120, // horns to just under her bust: how much of the picture's height is in view
+  view: { top: 125, bottom: 1100 }, // from just above her crescent crown to under her bust
   horns: 700, // never closer than this much of its width, so all four horns fit
   chamber: { x: 298, candles: [[34, 610], [86, 555], [140, 525], [192, 570]], moon: [918, 428] }, // x: how much further left the room starts
   pivotY: 1200, // her head sways around this point (the chest)
@@ -302,16 +302,17 @@ export class Lilith {
     this.canvas.height = Math.round(this.ch * dpr);
     this.dpr = dpr;
 
-    // Show her from the tips of her horns to just under her bust. In a short frame (typing, with the
-    // keyboard up) keep her face a good size and let the bottom go.
-    const face = F.face;
-    const fits = this.ch / (face.bottom - face.top);
-    this.s = Math.min(Math.max(this.ch / F.shown, (this.cw * 0.8) / F.w), this.cw / F.horns, fits);
+    // Show her from her crown to just under her bust. In a short frame (typing, with the keyboard up)
+    // keep her face a good size and let the bottom go; in a tall one, show more of her horns.
+    const { view, face } = F;
+    const fits = this.ch / (face.bottom - view.top);
+    this.s = Math.min(Math.max(this.ch / (view.bottom - view.top), (this.cw * 0.8) / F.w), this.cw / F.horns, fits);
     const s = this.s;
     const iw = F.w * s;
     const ox = this.cw / 2 - F.focus.x * s;
     this.ox = iw >= this.cw ? Math.min(0, Math.max(this.cw - iw, ox)) : (this.cw - iw) / 2;
-    this.oy = (face.top - 7) * s; // the top edge stays out of sight as she sways
+    const spare = Math.max(0, this.ch / s - (view.bottom - view.top));
+    this.oy = -Math.max(7, view.top - spare) * s; // the top edge stays out of sight as she sways
 
     // Where the painting is narrower than the frame, its burning edges carry on to the sides (see mirrorSides).
     this.gap = iw < this.cw - 1 ? this.ox + 7 : 0;
