@@ -14,7 +14,7 @@ const F = {
   w: 1104,
   h: 1500,
   focus: { x: 534, y: 480 }, // kept in the middle of the screen, left to right
-  face: { top: 0, bottom: 648 }, // horn tips to just under the chin, jaw open: no text is ever placed here
+  face: { top: 0, bottom: 648 }, // horn tips to just under the chin, jaw open: always in view
   closeUp: 720, // held upright, show about this much of the painting's width (all four horns)
   pivotY: 1200, // her head sways around this point (the chest)
   crown: { x: 531, y: 215, r: 62 }, // the crescent moon
@@ -302,24 +302,16 @@ export class Lilith {
     this.canvas.height = Math.round(this.ch * dpr);
     this.dpr = dpr;
 
-    // Fill the whole screen, but only as large as keeps her forehead below the top bar and her
-    // chin above the words. The page puts all text below --chin, so it's never over her face.
+    // Fill the frame, from the tips of her horns to just under her chin or lower.
     const face = F.face;
-    const words = Math.min(330, Math.max(190, this.ch * 0.34)); // room kept for captions + buttons
     const cover = Math.max(this.cw / F.w, this.ch / F.h) * 1.04; // a little extra hides the sway
-    const fits = (this.ch - words - 50) / (face.bottom - face.top);
-    // held upright, she always reaches both edges of the screen
-    const wide = this.cw <= this.ch ? (this.cw / F.w) * 1.04 : 0;
-    this.s = Math.max(wide, Math.min(Math.max(cover, this.cw <= this.ch ? this.cw / F.closeUp : 0), fits));
+    const fits = this.ch / (face.bottom - face.top);
+    this.s = Math.min(Math.max(cover, this.cw / F.closeUp), fits);
     const s = this.s;
     const iw = F.w * s;
-    const ih = F.h * s;
     const ox = this.cw / 2 - F.focus.x * s;
     this.ox = iw >= this.cw ? Math.min(0, Math.max(this.cw - iw, ox)) : (this.cw - iw) / 2;
-    const chinAt = Math.min(this.ch - words, Math.max(50 + (face.bottom - face.top) * s, this.ch * 0.54));
-    const oy = chinAt - face.bottom * s;
-    this.oy = Math.min(0, ih >= this.ch ? Math.max(this.ch - ih, oy) : oy);
-    this.container.parentElement?.style.setProperty("--chin", `${Math.round(this.oy + face.bottom * s)}px`);
+    this.oy = (face.top - 7) * s; // the top edge stays out of sight as she sways
 
     // Where the painting is narrower than the screen, melt its sides into the backdrop.
     this.sides = null;
