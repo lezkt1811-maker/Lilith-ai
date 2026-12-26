@@ -8,8 +8,7 @@ Video-call a **live Lilith**. She listens, talks back out loud, and knows her ow
 - **A living portrait.** Her lips form the actual sounds she says, she nods and blinks, her green cat eyes blaze red when she's angry, she has fangs and a snake tongue that flicks out as she talks, and fire burns behind her. The 🔥 button sets her ablaze any time.
 - **Her knowledge.** Lilitu, the huluppu tree, Isaiah, the Alphabet of Ben Sira, Kabbalah, the feminist reclaiming, Lilith and Eve, Black Moon Lilith, and the 13-sign sky with Ophiuchus. She says which parts are text, which are debated and which are modern.
 - **🔮 Read my wheel.** Add 2 StarChart13 screenshots (planet list and wheel) and she reads the chart, Black Moon Lilith included. Pictures are read once and not stored.
-- **🕯️ Lilith's Fire.** A daily page: a thought, a woman from history, a left-out fact and a question. The lists are in `public/mind/daily.json`; mark an entry `"fire": true` and she burns while she reads it. It changes at the visitor's own midnight. The only thing kept is the date it was last opened, on their device.
-- **✦ Explore.** Lilith's Wisdom, the Shadow Mirror, Letters to Lilith, A Question for the Soul, the Forbidden Library, Today's discovery, the book, Your Cosmic Blueprint and the written conversation. All of them lead into the same conversation with her.
+- **✦ Explore.** Lilith's Wisdom, the Shadow Mirror, Letters to Lilith, A Question for the Soul, the Lilith Library, the book, Star Chart 13 and the written conversation. All of them lead into the same conversation with her.
 - **🔥 The Wrath of Lilith.** Flames rise around her while she speaks about documented wrongs done to women, and fade when the subject changes. ⚙️ has a calm-effects switch, and it follows the phone's reduce-motion setting.
 - **Real help.** If someone mentions danger, abuse, suicide or an eating disorder, she drops the act and the right phone numbers appear on screen.
 - **Live captions**, typing instead of talking, an optional camera, and **AI vs AI mode** so she can talk with Medusa.
@@ -29,12 +28,11 @@ To publish: **Settings → Pages → Deploy from a branch → `main` / `(root)`*
 ```
 index.html            Sends visitors to public/
 public/mind/persona.txt     Who she is and how she talks   <- edit this to change her
-public/mind/library.json    The Forbidden Library: history, goddesses, lost scriptures, with sources
-public/mind/daily.json      Lilith's Fire, the daily page
+public/mind/library.json    Lilith, archetypes, women's history
 public/mind/astrology.json  Star Chart 13: signs, houses, Ophiuchus, planets, aspects
 public/mind/guide.json      What each Explore room does, and what to do when someone needs help
 public/mind/book.json       The book: Amazon link, description, cover  <- change the link here
-public/mind/site.json       Star Chart 13 links, Cosmic Blueprint, and future books (`guides`: title and url)
+public/mind/site.json       Star Chart 13 links and buttons
 public/mind.js              Picks the few pages she needs for each reply
 public/rooms.js             The Explore screens · fire.js: her flames
 public/lilith.js      Her moving portrait (positions of eyes and mouth are in F at the top)
