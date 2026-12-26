@@ -1,17 +1,18 @@
 // Makes Lilith's voice on the visitor's own phone, off the main thread so her face keeps moving.
-// The engine is Supertonic 2 (free, runs on the device). It's several times faster than real time on
+// The engine is Supertonic 3 (free, runs on the device). It's several times faster than real time on
 // most phones, so she can finish what she's saying. Its files are kept on this site, download once
-// (about 96 MB) and are then saved by the browser.
+// (about 145 MB) and are then saved by the browser.
 
 // Served from this site (not a CDN) so its helper threads are allowed to start. It brings the ONNX
 // engine, and the dictionary that turns text into speech sounds for her lips.
 const ENGINE_URL = new URL("./vendor/kokoro.web.js", import.meta.url).href;
 const FILES = new URL("./vendor/voice/", import.meta.url).href;
 const PARTS = { duration: "duration_predictor.onnx", text: "text_encoder.onnx", sound: "vector_estimator.onnx", wave: "vocoder.onnx", style: "style.bin", letters: "letters.bin" };
-const SAVED = "lilith-voice-1"; // change the number when a file changes
+const SAVED = "lilith-voice-2"; // change the number when a file changes
 const RATE = 44100;
 const CHUNK = 3072; // samples in one step of the engine's sound
-const STEPS = 5; // more is a little finer and slower
+const STEPS = 5; // fewer is faster, but under 4 she starts dropping words
+let slow = 0; // how long a second of speech has been taking on this phone
 
 let engine = null;
 let loading = null;
@@ -55,7 +56,7 @@ async function load() {
     let shown = -1;
     const onBytes = (n) => {
       got += n;
-      const progress = Math.min(99, Math.round(got / 961700));
+      const progress = Math.min(99, Math.round(got / 1454122));
       if (progress !== shown) self.postMessage({ type: "progress", progress: (shown = progress) });
     };
     const names = Object.keys(PARTS);
@@ -72,7 +73,7 @@ async function load() {
     // Warm-up: the first line is slow, so make it now. Also checks that real sound comes out.
     if (!hasSound(await make("Hello. There you are.", 1))) throw new Error("silent audio");
     // the voice she had before isn't needed any more
-    for (const old of ["transformers-cache", "kokoro-voices"]) self.caches?.delete(old).catch(() => {});
+    for (const old of ["transformers-cache", "kokoro-voices", "lilith-voice-1"]) self.caches?.delete(old).catch(() => {});
     self.postMessage({ type: "ready", device: "phone", threads: self.crossOriginIsolated ? navigator.hardwareConcurrency : 1, warmupMs: Math.round(performance.now() - t0) });
     pump();
   } catch (err) {
@@ -98,8 +99,9 @@ async function make(text, speed) {
   const n = Math.ceil((seconds * RATE) / CHUNK);
   let latent = new Tensor("float32", noise(144 * n), [1, 144, n]);
   const mask = new Tensor("float32", new Float32Array(n).fill(1), [1, 1, n]);
-  const total = new Tensor("float32", new Float32Array([STEPS]), [1]);
-  for (let i = 0; i < STEPS; i++) {
+  const steps = slow > 0.9 ? STEPS - 1 : STEPS; // a slow phone gets a small head start
+  const total = new Tensor("float32", new Float32Array([steps]), [1]);
+  for (let i = 0; i < steps; i++) {
     const step = new Tensor("float32", new Float32Array([i]), [1]);
     const out = await engine.sound.run({ noisy_latent: latent, text_emb, style_ttl: style, latent_mask: mask, text_mask: textMask, current_step: step, total_step: total });
     latent = out.denoised_latent;
@@ -158,11 +160,13 @@ async function pump() {
   busy = true;
   try {
     const t0 = performance.now();
+    const sr = RATE;
     const data = await make(msg.text, msg.speed || 1);
     if (!hasSound(data)) throw new Error("silent audio");
     const phonemes = await phonemesOf(msg.text);
-    const slowness = (performance.now() - t0) / 1000 / (data.length / RATE); // over 1: slower than she talks
-    self.postMessage({ type: "audio", id: msg.id, data, sr: RATE, phonemes, slowness }, [data.buffer]);
+    const slowness = (performance.now() - t0) / 1000 / (data.length / sr); // over 1: slower than she talks
+    slow = slow ? slow * 0.6 + slowness * 0.4 : slowness;
+    self.postMessage({ type: "audio", id: msg.id, data, sr, phonemes, slowness }, [data.buffer]);
   } catch (err) {
     self.postMessage({ type: "audio-error", id: msg.id, message: String(err?.message || err) });
   }
