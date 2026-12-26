@@ -334,7 +334,7 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 .show .in-call .call-btn { width: 44px; min-width: 0; height: 44px; padding: 0; gap: 0; justify-content: center; }
 .show .in-call .call-btn .call-label { display: none; }
 .show .in-call .call-btn svg { width: 24px; height: 24px; }
-.show .host-hidden .status, .show .host-hidden .transport, .show .host-hidden .controls { display: none; }
+.show .host-hidden .status, .show .host-hidden .transport button:not(#fireBtn), .show .host-hidden .call-btn { display: none; }
 .live-form { width: 100%; }
 .live-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; color: #f3dcc6; }
 .live-top span { padding: 3px 10px; border-radius: 999px; background: #140805c0; }
@@ -356,7 +356,14 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 @media (max-width: 420px) { .in-call .row, .in-call .transport { gap: 6px; } .in-call .transport button { padding: 0 11px; } }
 @media (max-height: 700px) { .in-call .disclaimer { font-size: 10.5px; } .panel { gap: 5px; padding-top: 6px; } .wheel-btn, .transport button { min-height: 38px; } }
 @media (orientation: landscape) and (max-width: 900px) { .topbar .tag .muted { display: none; } }
-/* live show: tap to ask one question out loud */
-.show .call.in-call #micBtn { width: 68px; height: 68px; }
+/* live show: Fire and the mic (one tap, one question) are small, in the bottom corners, with or without the other buttons */
+.show .in-call .panel { position: relative; }
+.show .in-call .controls { min-height: 44px; }
+.show .in-call #fireBtn { position: absolute; left: 10px; bottom: max(8px, env(safe-area-inset-bottom)); width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; font-size: 19px; }
+.show .in-call #fireBtn span { display: none; }
+.show .host-hidden .row { min-height: 0; }
+.show .host-hidden .controls { position: absolute; right: 10px; bottom: max(8px, env(safe-area-inset-bottom)); }
+.show .host-hidden .panel { padding-bottom: 52px; }
+@media (max-height: 420px) { .show .in-call:not(.host-hidden) .talk { min-height: 60px; } .show .in-call:not(.host-hidden) .captions p { font-size: 18px; } }
 .show .call[data-state="listening"] #micBtn { background: var(--green); color: #fff; }
 #callBtn:disabled { opacity: 0.45; }
