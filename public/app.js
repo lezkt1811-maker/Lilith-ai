@@ -26,8 +26,8 @@ const GREETING = LIVE
   : "There you are. Sit, stay, leave when you like; I've always respected an exit. What should I call you?";
 
 const STATUS_TEXT = {
-  idle: LIVE ? "Type a question for her" : "Mic muted · tap the mic or type",
-  listening: "Listening…",
+  idle: LIVE ? "Tap the mic and talk, or type" : "Mic muted · tap the mic or type",
+  listening: LIVE ? "Talk to her now…" : "Listening…",
   thinking: "Lilith is listening to the dark…",
   speaking: "Lilith is speaking · tap her to interrupt",
 };
@@ -282,10 +282,14 @@ function setAiMode(on) {
   if (on && !getCloudKey() && !serverInfo().stt) note("AI vs AI mode needs a free Groq key in ⚙️", 8000, true);
   else if (on) note("🤖 AI vs AI mode on", 3000);
 }
+function setMic(on) {
+  micOn = on;
+  $("micBtn").setAttribute("aria-pressed", String(on));
+  call.classList.toggle("mic-on", on);
+  if (!on && LIVE) ears.release(); // TikTok gets the microphone back
+}
 function micBlocked() {
-  micOn = false;
-  $("micBtn").setAttribute("aria-pressed", "false");
-  call.classList.remove("mic-on");
+  setMic(false);
   openTyping(true);
   note("Microphone blocked · allow it in your browser settings, or type", 8000, true);
 }
@@ -295,7 +299,10 @@ if (recognition) {
   recognition.continuous = true;
   recognition.interimResults = true;
 
-  recognition.onstart = () => (recognizing = true);
+  recognition.onstart = () => {
+    recognizing = true;
+    if (LIVE && !micOn) recognition.abort(); // switched off while it was still starting
+  };
   recognition.onresult = (e) => {
     if (state !== "listening") return;
     touch();
@@ -383,7 +390,10 @@ function openMic(attempt = 0) {
   clearTimeout(micRetry);
   ears
     .prepare(voice.ctx)
-    .then(() => state === "listening" && ears.start())
+    .then(() => {
+      if (LIVE && !micOn) ears.release(); // switched off while it was still opening
+      else if (state === "listening") ears.start();
+    })
     .catch((err) => {
       if (!aiMode || err?.name === "NotAllowedError" && attempt === 0 && !ears.everOpened) return micBlocked();
       holdMic = true;
@@ -470,6 +480,7 @@ async function sendUserMessage(text) {
   if (!inCall) return;
   if (state === "speaking" || state === "thinking") interrupt();
   stopListening();
+  if (LIVE) setMic(false); // one question for each tap of the mic
 
   history.push({ role: "user", content: text });
   log.push({ who: "you", text });
@@ -603,10 +614,8 @@ async function startCall({ first = "", keep = false } = {}) {
     { role: "user", content: "(The caller has just joined the video call.)" },
     { role: "assistant", content: GREETING },
   ];
-  // On a live show the microphone belongs to TikTok the whole time, or viewers would lose the sound.
-  micOn = !LIVE && canHear();
-  call.classList.toggle("mic-on", micOn);
-  $("micBtn").setAttribute("aria-pressed", String(micOn));
+  // On a live show the microphone is TikTok's. She borrows it for one question when the host taps the mic.
+  setMic(!LIVE && canHear());
   if (!micOn && !LIVE) openTyping(true);
   // ask for the microphone now, while we're inside the tap
   // (in AI vs AI mode the mic stays free until she has finished her greeting)
@@ -665,7 +674,7 @@ function touch(fresh = false) {
   if (fresh) mayButtIn = true;
 }
 const quietNow = () =>
-  inCall && banter.on && (mayButtIn || LIVE) && !waitingRoom.length && !$("liveAsk").value.trim() && !aiMode &&
+  inCall && banter.on && (mayButtIn || LIVE) && !(LIVE && micOn) && !waitingRoom.length && !$("liveAsk").value.trim() && !aiMode &&
   (state === "listening" || state === "idle") && replyDone && !pendingUtterances && !voice.playing &&
   !ears.speaking && !document.hidden && !document.querySelector("dialog[open]") && !$("typeInput").value.trim() &&
   $("care").hidden && performance.now() - lastTouch > banter.delay * 1000;
@@ -1068,9 +1077,8 @@ $("stopBtn").addEventListener("click", () => {
 
 $("micBtn").addEventListener("click", () => {
   if (!canHear()) return openTyping(true);
-  micOn = !micOn;
-  $("micBtn").setAttribute("aria-pressed", String(micOn));
-  call.classList.toggle("mic-on", micOn);
+  if (LIVE && !micOn && state !== "idle") interrupt(), setState("idle"); // the host has something to say
+  setMic(!micOn);
   if (!micOn) {
     stopListening();
     if (state === "listening") setState("idle");
@@ -1151,6 +1159,13 @@ if (LIVE) {
   PLACE.textContent = "· AI character";
   document.querySelector(".call-label").textContent = "Start the show";
   setInterval(nextComment, 600);
+  setInterval(() => {
+    // nobody asked anything after all: give the microphone back
+    if (state !== "listening" || ears.speaking || performance.now() - lastTouch < 12000) return;
+    setMic(false);
+    stopListening();
+    setState("idle");
+  }, 1000);
   // The show starts once her voice is ready, so she's never silent on air. The quicker way of making it
   // gets a chance to prove itself first (the first time only).
   const start = $("callBtn");

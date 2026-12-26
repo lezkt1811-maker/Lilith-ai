@@ -356,6 +356,7 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 @media (max-width: 420px) { .in-call .row, .in-call .transport { gap: 6px; } .in-call .transport button { padding: 0 11px; } }
 @media (max-height: 700px) { .in-call .disclaimer { font-size: 10.5px; } .panel { gap: 5px; padding-top: 6px; } .wheel-btn, .transport button { min-height: 38px; } }
 @media (orientation: landscape) and (max-width: 900px) { .topbar .tag .muted { display: none; } }
-/* live show: TikTok keeps the microphone, so she has no mic button there */
-.show #micBtn { display: none !important; }
+/* live show: tap to ask one question out loud */
+.show .call.in-call #micBtn { width: 68px; height: 68px; }
+.show .call[data-state="listening"] #micBtn { background: var(--green); color: #fff; }
 #callBtn:disabled { opacity: 0.45; }
