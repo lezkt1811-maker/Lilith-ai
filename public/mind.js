@@ -1,6 +1,6 @@
 // Puts together what Lilith needs to know for the reply she's about to give. Used by the page and
 // the Worker. Her character, library, guidance and book are plain files in mind/: edit those.
-export const MIND_FILES = ["persona.txt", "library.json", "astrology.json", "guide.json", "book.json", "site.json", "daily.json"];
+export const MIND_FILES = ["persona.txt", "library.json", "astrology.json", "guide.json", "book.json", "site.json"];
 
 const CRISIS = /\b(suicid\w*|kill(?:ing)? myself|end(?:ing)? (?:my life|it all)|take my own life|(?:want|wanna|going) (?:to )?die\b|better off (?:dead|without me)|(?:don'?t|do not) want to (?:live|be here|be alive|wake up|exist)|no reason to live|(?:hurt|harm|cut)(?:ting|ing)? myself|self[- ]?harm\w*)/i;
 const DANGER = /\b(?:hits?|beats?|punch(?:es|ed)?|slap(?:s|ped)?|chok(?:es|ed)|strangl(?:es|ed)|kick(?:s|ed)?|shov(?:es|ed)|rap(?:es|ed)|assault(?:s|ed)?|threaten(?:s|ed)?|stalk(?:s|ed|ing)?) me\b|\b(?:afraid|scared|terrified) of (?:him|her|them|my (?:husband|wife|boyfriend|girlfriend|partner|ex|dad|father|mom|mother))\b|\b(?:won'?t|doesn'?t|wouldn'?t|never) lets? me (?:leave|go|out|work|see|have)|\b(?:takes?|took|controls?|checks?|tracks?|hid|hides) (?:all )?my (?:phone|money|paycheck|keys|car|location|passport|messages)\b|\babus(?:e[ds]?|ive|er|ing)\b|domestic violence|he(?:'s| is) going to (?:hurt|kill)/i;
@@ -11,7 +11,7 @@ const PROVOKED = /\b(?:kneel|obey|know your place|submit to|shut up|get back to 
 const said = (turns, n) => turns.filter((t) => t.role === "user").slice(-n).map((t) => String(t.content));
 
 /** The files, in the order of MIND_FILES, as one object. */
-export const makeMind = ([persona, library, astrology, guide, book, site, daily]) => ({ persona, library: [...library, ...astrology], guide, book, site, daily });
+export const makeMind = ([persona, library, astrology, guide, book, site]) => ({ persona, library: [...library, ...astrology], guide, book, site });
 
 /** "crisis", "assault", "danger", "eating" or "". Looks back a few messages, so care doesn't stop after one reply. */
 export function careFor(turns) {
@@ -25,19 +25,8 @@ const HISTORY = new RegExp(`\\b(?:witch (?:trials?|hunts?|burnings?|craze)|salem
 export const remembers = (text) => HISTORY.test(text);
 export const provokes = (text) => PROVOKED.test(text);
 
-/** Lilith's Fire for one day (days since 1970). The four lists have different lengths, so the mix keeps changing. */
-export function fireOf({ daily }, day) {
-  if (!daily?.thoughts?.length || !Number.isInteger(day) || day < 0) return null;
-  const pick = (list) => list[day % list.length];
-  return { thought: pick(daily.thoughts), woman: pick(daily.women), fact: pick(daily.facts), question: pick(daily.questions) };
-}
 /** The subject of the room the caller is in: { id, n } -> text. */
-export function roomTopic(mind, room) {
-  const { guide, library } = mind;
-  if (room?.id === "daily") {
-    const f = fireOf(mind, room.n);
-    return f ? `Thought: ${f.thought} Woman of the day, ${f.woman.name}: ${f.woman.text} Fact: ${f.fact.text} Question of the day: ${f.question}` : "";
-  }
+export function roomTopic({ guide, library }, room) {
   if (room?.id === "library") return library[room.n]?.title || "";
   return guide.rooms?.[room?.id]?.topics?.[room.n] || "";
 }
@@ -77,7 +66,7 @@ export function mindFacts(mind, turns, room, chart) {
   }
   if (site?.name && !care && selling) {
     const told = turns.some((t) => t.role === "assistant" && /star ?chart ?13/i.test(t.content));
-    if (/\b(?:25|paid|pdf|written reading|full reading|personal(?:ized)? reading|buy a reading|price|cost|how much (?:is|are|for|does) (?:(?:a|the|your|an?other|one) )?readings?)\b/i.test(now)) out.push(`# The paid reading\n${site.readingFacts} Say it plainly, once, no pressure; the button for it is under Explore. The free chart and talking with you cost nothing.`);
+    if (/\b(?:25|paid|pdf|written reading|full reading|personal(?:ized)? reading|buy a reading|price|cost)\b/i.test(now)) out.push(`# The paid reading\n${site.readingFacts} Say it plainly, once, no pressure; the button for it is under Explore. The free chart and talking with you cost nothing.`);
     else if (/\b(?:ophiuchus|opus|13|thirteen|my chart|birth chart|my (?:real |true |sun |moon |rising )?sign|rising|ascendant|houses?|tropical|true[- ]sky|blueprint|destiny|fate|cosmic|zodiac|natal|horoscope|life purpose|my personality|personality (?:type|patterns?)|patterns? in my|why am i (?:like this|this way))\b/i.test(now) && !told && !chart) out.push(`After you've really answered, invite them once, naturally, to look at their free real-sky 13-sign chart at StarChart13 dot com, then show it to you with the Read my wheel button.`);
   }
   // Uninvited Commentary Mode (see banter.js); never when someone needs care

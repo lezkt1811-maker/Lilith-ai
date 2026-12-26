@@ -7,26 +7,5 @@
  "text": "Explore the sky at the moment of your birth through a 13-sign, 13-house astrology system featuring Ophiuchus.",
  "chartButton": "Generate your free chart",
  "readingButton": "Get your personalized $25 reading",
- "readingFacts": "The $25 reading is a written PDF of the caller's whole 13-sign chart, ordered on starchart13.com after making the free chart.",
- "blueprint": {
-  "name": "Your Cosmic Blueprint",
-  "icon": "🔮",
-  "line": "The 13-sign sky, and where to get your free chart",
-  "intro": "Most horoscopes use twelve equal signs. The real sky has thirteen uneven ones, and the Sun crosses every one of them, Ophiuchus included. Here is the short version. Tap anything you want to know more about.",
-  "pages": [
-   "what13",
-   "signhouse",
-   "compare",
-   "houses13",
-   "ophiuchus",
-   "sun",
-   "moon",
-   "asc",
-   "chiron",
-   "axis",
-   "science"
-  ],
-  "note": "Lilith can't work out your chart herself, and she won't guess. The free chart on StarChart13 does the real calculation from your birth date, time and place."
- },
- "guides": []
+ "readingFacts": "The $25 reading is a written PDF of the caller's whole 13-sign chart, ordered on starchart13.com after making the free chart."
 }
