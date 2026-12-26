@@ -1,7 +1,7 @@
-// Lilith's voice: "Heart", the American woman who reads The Bonobo Code. It's made on the visitor's own
-// phone by kokoro-worker.js: free, with no daily limit and no company in between. The first visit
-// downloads it (96 MB); after that it's kept on the phone. Her greeting and opening words are recorded,
-// so she answers at once while the rest is being made. If it can't work, her words are captions.
+// Lilith's voice: a deep, unhurried American woman, made on the visitor's own phone by voice-worker.js.
+// It's free, with no daily limit and no company in between. The first visit downloads it (96 MB);
+// after that it's kept on the phone. Her greeting and opening words are recorded, so she answers at
+// once while the rest is being made. If it can't work, her words are captions.
 //
 // speak(sentence, { onstart, onend, onlevel, onprogress }, style) queues one sentence.
 // onlevel(0..1, { wide, round }) reports mouth shapes about 60×/s so her lips follow the sound.
@@ -13,14 +13,14 @@ const CLOUD_KEY_STORE = "lilith.groqKey";
 
 /** How she speaks about different things: pace, loudness, and the breath after each sentence (seconds). */
 export const STYLES = {
-  everyday: { speed: 1.06, gain: 1, pause: 0.14 }, // warm, conversational
-  wrath: { speed: 1.1, gain: 1.18, pause: 0.1 }, // wrongs done to women: forceful
-  stars: { speed: 1.0, gain: 1, pause: 0.2 }, // astrology: measured, mystical
-  comfort: { speed: 0.96, gain: 0.9, pause: 0.26 }, // support: gentle
-  deep: { speed: 1.0, gain: 0.97, pause: 0.24 }, // philosophy: slow, reflective
+  everyday: { speed: 0.97, gain: 1, pause: 0.14 }, // warm, conversational
+  wrath: { speed: 1.03, gain: 1.18, pause: 0.1 }, // wrongs done to women: forceful
+  stars: { speed: 0.93, gain: 1, pause: 0.2 }, // astrology: measured, mystical
+  comfort: { speed: 0.9, gain: 0.9, pause: 0.26 }, // support: gentle
+  deep: { speed: 0.92, gain: 0.97, pause: 0.24 }, // philosophy: slow, reflective
 };
 const LOUDNESS = 0.11; // every line is brought to the same level before its style is applied
-const STUCK_VOICE = 15000; // ms to wait for one line's sound before moving on with captions, so she never just stops
+const STUCK_VOICE = 40000; // ms to wait for one line's sound before moving on with captions, so she never just stops
 const WAIT_FOR_VOICE = 6000; // ms to hold a sentence while her voice downloads, before captions take over
 
 let memory = {};
@@ -46,72 +46,50 @@ export const getVolume = () => (store.get("lilith.volume") === "" ? 1 : Number(s
 export const getSpeaks = () => store.get("lilith.speaks") !== "0";
 export const setSpeaks = (on) => store.set("lilith.speaks", on ? "1" : "0");
 /** Her voice has been downloaded to this device before. */
-export const voiceSaved = () => store.get("lilith.voiceSaved") === "1";
-// Which version of her voice this device uses: "" the ordinary one, "gpu" the graphics chip (it has
-// proved itself here), "q8" the standard small one. See kokoro-worker.js.
-// If the page died while the graphics chip was in use or being tried, don't try it again.
-const ENGINE = "lilith.engine";
-const NO_GPU = "lilith.noGpu2";
-if (store.get("lilith.gpuTrying")) {
-  store.set("lilith.gpuTrying", "");
-  store.set(NO_GPU, "1");
-  if (store.get(ENGINE) === "gpu") store.set(ENGINE, "");
-}
+export const voiceSaved = () => store.get("lilith.voiceSaved") === "2";
 
-// ---------------- the engine (runs in kokoro-worker.js) ----------------
-const TRIAL_MS = 60000; // the graphics chip gets this long to prove itself
-/** How long a line may take before that version of her voice counts as stuck. */
-const patience = (engine, text) => (engine === "gpu" ? 6000 : 12000) + text.length * (engine === "gpu" ? 30 : 160);
+// ---------------- the engine (runs in voice-worker.js) ----------------
+/** How long a line may take before the engine counts as stuck. */
+const patience = (text) => 10000 + text.length * 100;
 
-class KokoroClient {
+class VoiceMaker {
   constructor() {
     this.worker = null;
-    this.engine = "";
     this.ready = false;
     this.failed = false;
+    this.restarts = 0;
     this.pending = new Map(); // lines being made, oldest first: id -> { text, speed, resolve, reject }
     this.nextId = 1;
-    this.onstatus = null; // ({ type: "progress"|"ready"|"faster"|"rescue"|"error", progress?, message? })
+    this.onstatus = null; // ({ type: "progress"|"ready"|"rescue"|"error", progress?, message? })
     this.readyPromise = new Promise((resolve, reject) => {
       this.resolveReady = resolve;
       this.rejectReady = reject;
     });
     this.readyPromise.catch(() => {});
   }
-  makeWorker() {
-    return new Worker(new URL("./kokoro-worker.js" + new URL(import.meta.url).search, import.meta.url), { type: "module" });
-  }
   /** Downloads her voice and gets it ready. */
   load() {
-    if (!this.worker && !this.failed) this.start(store.get(ENGINE) || "cpu");
+    if (!this.worker && !this.failed) this.start();
   }
-  start(engine) {
-    this.engine = engine;
+  start() {
     this.ready = false;
-    if (engine === "gpu") store.set("lilith.gpuTrying", "1");
     try {
-      this.use(this.makeWorker());
+      const worker = (this.worker = new Worker(new URL("./voice-worker.js" + new URL(import.meta.url).search, import.meta.url), { type: "module" }));
+      worker.onmessage = (e) => worker === this.worker && this.hear(e.data);
+      worker.onerror = (e) => worker === this.worker && this.rescue(e.message || "voice worker failed");
+      worker.postMessage({ type: "load" });
     } catch (err) {
-      return this.fail(String(err));
+      this.fail(String(err));
     }
-    this.worker.postMessage({ type: "load", engine });
-    if (engine === "gpu") this.starting = setTimeout(() => this.rescue("took too long to start"), TRIAL_MS);
-  }
-  use(worker) {
-    this.worker = worker;
-    worker.onmessage = (e) => worker === this.worker && this.hear(e.data);
-    worker.onerror = (e) => worker === this.worker && this.rescue(e.message || "voice worker failed");
   }
   hear(m) {
     if (m.type === "ready") {
-      clearTimeout(this.starting);
       this.ready = true;
-      store.set("lilith.gpuTrying", "");
-      store.set("lilith.voiceSaved", "1");
+      store.set("lilith.voiceSaved", "2");
       this.resolveReady();
-      this.resend();
+      for (const [id, { text, speed }] of this.pending) this.worker.postMessage({ type: "speak", id, text, speed });
+      this.watch();
       this.onstatus?.(m);
-      if (m.engine === "cpu") this.tryFaster(m);
     } else if (m.type === "progress") this.onstatus?.(m);
     else if (m.type === "error") this.rescue(m.message, m);
     else if (m.type === "audio-error") this.pending.has(m.id) && this.rescue(m.message);
@@ -121,68 +99,18 @@ class KokoroClient {
       this.watch();
       if (!p) return; // cancelled
       if (!this.pending.size) this.onbusy?.(false);
+      this.restarts = 0;
       p.resolve(m);
-      this.settle();
     }
   }
-  /** Gives up on a version of her voice that is stuck or broken, and says the same lines with the next one. */
+  /** Starts a stuck engine again, and says the same lines with the new one. */
   rescue(why, extra = {}) {
-    clearTimeout(this.starting);
     clearTimeout(this.stuck);
-    console.warn(`voice: ${this.engine} version stopped (${why})`);
-    store.set("lilith.gpuTrying", "");
+    console.warn(`voice stopped (${why})`);
     this.worker?.terminate();
-    const next = { gpu: "cpu", cpu: "q8" }[this.engine];
-    if (this.engine === "gpu") store.set(NO_GPU, "1");
-    if (!next) return this.fail(why, extra);
-    store.set(ENGINE, next === "cpu" ? "" : next);
-    this.trial?.terminate();
-    this.trial = null;
+    if (++this.restarts > 2) return this.fail(why, extra);
     this.onstatus?.({ type: "rescue", message: why });
-    this.start(next);
-  }
-  /** Tries the graphics chip on the side, where it can't get in her way. */
-  tryFaster({ shape, warmupMs }) {
-    const small = navigator.deviceMemory && navigator.deviceMemory < 4; // not enough room for both versions
-    if (this.trial || !navigator.gpu || small || !shape || store.get(NO_GPU)) return;
-    if (this.inCall?.()) return void (this.laterTrial = { shape, warmupMs }); // not while she's talking to someone
-    store.set("lilith.gpuTrying", "1");
-    const trial = (this.trial = this.makeWorker());
-    const done = (why) => {
-      clearTimeout(timer);
-      store.set("lilith.gpuTrying", "");
-      if (!why) return;
-      store.set(NO_GPU, "1");
-      trial.terminate();
-      if (this.trial === trial) this.trial = null;
-      console.info("graphics chip not used:", why);
-    };
-    const timer = setTimeout(() => done("took too long"), TRIAL_MS);
-    trial.onerror = (e) => done(e.message || "failed");
-    trial.onmessage = ({ data: m }) => {
-      if (m.type === "error") done(m.message);
-      else if (m.type === "ready") {
-        done();
-        this.better = { worker: trial, ms: m.warmupMs };
-        this.settle();
-      }
-    };
-    trial.postMessage({ type: "load", engine: "gpu", like: { shape, ms: warmupMs } });
-  }
-  /** Between lines: move over to the faster version, if it passed. */
-  settle() {
-    if (!this.better || this.pending.size) return;
-    this.worker.terminate();
-    this.engine = "gpu";
-    this.use(this.better.worker);
-    store.set(ENGINE, "gpu");
-    this.onstatus?.({ type: "faster", warmupMs: this.better.ms });
-    this.better = this.trial = null;
-  }
-  callEnded() {
-    const t = this.laterTrial;
-    this.laterTrial = null;
-    if (t && this.engine === "cpu" && this.ready) this.tryFaster(t);
+    this.start();
   }
   fail(message, extra = {}) {
     this.failed = true;
@@ -203,20 +131,16 @@ class KokoroClient {
       const id = this.nextId++;
       this.pending.set(id, { text, speed, resolve, reject });
       this.onbusy?.(true);
-      if (!this.ready) return; // sent when this version is ready
+      if (!this.ready) return; // sent when the engine is ready
       this.worker.postMessage({ type: "speak", id, text, speed });
       if (this.pending.size === 1) this.watch();
     });
-  }
-  resend() {
-    for (const [id, { text, speed }] of this.pending) this.worker.postMessage({ type: "speak", id, text, speed });
-    this.watch();
   }
   /** Watches the line being made now. */
   watch() {
     clearTimeout(this.stuck);
     const [line] = this.pending.values();
-    if (line && this.ready) this.stuck = setTimeout(() => this.rescue("a line never came"), patience(this.engine, line.text));
+    if (line && this.ready) this.stuck = setTimeout(() => this.rescue("a line never came"), patience(line.text));
   }
   cancel() {
     clearTimeout(this.stuck);
@@ -255,10 +179,10 @@ export class Voice {
     this.paused = false;
     this.speaks = getSpeaks(); // off: her replies are captions only
     // seconds of work for each second of speech here, remembered from last time; phones start with a guess
-    this.pace = Number(store.get("lilith.slowness")) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 1.1 : 0);
+    this.pace = Number(store.get("lilith.slowness2")) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 0.5 : 0);
     this.onSilent = null; // called when she speaks but can't be heard, with the reason
     this.timers = new Set();
-    this.kokoro = new KokoroClient();
+    this.maker = new VoiceMaker();
   }
 
   /** Gets her recorded lines ready in the background, most needed first, a few at a time. */
@@ -268,10 +192,10 @@ export class Voice {
   }
   /** True while she can't make new sentences yet because the device's voice is still downloading. */
   get waiting() {
-    return !this.kokoro.failed && !this.kokoro.ready;
+    return !this.maker.failed && !this.maker.ready;
   }
   get broken() {
-    return this.kokoro.failed;
+    return this.maker.failed;
   }
   /** How many seconds of work each second of speech takes: only matters for the device's voice. */
   get slowness() {
@@ -280,8 +204,8 @@ export class Voice {
 
   /** Start downloading her voice in the background. onstatus gets progress/ready/error. */
   preload(onstatus) {
-    this.kokoro.onstatus = onstatus;
-    this.kokoro.load();
+    this.maker.onstatus = onstatus;
+    this.maker.load();
   }
 
   /** True if this line is recorded and can be said instantly. */
@@ -384,12 +308,12 @@ export class Voice {
     if (buffer) {
       // recorded: nothing to make
     } else {
-      await this.kokoro.whenReady(); // waits while her voice downloads
-      const made = await this.kokoro.generate(text, style.speed);
+      await this.maker.whenReady(); // waits while her voice downloads
+      const made = await this.maker.generate(text, style.speed);
       buffer = this.trimmed(made.data, made.sr);
       phonemes = made.phonemes;
       this.pace = this.pace ? this.pace * 0.5 + made.slowness * 0.5 : made.slowness;
-      store.set("lilith.slowness", this.pace.toFixed(2));
+      store.set("lilith.slowness2", this.pace.toFixed(2));
       this.slowCount = (this.slowCount || 0) + 1;
     }
     let track = null;
@@ -413,7 +337,7 @@ export class Voice {
       this.playing = null;
     }
     cancelAnimationFrame(this.levelRaf);
-    this.kokoro.cancel();
+    this.maker.cancel();
     for (const t of this.timers) clearTimeout(t); // (also stops intervals)
     this.timers.clear();
     if (this.paused) this.resume();
@@ -429,7 +353,7 @@ export class Voice {
     let made = null;
     try {
       // If her voice is still downloading, don't keep her words waiting: show this one instead.
-      const late = !this.waiting || item.text in lines ? new Promise((r) => setTimeout(r, STUCK_VOICE)) : new Promise((r) => setTimeout(r, WAIT_FOR_VOICE)).then(() => (this.kokoro.ready ? item.ready : null));
+      const late = !this.waiting || item.text in lines ? new Promise((r) => setTimeout(r, STUCK_VOICE)) : new Promise((r) => setTimeout(r, WAIT_FOR_VOICE)).then(() => (this.maker.ready ? item.ready : null));
       made = await Promise.race([item.ready, late]);
     } catch (err) {
       if (item.ctrl.signal.aborted || err?.name === "AbortError") return;

@@ -93,8 +93,7 @@ voice.onSilent = (why) => {
   note(why === "volume" ? "Her volume is all the way down · tap 🔊" : "Her sound is switched off · tap the screen once", 7000, true);
 };
 window.addEventListener("pointerdown", () => voice.ctx && !voice.paused && voice.ctx.state !== "running" && voice.ctx.resume().catch(() => {}), true);
-voice.kokoro.onbusy = (on) => (lilith.busy = on);
-voice.kokoro.inCall = () => inCall;
+voice.maker.onbusy = (on) => (lilith.busy = on);
 // How she's speaking right now: one of the STYLES in voice.js, chosen once for each reply.
 let style = "everyday";
 const SAD = /\b(?:lonely|alone|sad|cry(?:ing)?|cried|heartbroken|heartbreak|broke up|break ?up|divorc\w*|griev\w*|grief|died|passed away|miss (?:him|her|them)|anxious|anxiety|depress\w*|overwhelmed|exhausted|ashamed|worthless|hopeless|feel(?:ing)? (?:so )?(?:lost|empty|numb|down|low|broken)|betrayed|cheat(?:ed|ing) on|hurt(?:s|ing)?|scared|afraid|struggling)\b/i;
@@ -646,7 +645,6 @@ function endCall() {
   ears.release();
   inCall = false;
   voice.inCall = false;
-  voice.kokoro.callEnded();
   clearInterval(timerId);
   call.classList.remove("in-call");
   $("callBtn").title = "Call Lilith";
@@ -995,11 +993,7 @@ let voiceReady = false;
 function preloadVoice() {
   voice.preload((s) => {
     if (s.type === "progress" && !voiceReady) note(`Loading Lilith's voice… ${s.progress}% (one time only)`, 4000);
-    else if (s.type === "faster") {
-      console.info(`voice now on the graphics chip (${s.warmupMs}ms)`);
-      note("Her voice just got faster ⚡", 3000);
-      voice.pace = 0; // measured again from her next words
-    } else if (s.type === "rescue") {
+    else if (s.type === "rescue") {
       note("One second, fixing her voice…", 6000);
     } else if (s.type === "ready") {
       voiceReady = true;
@@ -1166,18 +1160,12 @@ if (LIVE) {
     stopListening();
     setState("idle");
   }, 1000);
-  // The show starts once her voice is ready, so she's never silent on air. The quicker way of making it
-  // gets a chance to prove itself first (the first time only).
+  // The show starts once her voice is ready, so she's never silent on air.
   const start = $("callBtn");
-  let readyAt = 0;
   start.disabled = true;
   const wait = setInterval(() => {
-    const { ready, failed, trial } = voice.kokoro;
-    if (ready) readyAt ||= Date.now();
-    if (!failed && (!ready || (trial && Date.now() - readyAt < 45000))) {
-      if (ready) statusEl.textContent = beforeCall = "Almost ready… (first time only)";
-      return;
-    }
+    const { ready, failed } = voice.maker;
+    if (!failed && !ready) return;
     clearInterval(wait);
     start.disabled = false;
     noteUntil = importantUntil = 0;
