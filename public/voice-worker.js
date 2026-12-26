@@ -1,0 +1,171 @@
+// Makes Lilith's voice on the visitor's own phone, off the main thread so her face keeps moving.
+// The engine is Supertonic 2 (free, runs on the device). It's several times faster than real time on
+// most phones, so she can finish what she's saying. Its files are kept on this site, download once
+// (about 96 MB) and are then saved by the browser.
+
+// Served from this site (not a CDN) so its helper threads are allowed to start. It brings the ONNX
+// engine, and the dictionary that turns text into speech sounds for her lips.
+const ENGINE_URL = new URL("./vendor/kokoro.web.js", import.meta.url).href;
+const FILES = new URL("./vendor/voice/", import.meta.url).href;
+const PARTS = { duration: "duration_predictor.onnx", text: "text_encoder.onnx", sound: "vector_estimator.onnx", wave: "vocoder.onnx", style: "style.bin", letters: "letters.bin" };
+const SAVED = "lilith-voice-1"; // change the number when a file changes
+const RATE = 44100;
+const CHUNK = 3072; // samples in one step of the engine's sound
+const STEPS = 5; // more is a little finer and slower
+
+let engine = null;
+let loading = null;
+let queue = [];
+let busy = false;
+
+self.onmessage = ({ data: msg }) => {
+  if (msg.type === "load") loading ||= load();
+  else if (msg.type === "speak") queue.push(msg), pump();
+  else if (msg.type === "cancel") queue = []; // drop anything not started yet
+};
+
+/** One file, from this browser's saved copy when there is one. */
+async function getFile(name, onBytes) {
+  const url = FILES + name;
+  const saved = await self.caches?.open(SAVED).catch(() => null);
+  const had = await saved?.match(url).catch(() => null);
+  if (had) return new Uint8Array(await had.arrayBuffer());
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${name} ${res.status}`);
+  const pieces = [];
+  let size = 0;
+  for (const reader = res.body.getReader(); ; ) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    pieces.push(value);
+    size += value.length;
+    onBytes(value.length);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const p of pieces) all.set(p, at), (at += p.length);
+  await saved?.put(url, new Response(all)).catch(() => {});
+  return all;
+}
+
+async function load() {
+  try {
+    const t0 = performance.now();
+    let got = 0;
+    let shown = -1;
+    const onBytes = (n) => {
+      got += n;
+      const progress = Math.min(99, Math.round(got / 961700));
+      if (progress !== shown) self.postMessage({ type: "progress", progress: (shown = progress) });
+    };
+    const names = Object.keys(PARTS);
+    const [, ...files] = await Promise.all([import(ENGINE_URL), ...names.map((n) => getFile(PARTS[n], onBytes))]);
+    const f = Object.fromEntries(names.map((n, i) => [n, files[i]]));
+    const { InferenceSession, Tensor } = self.onnxEngine;
+    const made = { Tensor };
+    for (const n of ["duration", "text", "sound", "wave"]) made[n] = await InferenceSession.create(f[n], { executionProviders: ["wasm"] });
+    const style = new Float32Array(f.style.buffer);
+    made.style = new Tensor("float32", style.slice(0, 12800), [1, 50, 256]);
+    made.pace = new Tensor("float32", style.slice(12800), [1, 8, 16]);
+    made.letters = new Int32Array(f.letters.buffer);
+    engine = made;
+    // Warm-up: the first line is slow, so make it now. Also checks that real sound comes out.
+    if (!hasSound(await make("Hello. There you are.", 1))) throw new Error("silent audio");
+    // the voice she had before isn't needed any more
+    for (const old of ["transformers-cache", "kokoro-voices"]) self.caches?.delete(old).catch(() => {});
+    self.postMessage({ type: "ready", device: "phone", threads: self.crossOriginIsolated ? navigator.hardwareConcurrency : 1, warmupMs: Math.round(performance.now() - t0) });
+    pump();
+  } catch (err) {
+    engine = null;
+    self.postMessage({ type: "error", message: String(err?.message || err), isolated: self.crossOriginIsolated });
+  }
+}
+
+/** Text as the engine reads it: plain punctuation, and a full stop at the end so she doesn't trail off. */
+function plain(text) {
+  text = text.normalize("NFKD").replace(/[‘’´`]/g, "'").replace(/[“”«»]/g, '"').replace(/\s*[—–]\s*/g, ", ").replace(/…/g, "...").replace(/[*_#~|<>\[\]{}\\]/g, " ").replace(/\s+/g, " ").trim();
+  return /[.!?,;:'")]$/.test(text) ? text : text + ".";
+}
+
+async function make(text, speed) {
+  const { Tensor, style, letters } = engine;
+  const ids = [...`<en>${plain(text)}</en>`].map((c) => letters[c.codePointAt(0)] ?? -1).filter((n) => n >= 0);
+  const textIds = new Tensor("int64", BigInt64Array.from(ids, BigInt), [1, ids.length]);
+  const textMask = new Tensor("float32", new Float32Array(ids.length).fill(1), [1, 1, ids.length]);
+  const { duration } = await engine.duration.run({ text_ids: textIds, style_dp: engine.pace, text_mask: textMask });
+  const seconds = duration.data[0] / speed;
+  const { text_emb } = await engine.text.run({ text_ids: textIds, style_ttl: style, text_mask: textMask });
+  const n = Math.ceil((seconds * RATE) / CHUNK);
+  let latent = new Tensor("float32", noise(144 * n), [1, 144, n]);
+  const mask = new Tensor("float32", new Float32Array(n).fill(1), [1, 1, n]);
+  const total = new Tensor("float32", new Float32Array([STEPS]), [1]);
+  for (let i = 0; i < STEPS; i++) {
+    const step = new Tensor("float32", new Float32Array([i]), [1]);
+    const out = await engine.sound.run({ noisy_latent: latent, text_emb, style_ttl: style, latent_mask: mask, text_mask: textMask, current_step: step, total_step: total });
+    latent = out.denoised_latent;
+  }
+  const { wav_tts } = await engine.wave.run({ latent });
+  return wav_tts.data.slice(0, Math.round(seconds * RATE));
+}
+
+/** The same grain every time, so she always sounds like herself. */
+function noise(n) {
+  let s = 1811;
+  const random = () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return Float32Array.from({ length: n }, () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()));
+}
+
+function hasSound(data) {
+  let peak = 0;
+  for (const v of data) {
+    if (!Number.isFinite(v)) return false;
+    peak = Math.max(peak, Math.abs(v));
+  }
+  return peak > 0.02 && peak < 4;
+}
+
+// The speech sounds in a text, for her lips. The text is turned into sounds, then stopped before the
+// dictionary's own engine would make any audio.
+let speller = null;
+let lastSounds = "";
+async function phonemesOf(text) {
+  try {
+    speller ||= import(ENGINE_URL).then(
+      ({ KokoroTTS }) =>
+        new KokoroTTS(null, (sounds) => {
+          lastSounds = sounds;
+          throw new Error("stop here");
+        }),
+    );
+    const s = await speller;
+    lastSounds = "";
+    await s.generate(text, { voice: "af_heart" }).catch(() => {});
+    return lastSounds;
+  } catch {
+    return "";
+  }
+}
+
+async function pump() {
+  if (!engine || busy) return;
+  const msg = queue.shift();
+  if (!msg) return;
+  busy = true;
+  try {
+    const t0 = performance.now();
+    const data = await make(msg.text, msg.speed || 1);
+    if (!hasSound(data)) throw new Error("silent audio");
+    const phonemes = await phonemesOf(msg.text);
+    const slowness = (performance.now() - t0) / 1000 / (data.length / RATE); // over 1: slower than she talks
+    self.postMessage({ type: "audio", id: msg.id, data, sr: RATE, phonemes, slowness }, [data.buffer]);
+  } catch (err) {
+    self.postMessage({ type: "audio-error", id: msg.id, message: String(err?.message || err) });
+  }
+  busy = false;
+  pump();
+}
