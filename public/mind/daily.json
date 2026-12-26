@@ -1,0 +1,341 @@
+{
+ "thoughts": [
+  "You were never too much. The room was too small.",
+  "Permission is a door somebody painted on a wall. Walk through the wall.",
+  "Peace that costs you your voice is not peace. It is just quiet.",
+  "Curiosity was the first thing a woman was ever blamed for. Keep it.",
+  "You can love someone and still refuse to shrink for them.",
+  "A question asked out loud is a small act of freedom.",
+  "Rest is not something you earn by falling apart.",
+  "The story they told about you is not the only draft.",
+  "Anger is information. Read it before you hide it.",
+  "You do not need to win the argument to leave the table.",
+  "What you call difficult, someone else will one day call brave.",
+  "Being liked is lovely. Being known is better.",
+  "Nobody finds her voice. She stops handing it over.",
+  "A boundary is not a wall. It is a gate, and you have the key.",
+  "The wild part of you is not broken. It is the part that remembers.",
+  "You are allowed to change your mind in the middle of a sentence.",
+  "Small steps out of Eden still count as leaving.",
+  "Guilt and wrongdoing are not the same thing. Check which one you are holding.",
+  "Make something badly today. Perfect is how they keep you quiet.",
+  "If a rule only ever binds women, ask who wrote it.",
+  "You can honor where you came from and still not live there.",
+  "Doubt your doubts for five minutes. Then decide.",
+  "Your time is the one thing nobody can give back to you.",
+  "Softness is not surrender.",
+  "Learn one thing today that nobody assigned you.",
+  "You are not behind. You are on a road nobody bothered to map.",
+  "The moon goes dark every month and nobody asks her to apologize.",
+  "Tell the truth kindly if you can. But tell it.",
+  "Do not wait to be chosen. Choose.",
+  "Your no needs no footnotes.",
+  "Envy is a map to something you want. Follow it."
+ ],
+ "women": [
+  {
+   "name": "Enheduanna",
+   "text": "High priestess at Ur around 2300 BCE, and the first author in the world we can name. Scholars still debate how much of the poetry under her name she wrote herself.",
+   "page": "enheduanna"
+  },
+  {
+   "name": "Hatshepsut",
+   "text": "She ruled Egypt as pharaoh in the fifteenth century BCE, for about twenty years. After her death many of her images and names were hacked away, and it took modern archaeologists to put her back.",
+   "fire": true
+  },
+  {
+   "name": "Sappho",
+   "text": "The ancient world ranked her with Homer. We have one complete poem of hers, and a great many beautiful scraps.",
+   "page": "sappho"
+  },
+  {
+   "name": "Hypatia of Alexandria",
+   "text": "She taught mathematics and philosophy to devoted students. In 415 a mob killed her in the middle of a political fight that was not hers.",
+   "fire": true,
+   "page": "hypatia"
+  },
+  {
+   "name": "Murasaki Shikibu",
+   "text": "A lady at the Japanese court around the year 1000, she wrote The Tale of Genji, often called the first novel in the world. We do not know her real name."
+  },
+  {
+   "name": "Trota of Salerno",
+   "text": "A twelfth-century healer whose work was used for centuries, while scholars argued about whether she had ever existed. She had.",
+   "fire": true,
+   "page": "trota"
+  },
+  {
+   "name": "Hildegard of Bingen",
+   "text": "Abbess, composer, healer and visionary, who wrote stern letters to emperors and popes from a convent on the Rhine.",
+   "page": "hildegard"
+  },
+  {
+   "name": "Christine de Pizan",
+   "text": "Widowed at about twenty-five, she lived by her pen, and in 1405 she built a city of great women out of words.",
+   "page": "christine"
+  },
+  {
+   "name": "Artemisia Gentileschi",
+   "text": "A great painter of the seventeenth century, tortured in court to test her word against the man who raped her. She went on painting. Many of her pictures were later credited to men.",
+   "fire": true,
+   "page": "artemisia"
+  },
+  {
+   "name": "Sor Juana Inés de la Cruz",
+   "text": "Poet and scholar in seventeenth-century Mexico, who defended a woman’s right to learn when a bishop told her to stop.",
+   "fire": true,
+   "page": "sorjuana"
+  },
+  {
+   "name": "Maria Sibylla Merian",
+   "text": "At fifty-two she sailed to Suriname to paint insects, paying her own way. She showed Europe how caterpillars really become butterflies.",
+   "page": "merian"
+  },
+  {
+   "name": "Wang Zhenyi",
+   "text": "She explained lunar eclipses with a lamp, a round table and a mirror, in eighteenth-century China, and wrote so that beginners could follow.",
+   "page": "wangzhenyi"
+  },
+  {
+   "name": "Olympe de Gouges",
+   "text": "In 1791 she answered the French Declaration of the Rights of Man with a Declaration of the Rights of Woman. She was guillotined in 1793.",
+   "fire": true
+  },
+  {
+   "name": "Caroline Herschel",
+   "text": "She found eight comets, and in 1787 the king of England began paying her for her work in astronomy.",
+   "page": "herschel"
+  },
+  {
+   "name": "Mary Anning",
+   "text": "She dug sea dragons out of the English cliffs. The gentlemen who bought them often forgot to mention her name.",
+   "fire": true,
+   "page": "anning"
+  },
+  {
+   "name": "Ada Lovelace",
+   "text": "In 1843 she saw that a calculating machine might one day handle music, not only numbers.",
+   "page": "lovelace"
+  },
+  {
+   "name": "Sojourner Truth",
+   "text": "Born into slavery in New York, she walked free, then went to court to get her son back and won. The famous Ain’t I a Woman wording was written down by someone else twelve years later, so nobody is sure of her exact words.",
+   "fire": true
+  },
+  {
+   "name": "Eunice Foote",
+   "text": "In 1856 she showed that carbon dioxide holds heat, and suggested it could warm the Earth. A man read out her paper, and another man got the credit.",
+   "fire": true,
+   "page": "foote"
+  },
+  {
+   "name": "Harriet Tubman",
+   "text": "She escaped slavery and went back about thirteen times to bring out some seventy people. During the Civil War she helped lead a raid that freed more than seven hundred.",
+   "fire": true
+  },
+  {
+   "name": "Ida B. Wells",
+   "text": "A journalist who investigated lynching with names, dates and numbers. A mob destroyed her newspaper office in Memphis in 1892. She kept publishing.",
+   "fire": true
+  },
+  {
+   "name": "Savitribai Phule",
+   "text": "In 1848 she began teaching at a school for girls in Pune, India. It is said that people threw dung at her on the way there, so she carried a spare sari and changed when she arrived.",
+   "fire": true
+  },
+  {
+   "name": "Nellie Bly",
+   "text": "In 1887 she got herself committed to an asylum in New York to report on how the women inside were treated. Her stories led to more money and closer scrutiny.",
+   "fire": true
+  },
+  {
+   "name": "Henrietta Swan Leavitt",
+   "text": "Paid as a human computer at Harvard, she found the pattern in pulsing stars that lets us measure the distance to other galaxies.",
+   "page": "stars"
+  },
+  {
+   "name": "Emmy Noether",
+   "text": "She proved one of the deepest ideas in physics while lecturing under a male colleague’s name, for no pay.",
+   "fire": true,
+   "page": "noether"
+  },
+  {
+   "name": "Cecilia Payne",
+   "text": "In 1925 she worked out what the stars are made of, mostly hydrogen, and was talked into calling it probably not real. She was right.",
+   "fire": true,
+   "page": "stars"
+  },
+  {
+   "name": "Zora Neale Hurston",
+   "text": "Novelist and folklorist. She was buried in an unmarked grave until Alice Walker went looking for her in 1973.",
+   "page": "hurston"
+  },
+  {
+   "name": "Hedy Lamarr",
+   "text": "Film star by day. In 1942 she and the composer George Antheil patented a radio system that hopped between frequencies to avoid jamming, an idea related to later wireless technology."
+  },
+  {
+   "name": "Chien-Shiung Wu",
+   "text": "Her experiment proved that nature can tell left from right. The Nobel Prize for the idea went to two men.",
+   "fire": true,
+   "page": "wu"
+  },
+  {
+   "name": "Katherine Johnson",
+   "text": "She calculated flight paths for NASA by hand. Before his 1962 orbit, John Glenn asked for her to check the computer’s numbers."
+  },
+  {
+   "name": "Wangari Maathai",
+   "text": "She started Kenya’s Green Belt Movement in 1977 by planting trees with rural women. It has planted tens of millions, and in 2004 she became the first African woman to win the Nobel Peace Prize."
+  },
+  {
+   "name": "Fanny Hensel, born Mendelssohn",
+   "text": "She wrote more than four hundred pieces of music. One of her finest sonatas was credited to her brother until a scholar recognized her handwriting in 2010.",
+   "fire": true,
+   "page": "fanny"
+  }
+ ],
+ "facts": [
+  {
+   "text": "Before 1974, a bank in the United States could refuse a woman a credit card without a husband’s signature. The Equal Credit Opportunity Act made that illegal.",
+   "fire": true
+  },
+  {
+   "text": "In the Salem trials of 1692, nobody was burned. Nineteen people were hanged, fourteen of them women, and one man was pressed to death with stones.",
+   "fire": true
+  },
+  {
+   "text": "An early Babylonian star list names about eighteen constellations in the path of the Moon. Twelve equal signs came later, because twelve is easy to calculate with."
+  },
+  {
+   "text": "No gospel in the Bible calls Mary Magdalene a prostitute. That idea was spread by a pope’s sermon in the year 591.",
+   "fire": true
+  },
+  {
+   "text": "Under old English law a married woman’s property and wages belonged to her husband. That began to change with acts of Parliament in 1870 and 1882.",
+   "fire": true
+  },
+  {
+   "text": "In ancient Egypt, women could own land, run businesses and go to court in their own names, thousands of years before many European women could."
+  },
+  {
+   "text": "The Royal Society of London was founded in 1660 and elected its first women as Fellows in 1945.",
+   "fire": true
+  },
+  {
+   "text": "The word hysteria comes from the Greek word for womb. It was removed as a diagnosis from the American psychiatric manual in 1980.",
+   "fire": true
+  },
+  {
+   "text": "Women won the national vote in New Zealand in 1893, the first self-governing country to do it. In Switzerland they waited until 1971.",
+   "fire": true
+  },
+  {
+   "text": "Black Moon Lilith is not a moon at all. It is the point where the Moon’s path swings farthest from Earth."
+  },
+  {
+   "text": "The first programmers of ENIAC, an early electronic computer, were six women. When it was shown to the press in 1946, nobody introduced them.",
+   "fire": true
+  },
+  {
+   "text": "In 1967 Kathrine Switzer ran the Boston Marathon with an official number, and a race official tried to drag her off the course. Women were allowed to enter in 1972.",
+   "fire": true
+  },
+  {
+   "text": "The Bible names Lilith at most once, in one line of Isaiah. Almost everything else about her comes from somewhere else."
+  },
+  {
+   "text": "Marie Curie won Nobel Prizes in two different sciences. In 1911, the year of her second, the French Academy of Sciences refused her membership.",
+   "fire": true
+  },
+  {
+   "text": "The Sun spends about nineteen days in front of Ophiuchus each year, and only about six in front of Scorpius."
+  },
+  {
+   "text": "Until 1993, it was not a crime in every US state for a man to rape his wife. Some states kept exceptions even after that.",
+   "fire": true
+  },
+  {
+   "text": "The Elizabethan stage had no professional actresses. The first Juliets and Lady Macbeths were played by boys."
+  },
+  {
+   "text": "In 1980 Vigdís Finnbogadóttir of Iceland became the first woman in the world elected president by popular vote. She was a divorced single mother, and she served sixteen years."
+  },
+  {
+   "text": "In 1873 the US Supreme Court agreed that Illinois could stop Myra Bradwell from being a lawyer because she was a woman.",
+   "fire": true
+  },
+  {
+   "text": "Clay bowls buried under houses in Mesopotamia about fifteen hundred years ago carry spells against liliths. Some even use the wording of a divorce."
+  },
+  {
+   "text": "The Gospel of Mary was bought in Cairo in 1896 but not published until 1955. Two world wars got in the way."
+  },
+  {
+   "text": "Between 1907 and the 1970s, more than sixty thousand people were sterilized under American state laws, often without understanding what was being done to them. Most of them were women.",
+   "fire": true
+  },
+  {
+   "text": "Many of the medicines on your shelf were tested mostly on men. In 1993 US law began requiring women in the clinical studies the government funds.",
+   "fire": true
+  },
+  {
+   "text": "The first known strike by women cotton workers in the United States was in 1824, in Pawtucket, Rhode Island, over longer hours and lower pay.",
+   "fire": true
+  },
+  {
+   "text": "Sappho’s poems survive partly because Egyptians wrapped mummies and stuffed rubbish heaps with old paper."
+  },
+  {
+   "text": "In 1960 Sirimavo Bandaranaike of Sri Lanka became the first woman in the world elected to lead a government as prime minister."
+  },
+  {
+   "text": "In Jane Austen’s lifetime her novels never carried her name. The first one said only that it was written By a Lady."
+  },
+  {
+   "text": "Earth’s axis wobbles like a slow spinning top, about one degree every seventy-two years. That is why the old sign dates have drifted off the stars."
+  },
+  {
+   "text": "Oxford let women attend lectures and sit exams for decades before it would give them a degree. That came in 1920.",
+   "fire": true
+  },
+  {
+   "text": "The last Magdalene laundry in Ireland, where women were made to work without pay, closed in 1996.",
+   "fire": true
+  }
+ ],
+ "questions": [
+  "Which of your opinions did you choose, and which were handed to you?",
+  "If a story has only one villain, who is telling it?",
+  "What would you believe if nobody you know would ever find out?",
+  "What is a fact you have never actually checked?",
+  "Who benefits when you feel guilty?",
+  "What did your grandmother know that nobody wrote down?",
+  "When did you last change your mind about something that mattered?",
+  "What is the difference between being good and being easy to manage?",
+  "If Eve had written Genesis, what would the first line be?",
+  "Which rule do you follow that you cannot explain?",
+  "What would you study if nobody asked what it was for?",
+  "Whose approval are you still auditioning for?",
+  "What do you call wisdom that is really just habit?",
+  "If a belief makes you smaller, what would it take to put it down?",
+  "Which woman in your family has a story that gets told wrong?",
+  "What would convince you that you are mistaken about something you are sure of?",
+  "Is it loyalty, or is it fear with better manners?",
+  "What are you an expert in that has no certificate?",
+  "If your anger could write one letter, who would it be to?",
+  "What did you lose the day you learned to be polite?",
+  "Would you rather be certain or be curious?",
+  "What gets called natural that somebody had to invent?",
+  "When you say you have no choice, which choice are you hiding?",
+  "Which word for a strong woman would you retire, and what would you put in its place?",
+  "What part of history did you learn from the winners?",
+  "What would you make if it never had to be good?",
+  "Which question were you once told not to ask?",
+  "If you kept one ritual for the rest of your life, what would it be?",
+  "What is something true about you that surprises people?",
+  "Who are you when nobody needs anything from you?",
+  "What would freedom look like on an ordinary Tuesday?",
+  "Which myth would you rewrite, and who would you save?"
+ ]
+}

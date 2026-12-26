@@ -301,6 +301,14 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 .entry > summary { padding: 10px 12px; cursor: pointer; list-style: none; }
 .entry > p { margin: 0; padding: 0 12px 10px; line-height: 1.55; }
 .entry > .choice { width: auto; margin: 0 12px 12px; }
+.entry > .sources { font-size: 13px; color: var(--muted); }
+.entry > .sources a { color: #ffb27a; }
+/* Lilith's Fire, the daily page */
+.ember { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; background: #2a120b; border-left: 3px solid #f5c867; }
+.ember.lit { border-left-color: #ff4a1c; background: linear-gradient(100deg, #4a130a, #2a120b 70%); }
+.ember small { color: #f5c867; font-weight: 700; }
+.ember p { margin: 4px 0 0; line-height: 1.5; }
+.ember .choice { margin: 10px 0 0; min-height: 44px; }
 .msg { max-width: 88%; margin: 0 0 10px; padding: 9px 13px; border-radius: 14px; background: #3a1a12; }
 .msg.you { margin-left: auto; background: #16322b; }
 .msg small { color: #f5c867; font-weight: 700; }
@@ -367,3 +375,5 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 @media (max-height: 420px) { .show .in-call:not(.host-hidden) .talk { min-height: 60px; } .show .in-call:not(.host-hidden) .captions p { font-size: 18px; } }
 .show .call[data-state="listening"] #micBtn { background: var(--green); color: #fff; }
 #callBtn:disabled { opacity: 0.45; }
+/* four buttons fit a phone in two rows */
+.pills, .row { max-width: 100%; flex-wrap: wrap; }

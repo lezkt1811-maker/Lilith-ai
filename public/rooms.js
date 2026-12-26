@@ -1,5 +1,11 @@
 // Everything behind "Explore": Lilith's Wisdom, the Shadow Mirror, letters, the library, the book,
 // the chart page and the written conversation. They all lead into the same conversation with her.
+import { fireOf } from "./mind.js";
+
+/** Days since 1970 on the visitor's own calendar: the daily page changes at their midnight. */
+export const dayNumber = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+const INJUSTICE = "Silenced, then found"; // she burns when she tells these
+
 const el = (tag, props = {}, ...kids) => {
   const { dataset, ...rest } = props;
   const n = Object.assign(document.createElement(tag), rest);
@@ -16,9 +22,9 @@ export function initRooms({ dialog, loadMind, begin, sendLetter, readAloud, getL
   let writing = null; // the letter being answered, so it can be stopped
   let lastSoul = -1;
 
-  const go = (id, n, text) => {
+  const go = (id, n, text, fire = false) => {
     dialog.close();
-    begin(text, { id, n });
+    begin(text, { id, n, ...(fire && { fire: text }) }); // the first thing said here lights her fire
   };
   const show = (heading, nodes, home = true) => {
     title.textContent = heading;
@@ -30,11 +36,14 @@ export function initRooms({ dialog, loadMind, begin, sendLetter, readAloud, getL
   const button = (textContent, onclick, className = "choice") => el("button", { type: "button", textContent, onclick, className });
 
   const views = {
-    home({ guide, site }) {
+    home({ guide, site, library }) {
       const card = (icon, name, line, onclick) =>
         el("button", { type: "button", className: "card", onclick }, el("span", { className: "icon", textContent: icon, ariaHidden: "true" }), el("span", {}, el("strong", { textContent: name }), el("small", { textContent: line })));
       const r = guide.rooms;
+      const found = discovery(library);
       show("Explore with Lilith", [
+        card(r.daily.icon, r.daily.name, r.daily.line, () => open("daily")),
+        card("🗝️", "Today’s discovery", found.title, () => open("library", library.indexOf(found))),
         card("🗣️", "Ask Lilith", "Talk about anything at all", () => go("", 0, "")),
         card(r.wisdom.icon, r.wisdom.name, r.wisdom.line, () => open("wisdom")),
         card(r.mirror.icon, r.mirror.name, r.mirror.line, () => open("mirror")),
@@ -46,9 +55,9 @@ export function initRooms({ dialog, loadMind, begin, sendLetter, readAloud, getL
           lastSoul = i;
           go("soul", i, r.soul.say);
         }),
-        card(r.library.icon, r.library.name, "Her history, women’s history, and all 13 signs", () => open("library")),
+        card(r.library.icon, r.library.name, r.library.line, () => open("library")),
         card("📖", "The book", "The Gospel of Lilith and Eve", () => open("book")),
-        card("✨", site.name, "Your free true-sky birth chart", () => open("site")),
+        card(site.blueprint.icon, site.blueprint.name, site.blueprint.line, () => open("site")),
         card("💬", "Our conversation", "Read back what you two said", () => open("log")),
       ], false);
     },
@@ -103,7 +112,29 @@ export function initRooms({ dialog, loadMind, begin, sendLetter, readAloud, getL
         p("How private is this? Your letter isn’t saved by this page, and it’s gone when you close it. To answer, it’s sent to Google’s Gemini or Cloudflare’s AI, and Google may review messages sent to its free service. So leave out real names, addresses and anything that could identify you. If someone checks your phone, use a device they can’t see.", "fine"),
       ]);
     },
-    library({ library }) {
+    daily(mind) {
+      const day = dayNumber();
+      const f = fireOf(mind, day);
+      const r = mind.guide.rooms.daily;
+      const part = (label, text, fire, ...more) => el("section", { className: `ember${fire ? " lit" : ""}` }, el("small", { textContent: label }), p(text), ...more);
+      const page = f.woman.page && mind.library.findIndex((x) => x.id === f.woman.page);
+      show(r.name, [
+        p(new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }), "sub"),
+        part("A thought", f.thought),
+        part(`A woman: ${f.woman.name}`, f.woman.text, f.woman.fire, page > -1 && f.woman.page ? button("Read more in the library", () => open("library", page)) : null),
+        part("They left this out", f.fact.text, f.fact.fire),
+        part("Think for yourself", f.question),
+        button("🔊 Hear Lilith read it", () => (dialog.close(), readAloud([
+          { text: f.thought, fire: false },
+          { text: `Today's woman: ${f.woman.name}. ${f.woman.text}`, fire: !!f.woman.fire },
+          { text: f.fact.text, fire: !!f.fact.fire },
+          { text: `And a question. ${f.question}`, fire: false },
+        ], "deep")), "big"),
+        button("🗣️ Talk with her about it", () => go("daily", day, r.say), "big second"),
+        p("A new one every day at midnight. No account, and nothing about you is saved.", "fine"),
+      ]);
+    },
+    library({ library, guide }, at) {
       const groups = Map.groupBy ? Map.groupBy(library, (x) => x.group) : library.reduce((m, x) => m.set(x.group, [...(m.get(x.group) || []), x]), new Map());
       const find = el("input", { type: "search", placeholder: "Search: Ophiuchus, 13th house, Eve…", ariaLabel: "Search the library" });
       const list = el("div");
@@ -111,7 +142,8 @@ export function initRooms({ dialog, loadMind, begin, sendLetter, readAloud, getL
         el("details", { className: "entry" },
           el("summary", {}, el("strong", { textContent: x.title }), el("small", { textContent: x.kind })),
           p(x.text),
-          button("Ask her about this", () => go("library", library.indexOf(x), `Tell me about this: ${x.title}.`)));
+          x.sources?.length ? el("p", { className: "sources" }, "Sources: ", ...x.sources.flatMap((s, i) => [i ? " · " : "", s.url ? link(s.url, s.name, "") : s.name])) : null,
+          button("Ask her about this", () => go("library", library.indexOf(x), `Tell me about this: ${x.title}.`, x.group === INJUSTICE)));
       const draw = () => {
         const q = find.value.trim().toLowerCase();
         if (q) {
@@ -121,9 +153,14 @@ export function initRooms({ dialog, loadMind, begin, sendLetter, readAloud, getL
       };
       find.oninput = draw;
       draw();
-      show("The Lilith Library", [p("Each page says what kind of knowledge it is: ancient text, folklore, history, astronomy or interpretation."), find, list]);
+      show(guide.rooms.library.name, [p(`${library.length} pages so far. Each one says what it is: history, myth, belief, astronomy or interpretation, and what's still argued about.`), find, list]);
+      if (library[at]) {
+        const one = entry(library[at]);
+        one.open = true;
+        list.prepend(one);
+      }
     },
-    book({ book }) {
+    book({ book, site }) {
       const cover = book.cover
         ? el("img", { className: "cover", src: book.cover, alt: `Cover of ${book.title}` })
         : el("div", { className: "cover plate", ariaHidden: "true" }, el("span", { textContent: "☾" }), el("b", { textContent: book.title }), el("small", { textContent: book.author }));
@@ -135,12 +172,16 @@ export function initRooms({ dialog, loadMind, begin, sendLetter, readAloud, getL
         ...book.description.map((t) => p(t)),
         link(book.amazonUrl, "Get the book on Amazon"),
         button("Ask Lilith about the book", () => go("", 0, "Tell me about your book.")),
+        ...(site.guides || []).map((x) => link(x.url, x.title, "big second")), // more books and guides, listed in site.json
       ].filter(Boolean));
     },
-    site({ site }) {
-      show(site.name, [
+    site({ site, library }) {
+      const b = site.blueprint;
+      show(b.name, [
+        p(b.intro),
+        ...b.pages.map((id) => library.findLast((x) => x.id === id)).map((x) => el("details", { className: "entry" }, el("summary", {}, el("strong", { textContent: x.title }), el("small", { textContent: x.kind })), p(x.text), button("Ask her about this", () => go("library", library.indexOf(x), `Tell me about this: ${x.title}.`)))),
         el("h3", { textContent: site.heading }),
-        p(site.text),
+        p(b.note),
         link(site.chartUrl, site.chartButton),
         link(site.readingUrl, site.readingButton, "big second"),
         p("Already have your chart? Close this and tap Read my wheel. She’ll go through it with you, free."),
@@ -156,12 +197,18 @@ export function initRooms({ dialog, loadMind, begin, sendLetter, readAloud, getL
     },
   };
 
-  async function open(view = "home") {
+  /** One library page a day, history and myth only. A long stride, so neighbors on the shelf don't come up in a row. */
+  function discovery(library) {
+    const pages = library.filter((x) => x.sources || x.group === INJUSTICE);
+    return pages[(dayNumber() * 37) % pages.length];
+  }
+
+  async function open(view = "home", at) {
     if (!dialog.open) dialog.showModal();
     try {
       const mind = await loadMind();
       if (view === "wisdom" || view === "mirror") views.topics(mind, view);
-      else views[view](mind);
+      else views[view](mind, at);
     } catch {
       show("Explore with Lilith", [p("This part didn’t load. Check your connection and try again.")], false);
     }

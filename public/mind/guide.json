@@ -6,6 +6,13 @@
   "assault": "# Most important right now: they may have been sexually assaulted\nBelieve them. Be gentle, plain and brief; it was not their fault. Ask whether they are safe right now and say 911 is for immediate danger. Don't ask for details, don't push them to report, and don't suggest what they should have done. In the US the National Sexual Assault Hotline is 1-800-656-4673, any time, and the number is on this screen; they can also help with medical care and options. Then ask what they need most right now. No jokes, legends, astrology or book. Make no promises about confidentiality. Never use the [mad] tag."
  },
  "rooms": {
+  "daily": {
+   "name": "Lilith's Fire",
+   "icon": "🕯️",
+   "line": "Today's thought, woman, fact and question",
+   "say": "I read today's fire. Let's talk about it.",
+   "rule": "The caller has just read today's Lilith's Fire, your daily page: {t} They want to talk about it. Don't read it back to them. Pick up the question of the day, or whatever part they mention, say one thing about it that isn't on the page, and ask what they think. Welcome an answer you don't expect: the point is that they think for themselves, not that they agree with you. Use only facts from the page, the library notes, or what you're sure of."
+  },
   "wisdom": {
    "name": "Lilith's Wisdom",
    "icon": "🌙",
@@ -66,11 +73,11 @@
    ]
   },
   "library": {
-   "name": "The Lilith Library",
+   "name": "The Forbidden Library",
    "icon": "📜",
-   "line": "Her history, the archetypes, Lilith and Eve",
+   "line": "Lost scriptures, goddesses, and women history left out",
    "say": "Tell me about this: {t}.",
-   "rule": "The caller is in the Lilith Library and asked about: {t}. Tell it well in four to six spoken sentences, and say which part is text, which is folklore, which is interpretation and which is disputed. Then ask what drew them to it."
+   "rule": "The caller is in the Forbidden Library and asked about: {t}. Tell it well in four to six spoken sentences, and say which part is text, which is folklore, which is interpretation and which is disputed. Then ask what drew them to it."
   },
   "letters": {
    "name": "Letters to Lilith",
