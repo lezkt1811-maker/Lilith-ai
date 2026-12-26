@@ -1,5 +1,5 @@
 // Lilith's voice: a deep, unhurried American woman, made on the visitor's own phone by voice-worker.js.
-// It's free, with no daily limit and no company in between. The first visit downloads it (96 MB);
+// It's free, with no daily limit and no company in between. The first visit downloads it (145 MB);
 // after that it's kept on the phone. Her greeting and opening words are recorded, so she answers at
 // once while the rest is being made. If it can't work, her words are captions.
 //
@@ -46,7 +46,7 @@ export const getVolume = () => (store.get("lilith.volume") === "" ? 1 : Number(s
 export const getSpeaks = () => store.get("lilith.speaks") !== "0";
 export const setSpeaks = (on) => store.set("lilith.speaks", on ? "1" : "0");
 /** Her voice has been downloaded to this device before. */
-export const voiceSaved = () => store.get("lilith.voiceSaved") === "2";
+export const voiceSaved = () => store.get("lilith.voiceSaved") === "3";
 
 // ---------------- the engine (runs in voice-worker.js) ----------------
 /** How long a line may take before the engine counts as stuck. */
@@ -85,7 +85,7 @@ class VoiceMaker {
   hear(m) {
     if (m.type === "ready") {
       this.ready = true;
-      store.set("lilith.voiceSaved", "2");
+      store.set("lilith.voiceSaved", "3");
       this.resolveReady();
       for (const [id, { text, speed }] of this.pending) this.worker.postMessage({ type: "speak", id, text, speed });
       this.watch();
@@ -179,7 +179,7 @@ export class Voice {
     this.paused = false;
     this.speaks = getSpeaks(); // off: her replies are captions only
     // seconds of work for each second of speech here, remembered from last time; phones start with a guess
-    this.pace = Number(store.get("lilith.slowness2")) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 0.5 : 0);
+    this.pace = Number(store.get("lilith.slowness3")) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 0.5 : 0);
     this.onSilent = null; // called when she speaks but can't be heard, with the reason
     this.timers = new Set();
     this.maker = new VoiceMaker();
@@ -313,7 +313,7 @@ export class Voice {
       buffer = this.trimmed(made.data, made.sr);
       phonemes = made.phonemes;
       this.pace = this.pace ? this.pace * 0.5 + made.slowness * 0.5 : made.slowness;
-      store.set("lilith.slowness2", this.pace.toFixed(2));
+      store.set("lilith.slowness3", this.pace.toFixed(2));
       this.slowCount = (this.slowCount || 0) + 1;
     }
     let track = null;

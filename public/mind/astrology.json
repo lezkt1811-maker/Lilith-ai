@@ -185,11 +185,11 @@
  },
  {
   "group": "Ophiuchus, the ninth sign",
-  "id": "asclepius",
-  "title": "The Serpent Bearer’s myth and the healer",
+  "id": "serpent-healing",
+  "title": "The serpent, the Gorgon's blood and healing",
   "kind": "Greek mythology",
-  "words": "asclep\\w*|aesculap\\w*|myth\\w*|healer|healing|medicine|zeus|gorgon",
-  "text": "Greek and Roman writers identified the figure with Asclepius, the healer who learned to raise the dead and was struck down by Zeus for it, then set among the stars. One ancient account, in Apollodorus, says his power came from the Gorgon’s blood, given by Athena: from one side it killed, from the other it saved. So the most famous male healer worked with Medusa’s blood. That link is ancient; what you make of it is yours."
+  "words": "myth\\w*|healer|healing|medicine|gorgon",
+  "text": "The serpent that Ophiuchus holds is one of the oldest signs of healing and renewal, because it sheds its skin and begins again. In one ancient Greek account, in Apollodorus, the Gorgon's blood, handed on by Athena, could kill when drawn from one side and save when drawn from the other. So in that story the power to heal starts with Medusa. That detail is ancient; what you make of it is yours."
  },
  {
   "group": "Ophiuchus, the ninth sign",

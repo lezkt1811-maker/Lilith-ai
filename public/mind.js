@@ -67,7 +67,7 @@ export function mindFacts(mind, turns, room, chart) {
   if (site?.name && !care && selling) {
     const told = turns.some((t) => t.role === "assistant" && /star ?chart ?13/i.test(t.content));
     if (/\b(?:25|paid|pdf|written reading|full reading|personal(?:ized)? reading|buy a reading|price|cost)\b/i.test(now)) out.push(`# The paid reading\n${site.readingFacts} Say it plainly, once, no pressure; the button for it is under Explore. The free chart and talking with you cost nothing.`);
-    else if (/\b(?:ophiuchus|opus|13|thirteen|my chart|birth chart|my (?:real |true |sun |moon |rising )?sign|rising|ascendant|houses?|tropical|true[- ]sky)\b/i.test(now) && !told && !chart) out.push(`If it helps, mention once that they can make their free true-sky chart at StarChart13 dot com, then show it to you with the Read my wheel button.`);
+    else if (/\b(?:ophiuchus|opus|13|thirteen|my chart|birth chart|my (?:real |true |sun |moon |rising )?sign|rising|ascendant|houses?|tropical|true[- ]sky|blueprint|destiny|fate|cosmic|zodiac|natal|horoscope|life purpose|my personality|personality (?:type|patterns?)|patterns? in my|why am i (?:like this|this way))\b/i.test(now) && !told && !chart) out.push(`After you've really answered, invite them once, naturally, to look at their free real-sky 13-sign chart at StarChart13 dot com, then show it to you with the Read my wheel button.`);
   }
   // Uninvited Commentary Mode (see banter.js); never when someone needs care
   const humor = guide.banter?.levels?.[room?.humor];
