@@ -4,7 +4,7 @@ import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey,
 import { fixHeard, sayable, dropTags } from "./say.js";
 import { careFor, provokes, remembers } from "./mind.js";
 import { getBanter, hushed, joking, serious, setBanter, spareLine, splitLater } from "./banter.js";
-import { initRooms, dayNumber } from "./rooms.js";
+import { initRooms, dayNumber, copyText, chatText } from "./rooms.js";
 import { Voice, getCloudKey, setCloudKey, getVolume, setSpeaks, voiceSaved } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
@@ -650,6 +650,7 @@ async function startCall({ first = "", keep = false } = {}) {
     log.push({ who: "her", text: GREETING });
     GREETING.match(SENTENCES).forEach((s) => speak(s));
   }
+  $("copyBtn").hidden = false; // there's a chat to copy now
   if (!voice.speaks) note("Her voice is turned off · tap 🔊 to turn it on", 9000, true);
   if (LIVE) stageOn();
   else if (!canHear()) note("This browser can't hear you · add a free Groq key in ⚙️, or type", 9000, true);
@@ -789,6 +790,7 @@ const more = (open) => {
 $("moreBtn").addEventListener("click", () => more(!call.classList.contains("more")));
 $("exploreBtn").addEventListener("click", () => (pauseEars(), rooms.open("home")));
 $("bookBtn").addEventListener("click", () => (pauseEars(), rooms.open("book")));
+$("copyBtn").addEventListener("click", () => copyText(chatText(log), $("copyBtn")));
 // Lilith's Fire: the button glows until today's page has been opened. Only the date is kept, on this device.
 const today = dayNumber();
 try {

@@ -15,6 +15,29 @@ const el = (tag, props = {}, ...kids) => {
 };
 const link = (href, text, className = "big") => el("a", { href, className, target: "_blank", rel: "noopener", textContent: text });
 
+/** Copies text, then shows it worked on the button that was tapped. */
+export async function copyText(text, button) {
+  const label = (button.dataset.label ||= button.textContent);
+  let done = await navigator.clipboard?.writeText(text).then(() => true, () => false);
+  if (!done) {
+    // older browsers, and browsers inside other apps
+    const area = el("textarea", { value: text, readOnly: true, className: "copy-area" });
+    (button.closest("dialog") || document.body).append(area);
+    area.select();
+    area.setSelectionRange(0, text.length);
+    try {
+      done = document.execCommand("copy");
+    } catch {}
+    area.remove();
+    button.focus({ preventScroll: true });
+  }
+  button.textContent = done ? "✓ Copied" : "Couldn’t copy · hold the text to select it";
+  clearTimeout(button.timer);
+  button.timer = setTimeout(() => (button.textContent = label), 2500);
+}
+/** The whole conversation as plain text. */
+export const chatText = (log) => log.map((m) => `${m.who === "you" ? "You" : "Lilith"}: ${m.text}`).join("\n\n");
+
 export function initRooms({ dialog, loadMind, begin, sendLetter, readAloud, getLog }) {
   const body = dialog.querySelector(".room-body");
   const title = dialog.querySelector("h2");
@@ -193,7 +216,8 @@ export function initRooms({ dialog, loadMind, begin, sendLetter, readAloud, getL
     log() {
       const log = getLog();
       show("Our conversation", [
-        ...(log.length ? log.map((m) => el("div", { className: `msg ${m.who}` }, el("small", { textContent: m.who === "you" ? "You" : "Lilith" }), p(m.text))) : [p("You haven’t talked yet. Close this and tap Call Lilith.")]),
+        ...(log.length ? [el("div", { className: "copy-all" }, button("📋 Copy chat", (e) => copyText(chatText(getLog()), e.currentTarget), "big"))] : []),
+        ...(log.length ? log.map((m) => el("div", { className: `msg ${m.who}` }, el("small", { textContent: m.who === "you" ? "You" : "Lilith" }), p(m.text), button("Copy", (e) => copyText(m.text, e.currentTarget), "copy-one"))) : [p("You haven’t talked yet. Close this and tap Call Lilith.")]),
         p("Kept only while this page is open.", "fine"),
       ]);
       body.scrollTop = body.scrollHeight;
