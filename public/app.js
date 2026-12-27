@@ -1,7 +1,7 @@
 import { Lilith } from "./lilith.js";
 import { CloudEars } from "./ears.js";
 import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey, KeyError, serverInfo, serverUrl, warmup } from "./claude.js";
-import { fixHeard, sayable, dropTags } from "./say.js";
+import { fixHeard, sayable, dropTags, pauseFor } from "./say.js";
 import { careFor, provokes, remembers } from "./mind.js";
 import { getBanter, hushed, joking, serious, setBanter, spareLine, splitLater } from "./banter.js";
 import { initRooms, dayNumber, copyText, chatText } from "./rooms.js";
@@ -246,6 +246,7 @@ function nightWind(duration = 1.1, volume = 0.05) {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const recognition = SR ? new SR() : null;
 let finalBuffer = "";
+let unsettled = ""; // words the browser has heard but not made up its mind about
 let silenceTimer = null;
 let recognizing = false;
 
@@ -317,18 +318,19 @@ if (recognition) {
       if (r.isFinal) finalBuffer += r[0].transcript + " ";
       else interim += r[0].transcript;
     }
+    unsettled = interim;
     capYou.textContent = (finalBuffer + interim).trim();
     if (capYou.textContent) capHer.textContent = "";
     clearTimeout(silenceTimer);
-    // A short pause after you speak = your turn is over. Don't wait for the browser to
-    // "finalize" the words (that can take another second); use what it heard so far.
+    // A real pause after you speak = your turn is over. It's long enough to breathe and think, and
+    // longer still when you stop in the middle of a sentence.
     const heard = (finalBuffer + interim).trim();
     silenceTimer = setTimeout(() => {
       if (heard && state === "listening") {
-        finalBuffer = "";
+        finalBuffer = unsettled = "";
         sendUserMessage(heard);
       }
-    }, 500);
+    }, pauseFor(heard));
   };
   recognition.onerror = async (e) => {
     if (e.error === "not-allowed") {
@@ -354,6 +356,9 @@ if (recognition) {
   };
   recognition.onend = () => {
     recognizing = false;
+    // It can stop while you're still talking: keep the words so far, and carry on from there.
+    if (unsettled) finalBuffer += unsettled + " ";
+    unsettled = "";
     // Chrome stops after a while of silence: quietly restart if we're still listening
     if (inCall && micOn && state === "listening" && !useCloudEars()) {
       setTimeout(() => state === "listening" && safeStart(), 150);
@@ -379,7 +384,7 @@ function stopListening() {
   }
 }
 function startListening() {
-  finalBuffer = "";
+  finalBuffer = unsettled = "";
   if ($("wheelDialog").open || $("roomDialog").open) return setState("idle"); // carries on when the dialog closes
   setState("listening");
   if (!useCloudEars()) return safeStart();
