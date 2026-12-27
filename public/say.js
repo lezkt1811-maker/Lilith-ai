@@ -29,8 +29,12 @@ function year(y) {
   return `${small(a)} ${b === 0 ? "hundred" : b < 10 ? "oh " + ONES[b] : small(b)}`;
 }
 
+/** Removes the stage directions she writes for her face, such as [fire] and [mad]. They're never said or shown. */
+export const dropTags = (text) => text.replace(/\[[^\]\d\n]{0,12}\][ \t]*/g, "");
+
 /** The words exactly as her voice should say them. */
 export function sayable(text) {
+  text = dropTags(text);
   for (const [from, to] of SAY) text = text.replace(from, to);
   return text
     .replace(/(?<![\d$.,:])\b(1[1-9]\d\d|20\d\d)\b(?![\d%]|[,.:]\d)/g, (_, y) => year(Number(y)))

@@ -1,7 +1,7 @@
 import { Lilith } from "./lilith.js";
 import { CloudEars } from "./ears.js";
 import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey, KeyError, serverInfo, serverUrl, warmup } from "./claude.js";
-import { fixHeard, sayable } from "./say.js";
+import { fixHeard, sayable, dropTags } from "./say.js";
 import { careFor, provokes, remembers } from "./mind.js";
 import { getBanter, hushed, joking, serious, setBanter, spareLine, splitLater } from "./banter.js";
 import { initRooms, dayNumber } from "./rooms.js";
@@ -456,7 +456,7 @@ function interrupt() {
   pendingUtterances = 0;
   replyDone = true;
   // remember what she actually managed to say
-  const said = (spokenSoFar || replyText).trim();
+  const said = dropTags(spokenSoFar || replyText).trim();
   if (said && history.at(-1)?.role === "user") {
     history.push({ role: "assistant", content: said + " —" });
     log.push({ who: "her", text: said + " —" });
@@ -512,6 +512,8 @@ async function sendUserMessage(text) {
   let moodRead = false;
   let sentenceBuf = "";
   let held = ""; // may be the start of her [later: ...] remark
+  /** Says one sentence. A [fire] inside it isn't spoken: she burns from that sentence on. */
+  const sayIt = (words) => speak(dropTags(words), !care && /\[\s*fire\s*\]/i.test(words) ? { fire: true } : {});
   const flushSentences = (final = false) => {
     // Speak whole sentences so her voice flows smoothly; only a very long sentence is
     // split, at a comma or similar.
@@ -529,11 +531,11 @@ async function sendUserMessage(text) {
       if (early && (!m || m[1].length > early[1].length + 25)) m = early;
       if (!m) break;
       started = true;
-      speak(m[1]);
+      sayIt(m[1]);
       sentenceBuf = sentenceBuf.slice(m[0].length);
     }
     if (final && sentenceBuf.trim()) {
-      speak(sentenceBuf);
+      sayIt(sentenceBuf);
       sentenceBuf = "";
     }
   };
@@ -571,6 +573,7 @@ async function sendUserMessage(text) {
     flushSentences(true);
     if (abortCtrl === ctrl) {
       abortCtrl = null;
+      replyText = dropTags(replyText);
       history.push({ role: "assistant", content: replyText.trim() || "…" });
       log.push({ who: "her", text: replyText.trim() });
       loadMind().then(({ book }) => $("bookBtn").classList.toggle("glow", replyText.includes(book.title)), () => {});
@@ -744,11 +747,11 @@ async function sendLetter(letter, signal, onText) {
     signal,
     onText: (t) => {
       answer += t;
-      const shown = answer.trimStart().replace(/^(?:\[[^\]]{0,12}\]\s*)+/, "");
+      const shown = dropTags(answer).trimStart();
       if (shown && !/^\[[^\]]*$/.test(shown)) onText(shown);
     },
   });
-  answer = answer.trim().replace(/^(?:\[[^\]]{0,12}\]\s*)+/, "");
+  answer = dropTags(answer).trim();
   if (!answer) throw new Error("She couldn’t answer just now. Your letter is still here; try again in a moment.");
   history = [...turns, { role: "assistant", content: answer }];
   log.push({ who: "you", text: letter }, { who: "her", text: answer });

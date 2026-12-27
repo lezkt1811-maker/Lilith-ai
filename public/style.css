@@ -199,7 +199,9 @@ body {
   background: var(--neon-pink); color: #fff; font-size: 18px;
 }
 /* typing open: the text box takes the place of the chart link and the AI notice */
-.call:has(.type-form:not([hidden])) :is(.disclaimer, .chart-link, .pills) { display: none; }
+.call:has(.type-form:not([hidden])) :is(.disclaimer, .chart-link) { display: none; }
+.call:not(.more):has(.type-form:not([hidden])) .pills { display: none; } /* "More" brings these back */
+@media (max-height: 420px) { .call.more .type-form { display: none; } } /* a phone held sideways has no room for both */
 
 @media (prefers-reduced-motion: reduce) {
   .live { animation: none; }

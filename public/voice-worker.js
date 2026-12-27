@@ -18,11 +18,12 @@ let engine = null;
 let loading = null;
 let queue = [];
 let busy = false;
+let turn = 0; // goes up when she's interrupted, so the line being made is dropped
 
 self.onmessage = ({ data: msg }) => {
   if (msg.type === "load") loading ||= load();
   else if (msg.type === "speak") queue.push(msg), pump();
-  else if (msg.type === "cancel") queue = []; // drop anything not started yet
+  else if (msg.type === "cancel") (queue = []), turn++; // drop what's waiting, and what's being made
 };
 
 /** One file, from this browser's saved copy when there is one. */
@@ -71,7 +72,8 @@ async function load() {
     made.letters = new Int32Array(f.letters.buffer);
     engine = made;
     // Warm-up: the first line is slow, so make it now. Also checks that real sound comes out.
-    if (!hasSound(await make("Hello. There you are.", 1))) throw new Error("silent audio");
+    const hello = await make("Hello. There you are.", 1);
+    if (hello && !hasSound(hello)) throw new Error("silent audio");
     // the voice she had before isn't needed any more
     for (const old of ["transformers-cache", "kokoro-voices", "lilith-voice-1"]) self.caches?.delete(old).catch(() => {});
     self.postMessage({ type: "ready", device: "phone", threads: self.crossOriginIsolated ? navigator.hardwareConcurrency : 1, warmupMs: Math.round(performance.now() - t0) });
@@ -88,13 +90,23 @@ function plain(text) {
   return /[.!?,;:'")]$/.test(text) ? text : text + ".";
 }
 
+// Lets a message in (such as "cancel") between two steps of the engine, without slowing it down.
+const gate = new MessageChannel();
+let letIn = null;
+gate.port1.onmessage = () => letIn?.();
+const breathe = () => new Promise((r) => ((letIn = r), gate.port2.postMessage(0)));
+
+/** The sound of a line, or null if she was interrupted while it was being made. */
 async function make(text, speed) {
+  const mine = turn;
+  const dropped = async () => (await breathe(), turn !== mine);
   const { Tensor, style, letters } = engine;
   const ids = [...`<en>${plain(text)}</en>`].map((c) => letters[c.codePointAt(0)] ?? -1).filter((n) => n >= 0);
   const textIds = new Tensor("int64", BigInt64Array.from(ids, BigInt), [1, ids.length]);
   const textMask = new Tensor("float32", new Float32Array(ids.length).fill(1), [1, 1, ids.length]);
   const { duration } = await engine.duration.run({ text_ids: textIds, style_dp: engine.pace, text_mask: textMask });
   const seconds = duration.data[0] / speed;
+  if (await dropped()) return null;
   const { text_emb } = await engine.text.run({ text_ids: textIds, style_ttl: style, text_mask: textMask });
   const n = Math.ceil((seconds * RATE) / CHUNK);
   let latent = new Tensor("float32", noise(144 * n), [1, 144, n]);
@@ -105,6 +117,7 @@ async function make(text, speed) {
     const step = new Tensor("float32", new Float32Array([i]), [1]);
     const out = await engine.sound.run({ noisy_latent: latent, text_emb, style_ttl: style, latent_mask: mask, text_mask: textMask, current_step: step, total_step: total });
     latent = out.denoised_latent;
+    if (await dropped()) return null;
   }
   const { wav_tts } = await engine.wave.run({ latent });
   return wav_tts.data.slice(0, Math.round(seconds * RATE));
@@ -162,6 +175,7 @@ async function pump() {
     const t0 = performance.now();
     const sr = RATE;
     const data = await make(msg.text, msg.speed || 1);
+    if (!data) return (busy = false), pump(); // interrupted: go straight to what she says next
     if (!hasSound(data)) throw new Error("silent audio");
     const phonemes = await phonemesOf(msg.text);
     const slowness = (performance.now() - t0) / 1000 / (data.length / sr); // over 1: slower than she talks
