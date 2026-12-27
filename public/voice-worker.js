@@ -7,9 +7,10 @@
 // engine, and the dictionary that turns text into speech sounds for her lips.
 const ENGINE_URL = new URL("./vendor/kokoro.web.js", import.meta.url).href;
 const FILES = new URL("./vendor/voice/", import.meta.url).href;
-const PARTS = { duration: "duration_predictor.onnx", text: "text_encoder.onnx", sound: "vector_estimator.onnx", wave: "vocoder.onnx", style: "style.bin", letters: "letters.bin" };
+const PARTS = { duration: "duration_predictor.onnx", text: "text_encoder.onnx", sound: "vector_estimator.onnx", wave: "vocoder.onnx", style: "style-american.bin", letters: "letters.bin" };
 const SAVED = "lilith-voice-2"; // change the number when a file changes
 const RATE = 44100;
+const DEPTH = 0.9; // under 1 makes her deeper, at the same pace
 const CHUNK = 3072; // samples in one step of the engine's sound
 const STEPS = 5; // fewer is faster, but under 4 she starts dropping words
 let slow = 0; // how long a second of speech has been taking on this phone
@@ -105,7 +106,7 @@ async function make(text, speed) {
   const textIds = new Tensor("int64", BigInt64Array.from(ids, BigInt), [1, ids.length]);
   const textMask = new Tensor("float32", new Float32Array(ids.length).fill(1), [1, 1, ids.length]);
   const { duration } = await engine.duration.run({ text_ids: textIds, style_dp: engine.pace, text_mask: textMask });
-  const seconds = duration.data[0] / speed;
+  const seconds = duration.data[0] / (speed / DEPTH);
   if (await dropped()) return null;
   const { text_emb } = await engine.text.run({ text_ids: textIds, style_ttl: style, text_mask: textMask });
   const n = Math.ceil((seconds * RATE) / CHUNK);
@@ -173,7 +174,7 @@ async function pump() {
   busy = true;
   try {
     const t0 = performance.now();
-    const sr = RATE;
+    const sr = Math.round(RATE * DEPTH);
     const data = await make(msg.text, msg.speed || 1);
     if (!data) return (busy = false), pump(); // interrupted: go straight to what she says next
     if (!hasSound(data)) throw new Error("silent audio");
