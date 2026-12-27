@@ -201,7 +201,7 @@ body {
 /* typing open: the text box takes the place of the chart link and the AI notice */
 .call:has(.type-form:not([hidden])) :is(.disclaimer, .chart-link) { display: none; }
 .call:not(.more):has(.type-form:not([hidden])) .pills { display: none; } /* "More" brings these back */
-@media (max-height: 420px) { .call.more .type-form { display: none; } } /* a phone held sideways has no room for both */
+@media (max-height: 420px) { .call.more .type-form, .in-call #copyBtn { display: none; } } /* a phone held sideways has no room for both */
 
 @media (prefers-reduced-motion: reduce) {
   .live { animation: none; }
@@ -315,7 +315,13 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 .msg.you { margin-left: auto; background: #16322b; }
 .msg small { color: #f5c867; font-weight: 700; }
 .msg.you small { color: #8fe0bd; }
-.msg p { margin: 2px 0 0; white-space: pre-wrap; }
+.msg p { margin: 2px 0 0; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
+.copy-all { position: sticky; top: -14px; z-index: 1; margin: -14px -16px 8px; padding: 12px 16px 10px; background: #210e09; }
+.room-body .copy-all button.big { margin: 0; padding: 12px; }
+.copy-one { min-height: 40px; margin: 4px 0 -4px -8px; padding: 4px 12px; border: 0; border-radius: 10px; background: none; color: #ffb27a; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.msg.you .copy-one { color: #8fe0bd; }
+.copy-area { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; }
+#copyBtn[hidden] { display: none; }
 .care {
   position: relative; width: min(100%, 460px);
   padding: 13px 14px; border-radius: 16px; background: #fff7ec; color: #2a120a; box-shadow: 0 10px 40px #000b;
