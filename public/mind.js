@@ -34,8 +34,8 @@ export const lifeFor = (turns) => {
 };
 const NEW_SUBJECT = /\b(?:new|different|another|other|change (?:the|of)) (?:topic|subject)\b|\bsomething else\b/i;
 /**
- * True when a reply deserves about three more seconds of thinking: advice about someone's own life.
- * Tested: without it she guesses at motives and gets sums wrong. Safety replies stay instant.
+ * True when she should sort fact from guess in a private note before she answers (guide.json, "note"):
+ * advice about someone's own life. Tested: without it she guesses at motives and gets sums wrong.
  */
 export const needsThought = (turns) => lifeFor(turns) && !careFor(turns);
 /** The lines she may open with, without the ones already used in this call; none right after she used one. */

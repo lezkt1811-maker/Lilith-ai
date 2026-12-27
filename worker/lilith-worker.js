@@ -16,7 +16,6 @@ import { skyFacts } from "../public/sky.js";
 import { chartFacts, parseRows } from "../public/chart.js";
 
 const FIRST_WORD_MS = 2500; // if a model says nothing for this long, the next free model answers
-const THOUGHT_MS = 7000; // the first model gets this long when it's thinking about someone's own life
 const LAST_WORD_MS = 6000; // the last one left gets longer
 const GOOGLE = "https://generativelanguage.googleapis.com/v1beta/";
 // All free of charge on the free tier. Each has its own daily limit.
@@ -136,23 +135,38 @@ async function chat(request, env, cors, json) {
   const today = new Date().toLocaleDateString("en-US", { timeZone: "America/Chicago", dateStyle: "full" });
   const room = body.room && typeof body.room === "object" ? { id: String(body.room.id || ""), n: Number(body.room.n) || 0, humor: Number(body.room.humor) || 0 } : null;
   const her = await loadMind();
-  const system = `${her.persona}\n\nToday's date is ${today}.${skyFacts(turns)}${chartFacts(body.chart)}${mindFacts(her, turns, room, body.chart)}${frame ? "" : "\nThere is no camera frame: you can't see the caller, their clothes or their room, so don't mention them."}`;
+  const noted = needsThought(turns) && !!her.guide.note;
+  const system = `${her.persona}\n\nToday's date is ${today}.${skyFacts(turns)}${chartFacts(body.chart)}${mindFacts(her, turns, room, body.chart)}${frame ? "" : "\nThere is no camera frame: you can't see the caller, their clothes or their room, so don't mention them."}${noted ? `\n\n${her.guide.note}` : ""}`;
 
   const { readable, writable } = new TransformStream();
   const out = writable.getWriter();
   const enc = new TextEncoder();
   let said = false;
   const send = (event, data) => out.write(enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
-  const onText = (t) => ((said = true), send("text", t));
+  // On someone's own life she sorts fact from guess in a private note first. It's taken out here.
+  let held = noted ? "" : null;
+  const onText = async (t) => {
+    if (held !== null) {
+      held += t;
+      const note = held.match(/^\s*(?:\[\w+\]\s*)?\[\s*note\b[^\]]*\]\s*/i);
+      const answered = /^\s*(?:\[(?!\s*note\b)[^\]]*\]\s*)*[^\s\[]/i.test(held); // no note: she went straight to the answer
+      if (!note && !answered && held.length < 1500) return; // more of it is coming
+      t = note ? held.slice(note[0].length) : held;
+      held = null;
+    }
+    if (!t) return;
+    said = true;
+    await send("text", t);
+  };
 
   (async () => {
     const models = ready(THINKING);
-    const think = needsThought(turns);
     for (const [i, [model, level]] of models.entries()) {
       if (spent(model)) continue;
       try {
-        await askGemini(env, model, think && i === 0 ? "low" : level, system, turns, frame, onText, i === models.length - 1 ? LAST_WORD_MS : think && i === 0 ? THOUGHT_MS : FIRST_WORD_MS);
+        await askGemini(env, model, level, system, turns, frame, onText, i === models.length - 1 ? LAST_WORD_MS : FIRST_WORD_MS);
       } catch (err) {
+        if (noted && !said) held = ""; // the next model starts its own note
         if (!said) rest(model, err); // once she has started, it's the caller interrupting: nobody's fault
       }
       if (said) {
@@ -182,7 +196,7 @@ async function askGemini(env, model, thinkingLevel, system, turns, frame, onText
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents,
-      generationConfig: { maxOutputTokens: 3000, thinkingConfig: { thinkingLevel } },
+      generationConfig: { maxOutputTokens: 1200, thinkingConfig: { thinkingLevel } },
     }),
   });
   if (!res.ok) {
