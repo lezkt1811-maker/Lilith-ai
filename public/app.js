@@ -585,6 +585,13 @@ async function sendUserMessage(text) {
     console.error(err);
     replyDone = true;
     history.pop(); // drop the unanswered user turn so they can retry
+    if (err.hers) {
+      // resting or slow: she says so, instead of going silent
+      capHer.textContent = err.message;
+      abortCtrl = null;
+      (err.message.match(/[^.!?]+[.!?]+/g) || [err.message]).forEach((s) => speak(s));
+      return;
+    }
     capHer.textContent = `⚠ ${err.message}`;
     if (err instanceof KeyError) {
       if (err.code === "bad-key") clearKey();

@@ -172,11 +172,31 @@ export class CloudEars {
     throw lastErr;
   }
 
+  /** Her server's hearing takes plain WAV: one channel, 16,000 samples a second. */
+  async toWav(blob) {
+    const heard = await this.ctx.decodeAudioData(await blob.arrayBuffer());
+    const off = new OfflineAudioContext(1, Math.ceil(heard.duration * 16000), 16000);
+    const src = off.createBufferSource();
+    src.buffer = heard;
+    src.connect(off.destination);
+    src.start();
+    const wave = (await off.startRendering()).getChannelData(0);
+    const v = new DataView(new ArrayBuffer(44 + wave.length * 2));
+    const word = (at, s) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+    word(0, "RIFF"), v.setUint32(4, 36 + wave.length * 2, true), word(8, "WAVEfmt ");
+    v.setUint32(16, 16, true), v.setUint16(20, 1, true), v.setUint16(22, 1, true);
+    v.setUint32(24, 16000, true), v.setUint32(28, 32000, true), v.setUint16(32, 2, true), v.setUint16(34, 16, true);
+    word(36, "data"), v.setUint32(40, wave.length * 2, true);
+    wave.forEach((x, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
+    return new Blob([v], { type: "audio/wav" });
+  }
+
   async transcribeOnServer(blob) {
     const fail = (message, status) => Object.assign(new Error(message), { status });
     let res;
     try {
-      res = await fetch(this.serverUrl(), { method: "POST", headers: { "Content-Type": blob.type || "audio/webm" }, body: blob });
+      const sound = await this.toWav(blob).catch(() => blob);
+      res = await fetch(this.serverUrl(), { method: "POST", headers: { "Content-Type": sound.type || "audio/webm" }, body: sound });
     } catch {
       throw fail("Couldn't reach Lilith to hear you", 0);
     }

@@ -217,6 +217,9 @@ export async function readChart(images) {
   return data.chart;
 }
 
+/** Why she can't answer, written so she can say it aloud. */
+const inHerWords = (message) => Object.assign(new Error(message), { hers: true });
+
 async function viaServer({ history, snapshot, chart, room, signal, onText }) {
   const res = await fetch(serverUrl("api/chat"), {
     method: "POST",
@@ -226,7 +229,7 @@ async function viaServer({ history, snapshot, chart, room, signal, onText }) {
   });
   if (!res.ok || !res.body) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || `HTTP ${res.status}`);
+    throw err.error ? inHerWords(err.error) : new Error(`HTTP ${res.status}`);
   }
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
@@ -244,7 +247,7 @@ async function viaServer({ history, snapshot, chart, room, signal, onText }) {
       if (!event || dataLine === undefined) continue;
       const data = JSON.parse(dataLine);
       if (event === "text") onText(data);
-      else if (event === "error") throw new Error(data.message);
+      else if (event === "error") throw inHerWords(data.message);
     }
   }
 }
