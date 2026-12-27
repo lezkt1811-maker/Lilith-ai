@@ -16,7 +16,7 @@ import { skyFacts } from "../public/sky.js";
 import { chartFacts, parseRows } from "../public/chart.js";
 
 const FIRST_WORD_MS = 2500; // if a model says nothing for this long, the next free model answers
-const THOUGHT_MS = 4500; // the first model gets this long when it's thinking about someone's own life
+const THOUGHT_MS = 7000; // the first model gets this long when it's thinking about someone's own life
 const LAST_WORD_MS = 6000; // the last one left gets longer
 const GOOGLE = "https://generativelanguage.googleapis.com/v1beta/";
 // All free of charge on the free tier. Each has its own daily limit.
