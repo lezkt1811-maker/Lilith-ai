@@ -86,7 +86,7 @@ export function mindFacts(mind, turns, room, chart) {
   if (about && chart.some((r) => r?.house === 13)) text += "\n13th house";
   const rule = guide.rooms?.[room?.id]?.rule;
   if (care && guide.care) out.push(guide.care[care]);
-  if (life && guide.life && care !== "crisis" && care !== "assault") out.push(guide.life);
+  if (life && guide.life && !care) out.push(guide.life);
   else if (!care && guide.deep && DEEP.test(now)) out.push(guide.deep);
   if (guide.books && /\b(?:books?|(?:what|something|anything) (?:to|should i) read|reading list|recommend)\b/i.test(now) && !care) out.push(guide.books);
   if (rule && (!care || room.id === "letters")) out.push(`# Where you are\n${rule.replace("{t}", topic)}`);
