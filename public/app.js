@@ -4,7 +4,7 @@ import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey,
 import { fixHeard, sayable } from "./say.js";
 import { careFor, provokes, remembers } from "./mind.js";
 import { getBanter, hushed, joking, serious, setBanter, spareLine, splitLater } from "./banter.js";
-import { initRooms } from "./rooms.js";
+import { initRooms, dayNumber } from "./rooms.js";
 import { Voice, getCloudKey, setCloudKey, getVolume, setSpeaks, voiceSaved } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
@@ -122,7 +122,7 @@ function previewSoon() {
     capHer.querySelectorAll(".said").forEach((w) => w.classList.remove("said"));
   }, WORDS_AFTER_MS);
 }
-function speak(sentence, { aside = false, aloud = false } = {}) {
+function speak(sentence, { aside = false, aloud = false, fire } = {}) {
   sentence = sentence.trim();
   if (!sentence) return;
   pendingUtterances++;
@@ -137,6 +137,7 @@ function speak(sentence, { aside = false, aloud = false } = {}) {
     onprogress: (p) => light?.(p),
     onstart: () => {
       waiting = waiting.filter((w) => w !== item);
+      if (fire !== undefined) lilith.setFire(fire); // read aloud: she burns only for the parts that deserve it
       // The caption appears with her voice, one sentence at a time, never ahead of it.
       spokenSoFar += (spokenSoFar ? " " : "") + sentence;
       light = captionFor(sentence);
@@ -201,7 +202,12 @@ function captionFor(sentence) {
 }
 
 function maybeBackToListening() {
-  if (!inCall && !pendingUtterances && state !== "idle") return setState("idle"); // she finished reading something aloud
+  if (!inCall && !pendingUtterances && state !== "idle") {
+    lilith.setFire(false);
+    setState("idle"); // she finished reading something aloud
+    statusEl.textContent = beforeCall;
+    return;
+  }
   if (!inCall || !replyDone || pendingUtterances > 0) return;
   if (state === "speaking" || state === "thinking") {
     if (micOn && canHear()) startListening();
@@ -486,7 +492,7 @@ async function sendUserMessage(text) {
   const care = careFor(history);
   showCare(care);
   lilith.gentle = !!care;
-  const lit = !care && remembers(text);
+  const lit = !care && (remembers(text) || room?.fire === text);
   style = styleFor(text, { care, angry: lit });
   if (lit) lilith.setFire(true);
   else if (care) ignite(false); // no fire when someone needs gentleness
@@ -748,6 +754,7 @@ async function sendLetter(letter, signal, onText) {
   log.push({ who: "you", text: letter }, { who: "her", text: answer });
   return answer;
 }
+/** Text, or parts: [{ text, fire }], where she burns while saying the ones marked fire. */
 function readAloud(text, how = "comfort") {
   if (state === "speaking" || state === "thinking") interrupt();
   stopListening();
@@ -756,7 +763,8 @@ function readAloud(text, how = "comfort") {
   style = how;
   replyDone = true;
   setState("thinking");
-  (text.replace(/\s+/g, " ").match(/[^.!?]+[.!?]+["”')\]]*|[^.!?]+$/g) || []).filter((s) => /\w/.test(s)).forEach((s) => speak(s, { aloud: true }));
+  for (const part of typeof text === "string" ? [{ text }] : text)
+    (part.text.replace(/\s+/g, " ").match(/[^.!?]+[.!?]+["”')\]]*|[^.!?]+$/g) || []).filter((s) => /\w/.test(s)).forEach((s) => speak(s, { aloud: true, fire: part.fire }));
 }
 const rooms = initRooms({ dialog: $("roomDialog"), loadMind, begin, sendLetter, readAloud, getLog: () => log });
 const pauseEars = () => {
@@ -771,6 +779,19 @@ const more = (open) => {
 $("moreBtn").addEventListener("click", () => more(!call.classList.contains("more")));
 $("exploreBtn").addEventListener("click", () => (pauseEars(), rooms.open("home")));
 $("bookBtn").addEventListener("click", () => (pauseEars(), rooms.open("book")));
+// Lilith's Fire: the button glows until today's page has been opened. Only the date is kept, on this device.
+const today = dayNumber();
+try {
+  $("dailyBtn").classList.toggle("glow", localStorage.getItem("lilith.fireSeen") !== String(today));
+} catch {}
+$("dailyBtn").addEventListener("click", () => {
+  pauseEars();
+  $("dailyBtn").classList.remove("glow");
+  try {
+    localStorage.setItem("lilith.fireSeen", String(today));
+  } catch {}
+  rooms.open("daily");
+});
 $("roomDialog").addEventListener("close", () => {
   document.querySelector(".panel").prepend($("care"));
   if (inCall && state === "idle" && micOn && canHear()) startListening();
