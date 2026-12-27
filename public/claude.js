@@ -94,7 +94,7 @@ export class KeyError extends Error {
 
 const abortError = () => new DOMException("aborted", "AbortError");
 
-/** Stream Lilith's reply. Calls onText(chunk) for each piece of text. */
+/** Stream Lilith's reply. Calls onText(chunk) for each piece of text. Returns false if it was cut off. */
 export async function streamReply({ history, snapshot, chart, room, signal, onText }) {
   await detectMode();
   if (mode === "server") {
@@ -248,8 +248,10 @@ async function viaServer({ history, snapshot, chart, room, signal, onText }) {
       const data = JSON.parse(dataLine);
       if (event === "text") onText(data);
       else if (event === "error") throw inHerWords(data.message);
+      else if (event === "done") return data.whole; // false: Google stopped in the middle
     }
   }
+  return false; // the connection ended before she did
 }
 
 async function viaBrowser({ history, snapshot, chart, room, signal, onText }) {

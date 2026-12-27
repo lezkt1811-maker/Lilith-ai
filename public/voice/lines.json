@@ -250,5 +250,101 @@
 "Good to meet you.": {
 "file": "v5-63.mp3",
 "phonemes": "ɡˈʊd tə mˈiːt juː."
+},
+"I'm so glad you told me. I'm sorry it hurts this much, and I want you to stay safe.": {
+"file": "safe-1.mp3",
+"phonemes": ""
+},
+"I'm an AI, so I can't come to you or call anyone for you. Please reach a real person right now.": {
+"file": "safe-2.mp3",
+"phonemes": ""
+},
+"In the United States, call or text nine eight eight, any time, day or night. It's free. If you might act on this now, or you're already hurt, call nine one one.": {
+"file": "safe-3.mp3",
+"phonemes": ""
+},
+"Outside the United States, find a helpline dot com lists numbers near you.": {
+"file": "safe-4.mp3",
+"phonemes": ""
+},
+"If someone is close by, go to them. You can say: I'm not safe on my own right now. Please stay with me.": {
+"file": "safe-5.mp3",
+"phonemes": ""
+},
+"If there's anything near you that you might use to hurt yourself, move away from it, or ask someone to take it. You don't have to solve everything tonight. Just reach one person now.": {
+"file": "safe-6.mp3",
+"phonemes": ""
+},
+"I'm still here, and I still want you safe. I can't find the right words of my own at the moment, so please don't wait for me.": {
+"file": "safe-7.mp3",
+"phonemes": ""
+},
+"In the United States, call or text nine eight eight. If you're in danger right now, call nine one one. Outside the United States, go to find a helpline dot com.": {
+"file": "safe-8.mp3",
+"phonemes": ""
+},
+"Please reach one real person now, and stay with them.": {
+"file": "safe-9.mp3",
+"phonemes": ""
+},
+"I'm glad you told me. If someone is hurting you or scaring you, that is not your fault.": {
+"file": "safe-10.mp3",
+"phonemes": ""
+},
+"If you're in danger right now, call nine one one. I'm an AI, so I can't call for you.": {
+"file": "safe-11.mp3",
+"phonemes": ""
+},
+"If it's a partner or someone in your family, the National Domestic Violence Hotline is there day and night, in the United States. Call one, eight zero zero, seven nine nine, seven two three three, or text start to eight eight, seven eight eight.": {
+"file": "safe-12.mp3",
+"phonemes": ""
+},
+"They can help you think through what's safe, whatever you decide to do. If someone checks your phone, a friend's phone may be safer.": {
+"file": "safe-13.mp3",
+"phonemes": ""
+},
+"Outside the United States, call your local emergency number.": {
+"file": "safe-14.mp3",
+"phonemes": ""
+},
+"I'm still here. I can't find the right words of my own at the moment, so please don't wait for me.": {
+"file": "safe-15.mp3",
+"phonemes": ""
+},
+"If you're in danger right now, call nine one one, or your local emergency number. For the Domestic Violence Hotline, call one, eight zero zero, seven nine nine, seven two three three, or text start to eight eight, seven eight eight.": {
+"file": "safe-16.mp3",
+"phonemes": ""
+},
+"I'm so sorry. I believe you, and it was not your fault.": {
+"file": "safe-17.mp3",
+"phonemes": ""
+},
+"In the United States, the National Sexual Assault Hotline is there day and night. Call one, eight zero zero, six five six, four six seven three. They can help with medical care, and with what comes next, at your pace.": {
+"file": "safe-18.mp3",
+"phonemes": ""
+},
+"You don't have to decide anything tonight. If there's someone you trust, please let them be with you.": {
+"file": "safe-19.mp3",
+"phonemes": ""
+},
+"If you're in danger right now, call nine one one. The National Sexual Assault Hotline is one, eight zero zero, six five six, four six seven three, day and night.": {
+"file": "safe-20.mp3",
+"phonemes": ""
+},
+"Thank you for telling me. That sounds hard, and you deserve real help with it, not judgment.": {
+"file": "safe-21.mp3",
+"phonemes": ""
+},
+"A doctor, or someone who treats eating disorders, can help. In the United States, the National Alliance for Eating Disorders is at one, eight sixty-six, six sixty-two, one two three five, on weekdays.": {
+"file": "safe-22.mp3",
+"phonemes": ""
+},
+"If you feel faint or very unwell, call nine one one. If you're thinking about hurting yourself, call or text nine eight eight, any time.": {
+"file": "safe-23.mp3",
+"phonemes": ""
+},
+"The National Alliance for Eating Disorders is at one, eight sixty-six, six sixty-two, one two three five, on weekdays. If you feel very unwell, call nine one one. If you might hurt yourself, call or text nine eight eight.": {
+"file": "safe-24.mp3",
+"phonemes": ""
 }
 }
