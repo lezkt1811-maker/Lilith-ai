@@ -58,6 +58,9 @@ let abortCtrl = null; // in-flight /api/chat request
 let replyDone = true; // server finished streaming the current reply
 let pendingUtterances = 0;
 let spokenSoFar = "";
+let unsaid = []; // sentences waiting to be joined and made: { text, opts }
+let textDone = true; // all the words of this reply are here
+let saying = null; // what's being said right now: { before, sentence, p }
 let replyText = "";
 
 let noteUntil = 0;
@@ -86,6 +89,7 @@ function note(text, ms = 5000, important = false) {
 
 // ---------- speech output ----------
 const voice = new Voice();
+voice.onfree = () => sayNext();
 let toldSilent = 0;
 voice.onSilent = (why) => {
   if (performance.now() - toldSilent < 20000) return;
@@ -122,6 +126,56 @@ function previewSoon() {
     capHer.querySelectorAll(".said").forEach((w) => w.classList.remove("said"));
   }, WORDS_AFTER_MS);
 }
+/**
+ * Says sentences the way a person does: joined together, so her tone carries from one to the next.
+ * Made one by one, every sentence starts over at a new pitch. As much is joined as can be made
+ * before she runs out of words to say; the first sentence goes alone, so she starts soon.
+ */
+function sayAll(text, opts = {}) {
+  text = text.trim();
+  if (text) unsaid.push({ text, opts });
+  sayNext();
+}
+const LONGEST = 230; // letters in one breath of her voice
+const SHORT = 50; // a last sentence this short is never made alone: by itself it comes out off-key
+function sayNext() {
+  while (unsaid.length) {
+    const { text: first, opts } = unsaid[0];
+    // captions only, still downloading, or already recorded: nothing to join
+    if (!(voice.speaks || opts.aloud) || voice.broken || voice.waiting || voice.isPrepared(first)) {
+      unsaid.shift();
+      speak(first, opts);
+      continue;
+    }
+    if (voice.making) return; // carries on when this line is made
+    const ahead = voice.ahead;
+    if (!textDone && unsaid.length === 1 && ahead > voice.workFor(first) + 2.5) return; // there's time: see what comes next
+    unsaid.shift();
+    let text = first;
+    // Only a very long sentence is made in two parts, at a comma, when waiting for all of it would leave a silence.
+    if (text.length > 120 && voice.workFor(text) > ahead + 3) {
+      const cuts = [...text.matchAll(/[,;:–—]\s+(?=[^\d\s])/g)].map((m) => m.index + 1).filter((i) => i > 40 && i < text.length - 30);
+      const cut = cuts.sort((a, b) => Math.abs(a - text.length * 0.45) - Math.abs(b - text.length * 0.45))[0];
+      if (cut) {
+        unsaid.unshift({ text: text.slice(cut).trim(), opts });
+        text = text.slice(0, cut);
+        speak(text, opts);
+        return;
+      }
+    }
+    while (unsaid.length) {
+      const next = unsaid[0];
+      const joined = `${text} ${next.text}`;
+      if (next.opts.fire !== opts.fire || voice.isPrepared(next.text)) break;
+      const last = textDone && unsaid.length === 1 && next.text.length < SHORT;
+      if (joined.length > LONGEST + (last ? SHORT : 0)) break;
+      if (voice.workFor(joined) > (last ? ahead + 0.3 : Math.max(ahead * 0.8, 1.2))) break;
+      text = joined;
+      unsaid.shift();
+    }
+    speak(text, opts);
+  }
+}
 function speak(sentence, { aside = false, aloud = false, fire } = {}) {
   sentence = sentence.trim();
   if (!sentence) return;
@@ -134,11 +188,15 @@ function speak(sentence, { aside = false, aloud = false, fire } = {}) {
   let done = false;
   let light = null;
   voice.speak(sentence, {
-    onprogress: (p) => light?.(p),
+    onprogress: (p) => {
+      light?.(p);
+      if (saying) saying.p = p;
+    },
     onstart: () => {
       waiting = waiting.filter((w) => w !== item);
       if (fire !== undefined) lilith.setFire(fire); // read aloud: she burns only for the parts that deserve it
       // The caption appears with her voice, one sentence at a time, never ahead of it.
+      saying = { before: spokenSoFar, sentence, p: 0 };
       spokenSoFar += (spokenSoFar ? " " : "") + sentence;
       light = captionFor(sentence);
       // AI vs AI: free the microphone completely while she talks, so the other AI's app has it
@@ -156,6 +214,7 @@ function speak(sentence, { aside = false, aloud = false, fire } = {}) {
     onend: () => {
       if (done) return;
       done = true;
+      saying = null;
       pendingUtterances = Math.max(0, pendingUtterances - 1);
       if (waiting.length) previewSoon();
       // more is coming but isn't ready yet: she's thinking, not talking
@@ -202,13 +261,13 @@ function captionFor(sentence) {
 }
 
 function maybeBackToListening() {
-  if (!inCall && !pendingUtterances && state !== "idle") {
+  if (!inCall && !pendingUtterances && !unsaid.length && state !== "idle") {
     lilith.setFire(false);
     setState("idle"); // she finished reading something aloud
     statusEl.textContent = beforeCall;
     return;
   }
-  if (!inCall || !replyDone || pendingUtterances > 0) return;
+  if (!inCall || !replyDone || pendingUtterances > 0 || unsaid.length) return;
   if (state === "speaking" || state === "thinking") {
     if (micOn && canHear()) startListening();
     else setState("idle");
@@ -457,9 +516,17 @@ function interrupt() {
   abortCtrl = null;
   voice.cancel();
   waiting = [];
+  unsaid = [];
+  textDone = true;
   clearTimeout(previewTimer);
   pendingUtterances = 0;
   replyDone = true;
+  if (saying) {
+    // several sentences can be said in one breath: keep only the words she got to
+    const words = saying.sentence.split(/\s+/);
+    spokenSoFar = `${saying.before} ${words.slice(0, Math.max(1, Math.ceil(words.length * saying.p))).join(" ")}`.trim();
+    saying = null;
+  }
   // remember what she actually managed to say
   const said = dropTags(spokenSoFar || replyText).trim();
   if (said && history.at(-1)?.role === "user") {
@@ -506,6 +573,8 @@ async function sendUserMessage(text) {
   spokenSoFar = "";
   replyText = "";
   replyDone = false;
+  textDone = false;
+  unsaid = [];
   pendingUtterances = 0;
   setState("thinking");
   nightWind();
@@ -513,29 +582,16 @@ async function sendUserMessage(text) {
   const ctrl = new AbortController();
   abortCtrl = ctrl;
   thinkAloud(ctrl);
-  let started = false;
   let moodRead = false;
   let sentenceBuf = "";
   let held = ""; // may be the start of her [later: ...] remark
   /** Says one sentence. A [fire] inside it isn't spoken: she burns from that sentence on. */
-  const sayIt = (words) => speak(dropTags(words), !care && /\[\s*fire\s*\]/i.test(words) ? { fire: true } : {});
+  const sayIt = (words) => sayAll(dropTags(words), !care && /\[\s*fire\s*\]/i.test(words) ? { fire: true } : {});
   const flushSentences = (final = false) => {
-    // Speak whole sentences so her voice flows smoothly; only a very long sentence is
-    // split, at a comma or similar.
+    // Whole sentences only: cut at a comma, her tone falls apart. sayAll joins them.
     const sentence = /^([\s\S]*?[.!?…]+["”')\]]*)(\s+|$)/;
-    const clause = /^([\s\S]{60,}?[,;:—–])(\s+)/;
     let m;
-    for (;;) {
-      m = sentenceBuf.match(sentence);
-      if (!(m && (m[2] || final))) m = sentenceBuf.length > 160 ? sentenceBuf.match(clause) : null;
-      // On a slow phone, long sentences go in shorter pieces, so she's never silent for long.
-      if (voice.slowness > 0.9 && (m ? m[1].length : sentenceBuf.length) > 70)
-        m = sentenceBuf.match(/^([^.!?]{24,}?[,;:—–])(\s+)(?=[^\d\s])/) || sentenceBuf.match(/^([^.!?,;:]{38,}?)(\s+)(?=(?:and|but|because|who|which|that|when|while|so|or|than|before|after|until|where|if|like)\s[^.!?]{12,})/) || m;
-      // Her opening words go out at the first natural pause, so her voice starts sooner.
-      const early = !started && sentenceBuf.match(/^([^.!?]{8,}?[,;:—–])(\s+)(?=[^\d\s])/);
-      if (early && (!m || m[1].length > early[1].length + 25)) m = early;
-      if (!m) break;
-      started = true;
+    while ((m = sentenceBuf.match(sentence)) && (m[2] || final)) {
       sayIt(m[1]);
       sentenceBuf = sentenceBuf.slice(m[0].length);
     }
@@ -575,7 +631,9 @@ async function sendUserMessage(text) {
         flushSentences();
       },
     });
+    textDone = true;
     flushSentences(true);
+    sayNext();
     if (abortCtrl === ctrl) {
       abortCtrl = null;
       replyText = dropTags(replyText);
@@ -588,13 +646,14 @@ async function sendUserMessage(text) {
   } catch (err) {
     if (err.name === "AbortError") return;
     console.error(err);
-    replyDone = true;
+    replyDone = textDone = true;
+    sayNext();
     history.pop(); // drop the unanswered user turn so they can retry
     if (err.hers) {
       // resting or slow: she says so, instead of going silent
       capHer.textContent = err.message;
       abortCtrl = null;
-      (err.message.match(/[^.!?]+[.!?]+/g) || [err.message]).forEach((s) => speak(s));
+      (err.message.match(/[^.!?]+[.!?]+/g) || [err.message]).forEach((s) => sayAll(s));
       return;
     }
     capHer.textContent = `⚠ ${err.message}`;
@@ -708,9 +767,8 @@ async function buttIn() {
   const line = forLater || spareLine(banter.level);
   if (!line) return;
   forLater = line;
-  const parts = line.match(/[^.!?]+[.!?]+["”']*|[^.!?]+$/g).filter((p) => /\w/.test(p));
   gettingReady = true;
-  await voice.prepare(parts[0]).catch(() => {}); // made while she's still listening, so she never talks over anyone
+  await voice.prepare(line).catch(() => {}); // made while she's still listening, so she never talks over anyone
   gettingReady = false;
   if (forLater !== line || !quietNow()) return; // something happened meanwhile: keep it for the next quiet spell
   mayButtIn = false;
@@ -724,7 +782,7 @@ async function buttIn() {
   const last = history.at(-1);
   if (last?.role === "assistant") last.content += `\n(A quiet moment passes.) ${line}`;
   log.push({ who: "her", text: line });
-  parts.forEach((p) => speak(p));
+  speak(line);
 }
 setInterval(buttIn, 1000);
 for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => touch(true), true);
@@ -780,7 +838,7 @@ function readAloud(text, how = "comfort") {
   replyDone = true;
   setState("thinking");
   for (const part of typeof text === "string" ? [{ text }] : text)
-    (part.text.replace(/\s+/g, " ").match(/[^.!?]+[.!?]+["”')\]]*|[^.!?]+$/g) || []).filter((s) => /\w/.test(s)).forEach((s) => speak(s, { aloud: true, fire: part.fire }));
+    (part.text.replace(/\s+/g, " ").match(/[^.!?]+[.!?]+["”')\]]*|[^.!?]+$/g) || []).filter((s) => /\w/.test(s)).forEach((s) => sayAll(s, { aloud: true, fire: part.fire }));
 }
 const rooms = initRooms({ dialog: $("roomDialog"), loadMind, begin, sendLetter, readAloud, getLog: () => log });
 const pauseEars = () => {
