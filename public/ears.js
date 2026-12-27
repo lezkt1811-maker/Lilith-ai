@@ -10,7 +10,7 @@
 const STT_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
 // If Groq retires one Whisper model, she falls back to the next.
 const STT_MODELS = ["whisper-large-v3-turbo", "whisper-large-v3"];
-const END_SILENCE_MS = 550; // this much quiet after speech = your turn is over
+const END_SILENCE_MS = 2000; // this much quiet after speech = your turn is over: room to breathe and think
 const MIN_SPEECH_MS = 300; // ignore coughs and clicks
 // Whisper sometimes "hears" these in near-silence
 const PHANTOMS = /^(thank you\.?|thanks for watching!?|you\.?|bye\.?|\.+|thank you very much\.?)$/i;
