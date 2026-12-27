@@ -18,7 +18,7 @@ Video-call a **live Lilith**. She listens, talks back out loud, and knows her ow
 
 **https://lezkt1811-maker.github.io/Lilith-ai/**
 
-No key or sign-up needed. Her free brain is a Cloudflare Worker (`worker/lilith-worker.js`, deployed as `lilith-ai`). She thinks with Google Gemini's free tier, and switches to Cloudflare's free AI when that reaches its daily limit. Her voice is made on the visitor's own phone by Supertonic 3 (free, no daily limit, several times faster than real time); the first visit downloads it (145 MB). The Worker's `/api/tts` is no longer used.
+No key or sign-up needed. Her free brain is a Cloudflare Worker (`worker/lilith-worker.js`, deployed as `lilith-ai`). She thinks with Google Gemini's free tier: three free models, each with its own daily limit. She has no access to Cloudflare's AI, so she can't be billed for it. When every free model is used up, or the visitor is in the EEA, UK or Switzerland (where Google doesn't allow the free tier), she says she's resting. Her voice is made on the visitor's own phone by Supertonic 3 (free, no daily limit, several times faster than real time); the first visit downloads it (145 MB).
 
 The Gemini key is a secret named `GEMINI_API_KEY` on the `lilith-ai` Worker. Never put it in this repo. To stay at $0, keep billing off in the Google project that holds it.
 
