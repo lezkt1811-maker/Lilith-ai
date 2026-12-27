@@ -91,6 +91,8 @@ function note(text, ms = 5000, important = false) {
 // ---------- speech output ----------
 const voice = new Voice();
 voice.onfree = () => sayNext();
+voice.unsaid = () => unsaid.map((u) => u.text);
+voice.moreComing = () => !textDone;
 let toldSilent = 0;
 voice.onSilent = (why) => {
   if (performance.now() - toldSilent < 20000) return;

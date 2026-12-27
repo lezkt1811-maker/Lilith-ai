@@ -20,7 +20,8 @@ export const STYLES = {
   deep: { speed: 0.93, gain: 0.98, pause: 0.36 }, // philosophy: slow, reflective
 };
 const COMMA_PAUSE = 0.05; // when a very long sentence had to be made in two parts
-const LONGEST_HOLD = 1.6; // seconds she may wait before her first words, so she doesn't run dry right after them
+const LONGEST_HOLD = 6; // seconds she may wait before her first words, so she doesn't run dry right after them
+const LONGEST_STOP = 3; // the same, in the middle of an answer
 const LETTERS_A_SECOND = 15; // about how fast she talks
 const LOUDNESS = 0.11; // every line is brought to the same level before its style is applied
 const STUCK_VOICE = 40000; // ms to wait for one line's sound before moving on with captions, so she never just stops
@@ -183,6 +184,8 @@ export class Voice {
     this.fresh = true;
     this.making = 0; // how many lines are being made right now
     this.onfree = null; // called when none are
+    this.unsaid = () => []; // sentences she has, but hasn't started making
+    this.moreComing = () => false; // true while her answer is still arriving
     this.speaks = getSpeaks(); // off: her replies are captions only
     // seconds of work for each second of speech here, remembered from last time; phones start with a guess
     this.pace = Number(store.get("lilith.slowness3")) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 0.5 : 0);
@@ -219,6 +222,24 @@ export class Voice {
     return (text.length / LETTERS_A_SECOND) * (this.pace || 0.2);
   }
 
+  /** Seconds of silence there would be later on, if she started a line of this length now. */
+  shortBy(duration, style) {
+    let work = 0; // until the next line is made
+    let words = duration + style.pause; // until it's wanted
+    let worst = 0;
+    const next = [...this.queue.map((item) => [item.text, item]), ...this.unsaid().map((text) => [text, null])];
+    for (const [text, item] of next) {
+      if (item?.silent) break;
+      const secs = item?.duration || (text.length / LETTERS_A_SECOND) * (0.97 / style.speed);
+      if (!item?.made && !(text in lines)) {
+        work += Math.max(0.1, secs * (this.pace || 0.2) * 1.15 - (item?.since ? (performance.now() - item.since) / 1000 : 0));
+        worst = Math.max(worst, work - words);
+      }
+      words += secs + style.pause;
+    }
+    return worst;
+  }
+
   /** Start downloading her voice in the background. onstatus gets progress/ready/error. */
   preload(onstatus) {
     this.maker.onstatus = onstatus;
@@ -239,7 +260,8 @@ export class Voice {
   unlock() {
     try {
       if (!this.ctx) {
-        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        // "playback": a bigger safety buffer, so a phone busy making her next line doesn't drop bits of this one
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "playback" });
         // the phone can switch the sound off in the middle of a sentence (a call, another app): switch it back on
         this.ctx.addEventListener("statechange", () => this.playing && !this.paused && this.ctx.state !== "running" && this.ctx.resume().catch(() => {}));
       }
@@ -282,7 +304,7 @@ export class Voice {
     item.silent = !this.ctx || !(this.speaks || aloud) || (this.broken && !(text in lines));
     // The sound is made ahead of its turn, and her lip movements are worked out with it.
     item.ready = item.silent ? Promise.resolve(null) : this.sound(item);
-    item.ready.catch(() => {}); // handled when it's this item's turn
+    item.ready.then((made) => made && ((item.made = true), (item.duration = made.buffer.duration)), () => {}); // (errors are handled when it's this item's turn)
     this.queue.push(item);
     if (!this.playing) this.playNext();
   }
@@ -321,7 +343,8 @@ export class Voice {
     return this.trimmed(whole.getChannelData(0), whole.sampleRate);
   }
 
-  async sound({ text, style, ctrl }) {
+  async sound(item) {
+    const { text, style } = item;
     if (this.made?.text === text) return this.made.sound;
     let buffer;
     let phonemes;
@@ -336,6 +359,7 @@ export class Voice {
       this.making++;
       try {
         await this.maker.whenReady(); // waits while her voice downloads
+        item.since = performance.now();
         made = await this.maker.generate(text, style.speed);
       } finally {
         if (!--this.making) this.onfree?.(); // ready for what she says next
@@ -407,15 +431,19 @@ export class Voice {
     if (!made) return this.showOnly(item, next);
 
     const { buffer, track, level } = made;
-    // A short first sentence would be over before the next one is made. Better to start a moment
-    // later than to stop right after starting.
-    const after = this.queue[0];
-    if (this.fresh && after && !after.silent && !(item.text in lines) && !(after.text in lines)) {
-      const hold = Math.min(LONGEST_HOLD, this.workFor(after.text) * 1.1 - buffer.duration - item.style.pause);
-      if (hold > 0.05) await new Promise((r) => setTimeout(r, hold * 1000));
-      if (item.ctrl.signal.aborted || this.playing !== item) return;
+    // One silence before she starts beats a hole after her first words: wait until what follows will be
+    // made in time. (A recorded opener starts at once, and the wait comes after it.)
+    if (!(item.text in lines)) {
+      const from = performance.now();
+      // a phone that makes her voice slower than she talks can't catch up, so a long wait wouldn't help
+      const most = (this.pace > 1 ? 1.6 : this.fresh ? LONGEST_HOLD : LONGEST_STOP) * 1000;
+      const waited = () => performance.now() - from;
+      while (waited() < most && (this.shortBy(buffer.duration, item.style) > 0.1 || (buffer.duration < 2.5 && !this.queue.length && this.moreComing() && waited() < 1200))) {
+        await new Promise((r) => setTimeout(r, 50));
+        if (item.ctrl.signal.aborted || this.playing !== item) return;
+      }
     }
-    this.fresh = false;
+    if (!(item.text in lines)) this.fresh = false; // a recorded opener isn't the answer yet
     item.track = track;
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
