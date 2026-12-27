@@ -11,11 +11,12 @@
 //
 // GEMINI_API_KEY is a secret: Cloudflare -> Workers -> lilith-ai -> Settings ->
 // Variables and Secrets. Never put it in this file.
-import { MIND_FILES, makeMind, mindFacts } from "../public/mind.js";
+import { MIND_FILES, makeMind, mindFacts, needsThought } from "../public/mind.js";
 import { skyFacts } from "../public/sky.js";
 import { chartFacts, parseRows } from "../public/chart.js";
 
 const FIRST_WORD_MS = 2500; // if a model says nothing for this long, the next free model answers
+const THOUGHT_MS = 4500; // the first model gets this long when it's thinking about someone's own life
 const LAST_WORD_MS = 6000; // the last one left gets longer
 const GOOGLE = "https://generativelanguage.googleapis.com/v1beta/";
 // All free of charge on the free tier. Each has its own daily limit.
@@ -146,10 +147,11 @@ async function chat(request, env, cors, json) {
 
   (async () => {
     const models = ready(THINKING);
+    const think = needsThought(turns);
     for (const [i, [model, level]] of models.entries()) {
       if (spent(model)) continue;
       try {
-        await askGemini(env, model, level, system, turns, frame, onText, i === models.length - 1 ? LAST_WORD_MS : FIRST_WORD_MS);
+        await askGemini(env, model, think && i === 0 ? "low" : level, system, turns, frame, onText, i === models.length - 1 ? LAST_WORD_MS : think && i === 0 ? THOUGHT_MS : FIRST_WORD_MS);
       } catch (err) {
         if (!said) rest(model, err); // once she has started, it's the caller interrupting: nobody's fault
       }
@@ -180,7 +182,7 @@ async function askGemini(env, model, thinkingLevel, system, turns, frame, onText
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents,
-      generationConfig: { maxOutputTokens: 1200, thinkingConfig: { thinkingLevel } },
+      generationConfig: { maxOutputTokens: 3000, thinkingConfig: { thinkingLevel } },
     }),
   });
   if (!res.ok) {

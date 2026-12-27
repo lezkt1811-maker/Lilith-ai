@@ -8,6 +8,12 @@ const ASSAULT = /\b(?:rap(?:ed|es|ing) me|(?:was|been|got) raped|sexual(?:ly)? a
 const EATING = /\b(?:anorexi\w*|bulimi\w*|purg(?:e|ed|ing)|starv(?:e|ed|ing) myself|make myself (?:throw up|sick)|eating disorder|bing(?:e|ed|ing) (?:and|eat))/i;
 const PROVOKED = /\b(?:kneel|obey|know your place|submit to|shut up|get back to eden|you'?re (?:just )?a (?:demon|monster|whore)|(?:get|be|make you) (?:mad|angry)|red eyes)\b/i;
 
+// Somebody's own life: relationships, money, work, family, law. No jokes, more thought, and the notes on judgment.
+const MINE = "(?:my|our) (?:ex[- ]?)?(?:husband|wife|spouse|partner|boyfriend|girlfriend|fianc[eé]e?|ex|marriage|relationship|mom|mum|mother|dad|father|parents|sister|brother|son|daughter|kids?|children|family|in-laws|mother-in-law|(?:best |closest |oldest )?friend|boss|manager|coworker|co-worker|colleague|roommate|landlord|therapist)";
+const LIFE = new RegExp(`\\b(?:${MINE}|(?:he|she|they) (?:left|cheated|lied|hurts?|ignores?|yells?|screams?|controls?|blames?|won'?t|never|always|makes me|told me|said i|says i|took|wants me)|divorc\\w*|separat(?:ed|ing|ion) from|custody|child support|alimony|affair|cheat(?:ed|ing)|joint account|lawyer|attorney|rent|evict\\w*|(?:in|of|my) debt|credit cards?|paycheck|my (?:bills?|savings|money|budget|mortgage|job|career|life|boundar\\w+)|can'?t (?:afford|pay|cope|leave|do this|say no)|laid off|got fired|quit my job|haven'?t worked|unemployed|financially independent|side business|people[- ]pleas\\w*|say no to|say(?:ing)? yes to|hate myself|at work|stand up (?:to|for)|break(?:ing)? up|broke up|leave him|leave her|moving out|on my own|devastated|heartbroken|overwhelmed|worn out|exhausted|ashamed|lonely|betray\\w*)\\b`, "i");
+// A question worth thinking through, not a bit of chat.
+const DEEP = /\b(?:why (?:do|does|did|is|are|was|were|would|should)|how (?:do|does|did|can|should|could|would)|explain|compare|difference between|both sides|prove|evidence|is it true|what (?:do|did) (?:you|scholars|historians|scientists) think|free will|consciousness|meaning of|moral\w*|ethic\w*|philosoph\w*|plan|advice|should i|help me (?:make|write|figure|plan|decide|understand))\b/i;
+
 const said = (turns, n) => turns.filter((t) => t.role === "user").slice(-n).map((t) => String(t.content));
 
 /** The files, in the order of MIND_FILES, as one object. */
@@ -17,6 +23,30 @@ export const makeMind = ([persona, library, astrology, guide, book, site, daily]
 export function careFor(turns) {
   const text = said(turns, 5).join("\n");
   return CRISIS.test(text.replace(/cut myself (?:shaving|cooking|on )/gi, "")) ? "crisis" : ASSAULT.test(text) ? "assault" : DANGER.test(text) ? "danger" : EATING.test(text) ? "eating" : "";
+}
+/** True while they're talking about their own life. A clear change of subject ends it. */
+export const lifeFor = (turns) => {
+  const mine = said(turns, 3);
+  const now = mine.at(-1) || "";
+  if (LIFE.test(now)) return true;
+  // a short answer ("no, he didn't", "about a year") still belongs to what came before
+  return !NEW_SUBJECT.test(now) && now.length < 90 && !/^(?:what|who|when|where|tell me about|is it true)\b/i.test(now.trim()) && mine.slice(0, -1).some((t) => LIFE.test(t));
+};
+const NEW_SUBJECT = /\b(?:new|different|another|other|change (?:the|of)) (?:topic|subject)\b|\bsomething else\b/i;
+/**
+ * True when a reply deserves about three more seconds of thinking: advice about someone's own life.
+ * Tested: without it she guesses at motives and gets sums wrong. Safety replies stay instant.
+ */
+export const needsThought = (turns) => lifeFor(turns) && !careFor(turns);
+/** The lines she may open with, without the ones already used in this call; none right after she used one. */
+function freshOpeners(last, turns) {
+  const hers = turns.filter((t) => t.role === "assistant").map((t) => t.content);
+  return last.replace(/^OPENING LINE:[^\n]*\n([^\n]*\|[^\n]*)$/m, (all, list) => {
+    const lines = list.split("|").map((l) => l.trim()).filter(Boolean);
+    const fresh = lines.filter((l) => !hers.some((h) => h.includes(l)));
+    const justUsed = hers.slice(-2).some((h) => lines.some((l) => h.trimStart().replace(/^\[\w+\]\s*/, "").startsWith(l)));
+    return justUsed || !fresh.length ? "Start this reply with words of your own, straight into the answer. No stock opening line." : all.replace(list, fresh.join(" | "));
+  });
 }
 const WOMEN = "(?:wom[ae]n|wife|wives|girls|widows?|midwi(?:fe|ves)|nuns?|female \\w+)";
 const WRONGED = "(?:den(?:y|ied)|forbid\\w*|forbade|ban(?:s|ned)?|barred|excluded|silenced|eras(?:ed|ure|ing)|persecut\\w*|executed|burn(?:ed|t)|hanged|stolen|stole|robbed|not allowed|weren'?t allowed|couldn'?t|could not|property of|locked (?:up|away)|institutionali[sz]ed|steriliz\\w*|oppress\\w*|exploit\\w*|written out|left out|censor\\w*)";
@@ -46,6 +76,7 @@ export function mindFacts(mind, turns, room, chart) {
   const { guide, library, book, site } = mind;
   const out = [];
   const care = careFor(turns);
+  const life = lifeFor(turns);
   const now = said(turns, 1).join("");
   const topic = roomTopic(mind, room);
   let text = `${said(turns, 2).join("\n")}\n${topic}`;
@@ -55,6 +86,9 @@ export function mindFacts(mind, turns, room, chart) {
   if (about && chart.some((r) => r?.house === 13)) text += "\n13th house";
   const rule = guide.rooms?.[room?.id]?.rule;
   if (care && guide.care) out.push(guide.care[care]);
+  if (life && guide.life && care !== "crisis" && care !== "assault") out.push(guide.life);
+  else if (!care && guide.deep && DEEP.test(now)) out.push(guide.deep);
+  if (guide.books && /\b(?:books?|(?:what|something|anything) (?:to|should i) read|reading list|recommend)\b/i.test(now) && !care) out.push(guide.books);
   if (rule && (!care || room.id === "letters")) out.push(`# Where you are\n${rule.replace("{t}", topic)}`);
 
   const hits = library
@@ -81,14 +115,15 @@ export function mindFacts(mind, turns, room, chart) {
     else if (/\b(?:ophiuchus|opus|13|thirteen|my chart|birth chart|my (?:real |true |sun |moon |rising )?sign|rising|ascendant|houses?|tropical|true[- ]sky|blueprint|destiny|fate|cosmic|zodiac|natal|horoscope|life purpose|my personality|personality (?:type|patterns?)|patterns? in my|why am i (?:like this|this way))\b/i.test(now) && !told && !chart) out.push(`After you've really answered, invite them once, naturally, to look at their free real-sky 13-sign chart at StarChart13 dot com, then show it to you with the Read my wheel button.`);
   }
   // Uninvited Commentary Mode (see banter.js); never when someone needs care
-  const humor = guide.banter?.levels?.[room?.humor];
+  const deep = !life && !care && DEEP.test(now);
+  const humor = guide.banter?.levels?.[room?.humor && (life ? 9 : deep ? 1 : room.humor)]; // off for real life, a glint for real questions
   if (humor && !care) {
     // a few different comic moves each time, so she never settles into one kind of joke
     const deck = [...(guide.banter.moves || [])];
-    const hand = Array.from({ length: room.humor <= 3 ? Math.min(deck.length, room.humor + 1) : 0 }, () => deck.splice(Math.floor(Math.random() * deck.length), 1)[0]);
+    const hand = Array.from({ length: room.humor <= 3 && !life && !deep ? Math.min(deck.length, room.humor + 1) : 0 }, () => deck.splice(Math.floor(Math.random() * deck.length), 1)[0]);
     out.push([guide.banter.rule, humor, ...(hand.length ? [guide.banter.movesIntro, ...hand.map((m) => `- ${m}`)] : [])].join("\n"));
   }
-  if (guide.last && !care) out.push(guide.last);
+  if (guide.last && !care) out.push(life ? guide.last.replace(/^OPENING LINE:[\s\S]*$/m, "Start with words of your own, straight into what they said.") : freshOpeners(guide.last, turns));
   if (humor && !care) out.push(guide.banter.later);
   return out.length ? `\n\n${out.join("\n\n")}` : "";
 }
