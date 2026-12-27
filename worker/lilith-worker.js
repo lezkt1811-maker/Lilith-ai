@@ -22,9 +22,10 @@ const GOOGLE = "https://generativelanguage.googleapis.com/v1beta/";
 const LITE = ["gemini-3.5-flash-lite", "minimal"]; // answers in about half a second
 const LITE_2 = ["gemini-3.1-flash-lite", "minimal"];
 const FLASH = ["gemini-3.8-flash", "low"];
-const THINKING = [LITE, LITE_2, FLASH];
-const HEARING = [LITE_2, LITE];
-const READING = [FLASH, LITE];
+// A stalled request is asked again first: the fast model nearly always answers the second time.
+const THINKING = [LITE, LITE, LITE_2, FLASH];
+const HEARING = [LITE, LITE, LITE_2];
+const READING = [LITE, LITE, FLASH];
 const RESTING = {
   country: "I'm resting. My free mind isn't allowed in your country yet, so I can't talk with you from there. I'm sorry.",
   today: "I'm resting. Today's free answers are used up. Come back tomorrow.",
@@ -79,9 +80,10 @@ function rest(model, err) {
 /** The models to try, in order. If all are resting, those that were only slow get another chance. */
 function ready(models) {
   const awake = models.filter(([m]) => !resting(m));
-  return awake.length ? awake : models.filter(([m]) => !usedUp[m]);
+  return awake.length ? awake : models.filter(([m]) => !spent(m));
 }
-const whyNot = (models) => (models.every(([m]) => usedUp[m] && resting(m)) ? RESTING.today : RESTING.moment);
+const spent = (m) => usedUp[m] && resting(m);
+const whyNot = (models) => (models.every(([m]) => spent(m)) ? RESTING.today : RESTING.moment);
 
 export default {
   async fetch(request, env) {
@@ -145,12 +147,16 @@ async function chat(request, env, cors, json) {
   (async () => {
     const models = ready(THINKING);
     for (const [i, [model, level]] of models.entries()) {
+      if (spent(model)) continue;
       try {
         await askGemini(env, model, level, system, turns, frame, onText, i === models.length - 1 ? LAST_WORD_MS : FIRST_WORD_MS);
       } catch (err) {
         if (!said) rest(model, err); // once she has started, it's the caller interrupting: nobody's fault
       }
-      if (said) break; // keep what she said
+      if (said) {
+        delete restUntil[model];
+        break; // keep what she said
+      }
     }
     if (said) await send("done", {});
     else await send("error", { message: whyNot(THINKING) });
@@ -198,17 +204,19 @@ async function askGemini(env, model, thinkingLevel, system, turns, frame, onText
 }
 
 /** One whole answer to a question about pictures or sound. */
-async function askOnce(env, models, parts, maxOutputTokens) {
+async function askOnce(env, models, parts, maxOutputTokens, patience) {
   for (const [model, thinkingLevel] of ready(models)) {
+    if (spent(model)) continue;
     try {
       const res = await fetch(`${GOOGLE}models/${model}:generateContent`, {
         method: "POST",
-        signal: AbortSignal.timeout(30000),
+        signal: AbortSignal.timeout(patience),
         headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
         body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { maxOutputTokens, temperature: 0, thinkingConfig: { thinkingLevel } } }),
       });
       if (!res.ok) throw await googleError(res);
       const d = await res.json();
+      delete restUntil[model];
       return (d.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
     } catch (err) {
       if (err.badRequest) throw err; // the recording or picture is at fault, not the model
@@ -255,7 +263,7 @@ async function readChart(request, env, json) {
   if (!images.length) return json({ error: "Those pictures didn't come through. Try again." }, 400);
   // all the pictures go in one request: read apart, she misses the rows below a cut
   const pictures = images.map((s) => ({ inlineData: { mimeType: "image/jpeg", data: s.slice(JPEG.length) } }));
-  const reply = await askOnce(env, READING, [...pictures, { text: CHART_PROMPT }], 4000);
+  const reply = await askOnce(env, READING, [...pictures, { text: CHART_PROMPT }], 4000, 20000);
   if (reply === null) {
     const today = whyNot(READING) === RESTING.today;
     return json({ error: today ? "Today's free chart readings are used up. Try again tomorrow." : "I couldn't read those just now. Try again in a moment." }, today ? 429 : 502);
@@ -275,7 +283,7 @@ async function hear(request, env, json) {
   if (!bytes.length || bytes.length > 4e6 || !mimeType.startsWith("audio/")) return json({ error: "Didn't catch that, try again" }, 400);
   let text;
   try {
-    text = await askOnce(env, HEARING, [{ inlineData: { mimeType, data: toBase64(bytes) } }, { text: HEARING_PROMPT }], 600);
+    text = await askOnce(env, HEARING, [{ inlineData: { mimeType, data: toBase64(bytes) } }, { text: HEARING_PROMPT }], 600, 5000);
   } catch (err) {
     console.error("hearing", mimeType, err.message);
     return json({ error: "Didn't catch that, try again" }, 400);
