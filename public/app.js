@@ -3,6 +3,7 @@ import { CloudEars } from "./ears.js";
 import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey, KeyError, serverInfo, serverUrl, warmup } from "./claude.js";
 import { fixHeard, sayable, dropTags, pauseFor } from "./say.js";
 import { careFor, lifeFor, provokes, remembers } from "./mind.js";
+import { careReply } from "./safety.js";
 import { getBanter, hushed, joking, serious, setBanter, spareLine, splitLater } from "./banter.js";
 import { initRooms, dayNumber, copyText, chatText } from "./rooms.js";
 import { Voice, getCloudKey, setCloudKey, getVolume, setSpeaks, voiceSaved } from "./voice.js";
@@ -546,6 +547,27 @@ function thinkAloud(ctrl) {
     speak(lastAside, { aside: true });
   }, 900); // her answer usually opens with a recorded line, well before this
 }
+const savedSaid = {}; // which saved safety messages she has given in this call
+/** Someone may be in danger: a whole answer from her mind, or the saved message. Never half of one, never an error. */
+async function answerCarefully(kind, ctrl) {
+  const answer = await careReply(kind, {
+    again: savedSaid[kind],
+    signal: ctrl.signal,
+    ask: (signal, onText) => streamReply({ history, snapshot: snapshot(), chart, room, signal, onText }),
+  });
+  if (!answer || abortCtrl !== ctrl) return; // interrupted
+  const words = answer.saved || [answer.text];
+  if (answer.saved) {
+    savedSaid[kind] = true;
+    showCare(kind, answer.saved); // the whole message stays on screen, whatever happens to her voice
+  }
+  replyText = words.join("\n\n");
+  history.push({ role: "assistant", content: replyText });
+  log.push({ who: "her", text: replyText });
+  abortCtrl = null;
+  replyDone = textDone = true;
+  for (const part of words) for (const s of answer.saved ? [part] : part.match(/[^.!?…]+(?:[.!?…]+["”'’)\]]*(?=\s|$)|[.!?…]+|$)/g)) sayAll(s);
+}
 let slowestStart = 3; // seconds her last answer took to start (assume slow at first)
 let turnStart = 0; // when you finished talking, to measure how fast she answers
 async function sendUserMessage(text) {
@@ -577,10 +599,11 @@ async function sendUserMessage(text) {
   unsaid = [];
   pendingUtterances = 0;
   setState("thinking");
-  nightWind();
+  if (!care) nightWind();
 
   const ctrl = new AbortController();
   abortCtrl = ctrl;
+  if (care) return answerCarefully(care, ctrl);
   thinkAloud(ctrl);
   let moodRead = false;
   let sentenceBuf = "";
@@ -689,6 +712,7 @@ async function startCall({ first = "", keep = false } = {}) {
   callStart = Date.now();
   tick();
   timerId = setInterval(tick, 1000);
+  for (const k in savedSaid) delete savedSaid[k];
   if (!keep) history = [
     { role: "user", content: "(The caller has just joined the video call.)" },
     { role: "assistant", content: GREETING },
@@ -812,7 +836,13 @@ async function sendLetter(letter, signal, onText) {
   const turns = [...history.filter((m) => m.content !== "(The caller has just joined the video call.)"), { role: "user", content: letter }];
   showCare(careFor(turns));
   let answer = "";
-  await streamReply({
+  const care = careFor(turns);
+  if (care) {
+    const got = await careReply(care, { signal, ask: (stop, hear) => streamReply({ history: turns, room: { id: "letters" }, signal: stop, onText: hear }), wait: 9000 });
+    if (!got) throw new DOMException("aborted", "AbortError");
+    answer = got.text || got.saved.join("\n\n");
+    onText(answer);
+  } else await streamReply({
     history: turns,
     room: { id: "letters" },
     signal,
@@ -880,11 +910,16 @@ const HELP = {
   eating: ["People who understand eating disorders can help (US, weekdays):", [["tel:18666621235", "Call 1-866-662-1235"], ["tel:988", "Any time: 988"]]],
 };
 let careShown = "";
-function showCare(kind) {
-  if (!kind || kind === careShown) return;
+let careSaved = null;
+/** saved: the paragraphs of a saved safety message, shown in full. */
+function showCare(kind, saved = null) {
+  if (!kind || (kind === careShown && !saved)) return;
+  if (saved) careSaved = saved;
+  else if (kind !== careShown) careSaved = null;
   careShown = kind;
   const [text, links] = HELP[kind];
-  $("careText").textContent = text;
+  $("careText").replaceChildren(...(careSaved || [text]).map((textContent) => Object.assign(document.createElement("span"), { textContent })));
+  $("care").classList.toggle("whole", !!careSaved);
   $("careLinks").replaceChildren(
     ...links.map(([href, textContent]) => Object.assign(document.createElement("a"), { href, textContent })),
     Object.assign(document.createElement("a"), { href: "https://findahelpline.com", target: "_blank", rel: "noopener", textContent: "Outside the US" }),
