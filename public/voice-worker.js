@@ -10,9 +10,11 @@ const FILES = new URL("./vendor/voice/", import.meta.url).href;
 const PARTS = { duration: "duration_predictor.onnx", text: "text_encoder.onnx", sound: "vector_estimator.onnx", wave: "vocoder.onnx", style: "style-american.bin", letters: "letters.bin" };
 const SAVED = "lilith-voice-2"; // change the number when a file changes
 const RATE = 44100;
-const DEPTH = 0.9; // under 1 makes her deeper, at the same pace
+const DEPTH = 0.93; // under 1 makes her deeper, at the same pace
 const CHUNK = 3072; // samples in one step of the engine's sound
 const STEPS = 5; // fewer is faster, but under 4 she starts dropping words
+const FINE_STEPS = 8; // on a phone with time to spare
+let took = 0; // the steps the last line took
 let slow = 0; // how long a second of speech has been taking on this phone
 
 let engine = null;
@@ -112,7 +114,7 @@ async function make(text, speed) {
   const n = Math.ceil((seconds * RATE) / CHUNK);
   let latent = new Tensor("float32", noise(144 * n), [1, 144, n]);
   const mask = new Tensor("float32", new Float32Array(n).fill(1), [1, 1, n]);
-  const steps = slow > 0.9 ? STEPS - 1 : STEPS; // a slow phone gets a small head start
+  const steps = (took = slow > 0.9 ? STEPS - 1 : slow && slow < 0.35 ? FINE_STEPS : STEPS); // a slow phone gets a small head start
   const total = new Tensor("float32", new Float32Array([steps]), [1]);
   for (let i = 0; i < steps; i++) {
     const step = new Tensor("float32", new Float32Array([i]), [1]);
@@ -134,6 +136,42 @@ function noise(n) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   return Float32Array.from({ length: n }, () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()));
+}
+
+const HER_PITCH = 168; // Hz, the middle of her voice
+const FREE = 0.7; // semitones a line may wander from it: people do
+const MOST = 1.2; // the most a line is moved
+/**
+ * The engine starts each line at a pitch of its own, so some would come out too high or too low.
+ * Returns how much faster (over 1) or slower to play a line, to bring a stray one nearer her own voice.
+ */
+function steadyPitch(data) {
+  const rate = (RATE * DEPTH) / 4;
+  const size = Math.round(rate * 0.04);
+  const near = Math.floor(rate / 330);
+  const far = Math.floor(rate / 80);
+  const w = new Float32Array(size);
+  const found = [];
+  for (let at = 0; at + size * 4 < data.length; at += size * 4) {
+    let mean = 0;
+    for (let i = 0; i < size; i++) mean += w[i] = data[at + i * 4];
+    mean /= size;
+    let all = 0;
+    for (let i = 0; i < size; i++) all += (w[i] -= mean) * w[i];
+    if (all / size < 0.0004) continue; // quiet
+    let best = 0;
+    let lag = 0;
+    for (let l = near; l < far; l++) {
+      let sum = 0;
+      for (let i = l; i < size; i++) sum += w[i] * w[i - l];
+      if (sum > best) (best = sum), (lag = l);
+    }
+    if (best > all * 0.55) found.push(rate / lag);
+  }
+  if (found.length < 6) return 1;
+  const off = 12 * Math.log2(found.sort((a, b) => a - b)[found.length >> 1] / HER_PITCH);
+  const move = Math.sign(off) * Math.min(MOST, Math.max(0, Math.abs(off) - FREE));
+  return 2 ** (-move / 12);
 }
 
 function hasSound(data) {
@@ -174,13 +212,14 @@ async function pump() {
   busy = true;
   try {
     const t0 = performance.now();
-    const sr = Math.round(RATE * DEPTH);
     const data = await make(msg.text, msg.speed || 1);
     if (!data) return (busy = false), pump(); // interrupted: go straight to what she says next
     if (!hasSound(data)) throw new Error("silent audio");
+    const sr = Math.round(RATE * DEPTH * steadyPitch(data));
     const phonemes = await phonemesOf(msg.text);
     const slowness = (performance.now() - t0) / 1000 / (data.length / sr); // over 1: slower than she talks
-    slow = slow ? slow * 0.6 + slowness * 0.4 : slowness;
+    const usual = (slowness * STEPS) / took; // what it would have been with the usual steps
+    slow = slow ? slow * 0.6 + usual * 0.4 : usual;
     self.postMessage({ type: "audio", id: msg.id, data, sr, phonemes, slowness }, [data.buffer]);
   } catch (err) {
     self.postMessage({ type: "audio-error", id: msg.id, message: String(err?.message || err) });

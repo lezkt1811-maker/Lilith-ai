@@ -13,12 +13,15 @@ const CLOUD_KEY_STORE = "lilith.groqKey";
 
 /** How she speaks about different things: pace, loudness, and the breath after each sentence (seconds). */
 export const STYLES = {
-  everyday: { speed: 0.97, gain: 1, pause: 0.14 }, // warm, conversational
-  wrath: { speed: 1.03, gain: 1.18, pause: 0.1 }, // wrongs done to women: forceful
-  stars: { speed: 0.93, gain: 1, pause: 0.2 }, // astrology: measured, mystical
-  comfort: { speed: 0.9, gain: 0.9, pause: 0.26 }, // support: gentle
-  deep: { speed: 0.92, gain: 0.97, pause: 0.24 }, // philosophy: slow, reflective
+  everyday: { speed: 0.97, gain: 1, pause: 0.26 }, // warm, conversational
+  wrath: { speed: 1.03, gain: 1.12, pause: 0.18 }, // wrongs done to women: forceful
+  stars: { speed: 0.94, gain: 1, pause: 0.32 }, // astrology: measured, mystical
+  comfort: { speed: 0.92, gain: 0.95, pause: 0.38 }, // support: gentle
+  deep: { speed: 0.93, gain: 0.98, pause: 0.36 }, // philosophy: slow, reflective
 };
+const COMMA_PAUSE = 0.05; // when a very long sentence had to be made in two parts
+const LONGEST_HOLD = 1.6; // seconds she may wait before her first words, so she doesn't run dry right after them
+const LETTERS_A_SECOND = 15; // about how fast she talks
 const LOUDNESS = 0.11; // every line is brought to the same level before its style is applied
 const STUCK_VOICE = 40000; // ms to wait for one line's sound before moving on with captions, so she never just stops
 const WAIT_FOR_VOICE = 6000; // ms to hold a sentence while her voice downloads, before captions take over
@@ -177,6 +180,9 @@ export class Voice {
     this.analyser = null;
     this.levelBuf = null;
     this.paused = false;
+    this.fresh = true;
+    this.making = 0; // how many lines are being made right now
+    this.onfree = null; // called when none are
     this.speaks = getSpeaks(); // off: her replies are captions only
     // seconds of work for each second of speech here, remembered from last time; phones start with a guess
     this.pace = Number(store.get("lilith.slowness3")) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 0.5 : 0);
@@ -200,6 +206,17 @@ export class Voice {
   /** How many seconds of work each second of speech takes: only matters for the device's voice. */
   get slowness() {
     return this.pace;
+  }
+
+  /** Seconds of her voice still to come, made or being made. */
+  get ahead() {
+    const secs = (item) => item.duration || item.text.length / LETTERS_A_SECOND;
+    const now = this.playing ? Math.max(0, secs(this.playing) - (this.playing.startedAt ? this.ctx.currentTime - this.playing.startedAt : 0)) : 0;
+    return now + this.queue.reduce((sum, item) => sum + secs(item), 0);
+  }
+  /** Seconds it would take to make this text. */
+  workFor(text) {
+    return (text.length / LETTERS_A_SECOND) * (this.pace || 0.2);
   }
 
   /** Start downloading her voice in the background. onstatus gets progress/ready/error. */
@@ -289,6 +306,13 @@ export class Voice {
     to = Math.min(data.length, to + Math.round(rate * 0.09));
     const buffer = this.ctx.createBuffer(1, Math.max(1, to - from), rate);
     buffer.copyToChannel(data.subarray(from, to), 0);
+    // soft edges, so one line never clicks into the next
+    const sound = buffer.getChannelData(0);
+    const edge = Math.min(Math.round(rate * 0.008), sound.length >> 1);
+    for (let i = 0; i < edge; i++) {
+      sound[i] *= i / edge;
+      sound[sound.length - 1 - i] *= i / edge;
+    }
     return buffer;
   }
 
@@ -308,8 +332,14 @@ export class Voice {
     if (buffer) {
       // recorded: nothing to make
     } else {
-      await this.maker.whenReady(); // waits while her voice downloads
-      const made = await this.maker.generate(text, style.speed);
+      let made;
+      this.making++;
+      try {
+        await this.maker.whenReady(); // waits while her voice downloads
+        made = await this.maker.generate(text, style.speed);
+      } finally {
+        if (!--this.making) this.onfree?.(); // ready for what she says next
+      }
       buffer = this.trimmed(made.data, made.sr);
       phonemes = made.phonemes;
       this.pace = this.pace ? this.pace * 0.5 + made.slowness * 0.5 : made.slowness;
@@ -323,10 +353,17 @@ export class Voice {
     } catch (err) {
       console.warn("lip-sync:", err);
     }
-    return { buffer, track, level: evenOut(buffer.getChannelData(0)) };
+    let level = evenOut(buffer.getChannelData(0));
+    if (!lines[text]) {
+      // one steady loudness through everything she says, instead of starting over with every line
+      this.steady = this.steady ? this.steady * 0.8 + level * 0.2 : level;
+      level = Math.min(this.steady, level * 1.2);
+    }
+    return { buffer, track, level };
   }
 
   cancel() {
+    this.fresh = true;
     for (const item of this.queue) item.ctrl.abort();
     this.queue = [];
     if (this.playing) {
@@ -347,6 +384,7 @@ export class Voice {
     const item = this.queue.shift();
     if (!item) {
       this.playing = null;
+      this.fresh = true; // the next thing she says starts from silence
       return;
     }
     this.playing = item;
@@ -369,6 +407,15 @@ export class Voice {
     if (!made) return this.showOnly(item, next);
 
     const { buffer, track, level } = made;
+    // A short first sentence would be over before the next one is made. Better to start a moment
+    // later than to stop right after starting.
+    const after = this.queue[0];
+    if (this.fresh && after && !after.silent && !(item.text in lines) && !(after.text in lines)) {
+      const hold = Math.min(LONGEST_HOLD, this.workFor(after.text) * 1.1 - buffer.duration - item.style.pause);
+      if (hold > 0.05) await new Promise((r) => setTimeout(r, hold * 1000));
+      if (item.ctrl.signal.aborted || this.playing !== item) return;
+    }
+    this.fresh = false;
     item.track = track;
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
@@ -381,7 +428,7 @@ export class Voice {
       if (this.playing !== item) return;
       item.cb.onlevel?.(0);
       // a breath before the next sentence
-      const t = setTimeout(() => (this.timers.delete(t), next()), this.queue.length ? item.style.pause * 1000 : 0);
+      const t = setTimeout(() => (this.timers.delete(t), next()), this.queue.length ? (/[,;:–—]$/.test(item.text) ? COMMA_PAUSE : item.style.pause) * 1000 : 0);
       this.timers.add(t);
     };
     if (!this.paused && this.ctx.state !== "running") {
