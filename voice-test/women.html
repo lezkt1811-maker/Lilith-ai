@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Six real women</title>
+<style>body{margin:0;background:#0d0503;color:#f7e9dc;font:18px/1.5 system-ui,sans-serif}main{max-width:480px;margin:auto;padding:24px 18px 60px}h1{font-size:24px;margin:0 0 6px}p{margin:6px 0 16px}button{display:block;width:100%;min-height:60px;margin:12px 0;border:0;border-radius:16px;background:#4a2a1c;color:#fff;font:700 19px system-ui}button.on{background:#c0291f}small{color:#cdb3a0}</style></head><body><main>
+<h1>Six real women</h1><p>Tap one to play. Tap again to stop. Listen to the voice, not the words.</p><div id="b"></div>
+<p><small>Public-domain book readings from LibriVox, cleaned up by Voice-Zero (CC0).</small></p>
+<script>
+const a = new Audio(); let on = null;
+const off = () => { a.pause(); on?.classList.remove("on"); on = null; };
+a.onended = off;
+for (let i = 1; i <= 6; i++) {
+  const b = document.createElement("button"); b.textContent = "Woman " + i;
+  b.onclick = () => { const same = on === b; off(); if (same) return; on = b; b.classList.add("on"); a.src = "women/" + i + ".mp3"; a.play().catch(() => off()); };
+  document.getElementById("b").append(b);
+}
+</script></main></body></html>
