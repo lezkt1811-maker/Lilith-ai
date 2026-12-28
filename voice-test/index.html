@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Lilith voice test</title>
 <style>
+[hidden]{display:none!important}
 body{margin:0;background:#0d0503;color:#f7e9dc;font:18px/1.5 system-ui,sans-serif}
 main{max-width:480px;margin:auto;padding:24px 18px 80px}
 h1{font-size:24px;margin:0 0 6px}h2{font-size:19px;margin:30px 0 4px}p{margin:6px 0}
@@ -44,8 +45,12 @@ async function ready() {
   if (!sessionStorage.getItem("tried")) { sessionStorage.setItem("tried", "1"); await new Promise((r) => setTimeout(r, 400)); location.reload(); await new Promise(() => {}); }
 }
 const prep = ready().catch(fail);
-async function memory() {
-  try { return Math.round((await Promise.race([performance.measureUserAgentSpecificMemory(), new Promise((_, n) => setTimeout(n, 25000))])).bytes / 1048576); } catch { return null; }
+function memory() {
+  return new Promise((yes) => {
+    const c = new BroadcastChannel("voice-test-memory"), end = (v) => (c.close(), yes(v));
+    c.onmessage = (e) => typeof e.data === "number" && end(Math.round(e.data / 1048576));
+    c.postMessage("ask"); setTimeout(end, 3000, null);
+  });
 }
 async function speak(text, voice, label) {
   busy(true);
@@ -98,7 +103,7 @@ function show(r) {
   row("Speech made", r.made.toFixed(0) + " s");
   row("Stop finished in", R.stop ? R.stop + " ms" : "not tested");
   row("Cores used / total", tts.threads + " / " + R.cores);
-  row("Memory", R.mem ? R.mem + " MB" : "browser won't say");
+  row("Voice engine memory", R.mem ? R.mem + " MB" : "browser won't say");
   row("Download", R.cached ? "saved from before" : R.mb + " MB in " + R.secs + " s");
   row("Device", (navigator.userAgent.match(/iPhone|iPad|Android|Windows|Macintosh|Linux/) || ["?"])[0] + " · " + (navigator.userAgent.match(/Edg|SamsungBrowser|Firefox|CriOS|Chrome|Safari/) || ["?"])[0]);
   $("res").hidden = false; $("res").scrollIntoView({ behavior: "smooth" });
