@@ -5,7 +5,7 @@ import { fixHeard, sayable, dropTags, pauseFor } from "./say.js";
 import { careFor, lifeFor, provokes, remembers } from "./mind.js";
 import { getBanter, hushed, joking, serious, setBanter, spareLine, splitLater } from "./banter.js";
 import { initRooms, dayNumber, copyText, chatText } from "./rooms.js";
-import { Voice, getCloudKey, setCloudKey, getVolume, setSpeaks, voiceSaved } from "./voice.js";
+import { Voice, getCloudKey, setCloudKey, getVolume, setSpeaks, voiceSaved, VOICE_SIZE } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
 const call = $("call");
@@ -1117,6 +1117,7 @@ $("voiceBtn").addEventListener("click", () => {
   $("volume").value = getVolume() * 100;
   $("banterOn").checked = banter.on;
   $("soundNote").textContent = voice.speaks ? "" : "Her voice is turned off. Tick the box to hear her.";
+  $("voiceSize").textContent = VOICE_SIZE;
   $("speedNote").textContent = voice.slowCount ? `On this phone, 1 second of speech takes her ${voice.slowness.toFixed(1)} seconds to make.` : "";
   $("banterDelay").value = String(banter.delay);
   $("banterLevel").value = String(banter.level);
