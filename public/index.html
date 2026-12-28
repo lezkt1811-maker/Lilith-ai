@@ -26,7 +26,7 @@
       } catch {}
     })();
   </script>
-  <script type="importmap">{"imports":{"./app.js":"./app.js?v=d85afc67","./banter.js":"./banter.js?v=d85afc67","./chart.js":"./chart.js?v=d85afc67","./claude.js":"./claude.js?v=d85afc67","./config.js":"./config.js?v=d85afc67","./ears.js":"./ears.js?v=d85afc67","./fire.js":"./fire.js?v=d85afc67","./lilith.js":"./lilith.js?v=d85afc67","./lips.js":"./lips.js?v=d85afc67","./mesh.js":"./mesh.js?v=d85afc67","./mind.js":"./mind.js?v=d85afc67","./request.js":"./request.js?v=d85afc67","./rooms.js":"./rooms.js?v=d85afc67","./say.js":"./say.js?v=d85afc67","./sky.js":"./sky.js?v=d85afc67","./voice-worker.js":"./voice-worker.js?v=d85afc67","./voice.js":"./voice.js?v=d85afc67"}}</script>
+  <script type="importmap">{"imports":{"./app.js":"./app.js?v=ccaca2f9","./banter.js":"./banter.js?v=ccaca2f9","./chart.js":"./chart.js?v=ccaca2f9","./claude.js":"./claude.js?v=ccaca2f9","./config.js":"./config.js?v=ccaca2f9","./ears.js":"./ears.js?v=ccaca2f9","./fire.js":"./fire.js?v=ccaca2f9","./lilith.js":"./lilith.js?v=ccaca2f9","./lips.js":"./lips.js?v=ccaca2f9","./mesh.js":"./mesh.js?v=ccaca2f9","./mind.js":"./mind.js?v=ccaca2f9","./request.js":"./request.js?v=ccaca2f9","./rooms.js":"./rooms.js?v=ccaca2f9","./say.js":"./say.js?v=ccaca2f9","./sky.js":"./sky.js?v=ccaca2f9","./voice-worker-before.js":"./voice-worker-before.js?v=ccaca2f9","./voice-worker.js":"./voice-worker.js?v=ccaca2f9","./voice.js":"./voice.js?v=ccaca2f9"}}</script>
   <link rel="stylesheet" href="style.css?v=66c91eec" />
   <link rel="preload" as="image" href="lilith.webp?v=4cdb0a29" />
   <!-- open connections early so her first reply and voice start faster -->
@@ -185,7 +185,7 @@
     <p id="soundNote" class="fine" role="status"></p>
     <p class="fine">No sound? Turn up your phone's media volume while she's talking, and check that Bluetooth isn't sending her somewhere else.</p>
     <p id="speedNote" class="fine"></p>
-    <p class="fine">Her voice is free and has no daily limit. It's made on your own phone and downloads once, about 145 MB.</p>
+    <p class="fine">Her voice is free and has no daily limit. It's made on your own phone and downloads once, about <span id="voiceSize">97</span> MB.</p>
     <h3 class="set-title">😏 Uninvited Commentary Mode</h3>
     <label class="toggle-row">
       <input type="checkbox" id="banterOn" />
@@ -241,6 +241,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=d85afc67"></script>
+  <script type="module" src="app.js?v=ccaca2f9"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
-// Lilith's voice: a deep, unhurried American woman, made on the visitor's own phone by voice-worker.js.
-// It's free, with no daily limit and no company in between. The first visit downloads it (145 MB);
+// Lilith's voice: "Lilith 4", a strong American woman, made on the visitor's own phone by voice-worker.js.
+// It's free, with no daily limit and no company in between. The first visit downloads it (97 MB);
 // after that it's kept on the phone. Her greeting and opening words are recorded, so she answers at
 // once while the rest is being made. If it can't work, her words are captions.
 //
@@ -21,10 +21,18 @@ export const STYLES = {
 };
 const COMMA_PAUSE = 0.05; // when a very long sentence had to be made in two parts
 const LONGEST_HOLD = 1.6; // seconds she may wait before her first words, so she doesn't run dry right after them
+const SLOW_HOLD = 4; // the same, on a phone that makes her words about as slowly as she says them
 const LETTERS_A_SECOND = 15; // about how fast she talks
 const LOUDNESS = 0.11; // every line is brought to the same level before its style is applied
 const STUCK_VOICE = 40000; // ms to wait for one line's sound before moving on with captions, so she never just stops
 const WAIT_FOR_VOICE = 6000; // ms to hold a sentence while her voice downloads, before captions take over
+
+// Lilith 4 needs about a gigabyte of memory while she talks, and iPhones and small phones close a page that
+// takes that much. They keep the voice she had before (voice-worker-before.js).
+const SMALL = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || navigator.deviceMemory < 4 || !/[?&]voice=4/.test(location.search); // being checked
+const WORKER = SMALL ? "./voice-worker-before.js" : "./voice-worker.js";
+const VERSION = SMALL ? "3" : "4";
+export const VOICE_SIZE = SMALL ? 145 : 97; // MB
 
 let memory = {};
 const store = {
@@ -49,7 +57,7 @@ export const getVolume = () => (store.get("lilith.volume") === "" ? 1 : Number(s
 export const getSpeaks = () => store.get("lilith.speaks") !== "0";
 export const setSpeaks = (on) => store.set("lilith.speaks", on ? "1" : "0");
 /** Her voice has been downloaded to this device before. */
-export const voiceSaved = () => store.get("lilith.voiceSaved") === "3";
+export const voiceSaved = () => store.get("lilith.voiceSaved") === VERSION;
 
 // ---------------- the engine (runs in voice-worker.js) ----------------
 /** How long a line may take before the engine counts as stuck. */
@@ -77,7 +85,7 @@ class VoiceMaker {
   start() {
     this.ready = false;
     try {
-      const worker = (this.worker = new Worker(new URL("./voice-worker.js" + new URL(import.meta.url).search, import.meta.url), { type: "module" }));
+      const worker = (this.worker = new Worker(new URL(WORKER + new URL(import.meta.url).search, import.meta.url), { type: "module" }));
       worker.onmessage = (e) => worker === this.worker && this.hear(e.data);
       worker.onerror = (e) => worker === this.worker && this.rescue(e.message || "voice worker failed");
       worker.postMessage({ type: "load" });
@@ -88,7 +96,7 @@ class VoiceMaker {
   hear(m) {
     if (m.type === "ready") {
       this.ready = true;
-      store.set("lilith.voiceSaved", "3");
+      store.set("lilith.voiceSaved", VERSION);
       this.resolveReady();
       for (const [id, { text, speed }] of this.pending) this.worker.postMessage({ type: "speak", id, text, speed });
       this.watch();
@@ -157,7 +165,7 @@ class VoiceMaker {
 // ---------------- recorded lines ----------------
 let lines = {}; // what she says -> { file, phonemes, and the sound in each voice }
 const LINES_URL = new URL("./voice/", import.meta.url);
-fetch(new URL("lines.json", LINES_URL), { cache: "no-cache" })
+fetch(new URL(SMALL ? "lines-before.json" : "lines.json", LINES_URL), { cache: "no-cache" })
   .then((r) => (r.ok ? r.json() : {}))
   .then((l) => {
     lines = l;
@@ -185,7 +193,7 @@ export class Voice {
     this.onfree = null; // called when none are
     this.speaks = getSpeaks(); // off: her replies are captions only
     // seconds of work for each second of speech here, remembered from last time; phones start with a guess
-    this.pace = Number(store.get("lilith.slowness3")) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 0.5 : 0);
+    this.pace = Number(store.get("lilith.slowness" + VERSION)) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 0.7 : 0);
     this.onSilent = null; // called when she speaks but can't be heard, with the reason
     this.timers = new Set();
     this.maker = new VoiceMaker();
@@ -343,7 +351,7 @@ export class Voice {
       buffer = this.trimmed(made.data, made.sr);
       phonemes = made.phonemes;
       this.pace = this.pace ? this.pace * 0.5 + made.slowness * 0.5 : made.slowness;
-      store.set("lilith.slowness3", this.pace.toFixed(2));
+      store.set("lilith.slowness" + VERSION, this.pace.toFixed(2));
       this.slowCount = (this.slowCount || 0) + 1;
     }
     let track = null;
@@ -411,7 +419,7 @@ export class Voice {
     // later than to stop right after starting.
     const after = this.queue[0];
     if (this.fresh && after && !after.silent && !(item.text in lines) && !(after.text in lines)) {
-      const hold = Math.min(LONGEST_HOLD, this.workFor(after.text) * 1.1 - buffer.duration - item.style.pause);
+      const hold = Math.min(this.pace > 0.8 ? SLOW_HOLD : LONGEST_HOLD, this.workFor(after.text) * 1.1 - buffer.duration - item.style.pause);
       if (hold > 0.05) await new Promise((r) => setTimeout(r, hold * 1000));
       if (item.ctrl.signal.aborted || this.playing !== item) return;
     }
