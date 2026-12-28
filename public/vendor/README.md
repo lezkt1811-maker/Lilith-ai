@@ -14,3 +14,7 @@ threads from this file's own URL, and browsers only allow that for same-origin f
 `lilith/` is Lilith 4, her voice since December 28, 2026. `lilith.onnx` is [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
 (Apache-2.0) stored small and run at full precision. `voice.bin` is a mix of its af_nicole (12%), af_kore (42%) and af_bella (46%)
 voices. `sounds.json` is its list of speech sounds. `voice/` is the voice before it, kept for devices with little memory.
+
+`lilith-fast/` is the same voice for a faster engine: `lilith.safetensors` is what [Pocket TTS](https://huggingface.co/kyutai/pocket-tts)
+(Kyutai, CC BY 4.0, changed: a new voice made only from our own computer-made "Lilith 4" clip) hears in that clip. The model is downloaded
+from Hugging Face, and the engine, [Phonon](https://github.com/gradium-ai/phonon) 0.10.2 (Gradium, Apache-2.0 or MIT), from jsDelivr through `coi-sw.js`.
