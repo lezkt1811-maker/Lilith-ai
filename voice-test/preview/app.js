@@ -88,7 +88,7 @@ function note(text, ms = 5000, important = false) {
 }
 
 // ---------- speech output ----------
-const voice = new Voice();
+const voice = (globalThis.__v = new Voice());
 voice.onfree = () => sayNext();
 let toldSilent = 0;
 voice.onSilent = (why) => {
