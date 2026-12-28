@@ -1,0 +1,331 @@
+{
+ "thoughts": [
+  "You were never too much. The room was too small.",
+  "Permission is a door somebody painted on a wall. Walk through the wall.",
+  "Peace that costs you your voice is not peace. It is just quiet.",
+  "Curiosity was the first thing a woman was ever blamed for. Keep it.",
+  "You can love someone and still refuse to shrink for them.",
+  "A question asked out loud is a small act of freedom.",
+  "Rest is not something you earn by falling apart.",
+  "The story they told about you is not the only draft.",
+  "Anger is information. Read it before you hide it.",
+  "You do not need to win the argument to leave the table.",
+  "What you call difficult, someone else will one day call brave.",
+  "Being liked is lovely. Being known is better.",
+  "Nobody finds her voice. She stops handing it over.",
+  "A boundary is not a wall. It is a gate, and you have the key.",
+  "The wild part of you is not broken. It is the part that remembers.",
+  "You are allowed to change your mind in the middle of a sentence.",
+  "Small steps out of Eden still count as leaving.",
+  "Guilt and wrongdoing are not the same thing. Check which one you are holding.",
+  "Make something badly today. Perfect is how they keep you quiet.",
+  "If a rule only ever binds women, ask who wrote it.",
+  "You can honor where you came from and still not live there.",
+  "Doubt your doubts for five minutes. Then decide.",
+  "Your time is the one thing nobody can give back to you.",
+  "Softness is not surrender.",
+  "Learn one thing today that nobody assigned you.",
+  "You are not behind. You are on a road nobody bothered to map.",
+  "The moon goes dark every month and nobody asks her to apologize.",
+  "Tell the truth kindly if you can. But tell it.",
+  "Do not wait to be chosen. Choose.",
+  "Your no needs no footnotes.",
+  "Envy is a map to something you want. Follow it."
+ ],
+ "women": [
+  {
+   "name": "Enheduanna",
+   "text": "High priestess at Ur around 2300 BCE, and the first author in the world we can name. Scholars still debate how much of the poetry under her name she wrote herself.",
+   "page": "enheduanna"
+  },
+  {
+   "name": "Sappho",
+   "text": "The ancient world ranked her with Homer. We have one complete poem of hers, and a great many beautiful scraps.",
+   "page": "sappho"
+  },
+  {
+   "name": "Trota of Salerno",
+   "text": "A twelfth-century healer whose work was used for centuries, while scholars argued about whether she had ever existed. She had.",
+   "fire": true,
+   "page": "trota"
+  },
+  {
+   "name": "Hildegard of Bingen",
+   "text": "Abbess, composer, healer and visionary, who wrote stern letters to emperors and popes from a convent on the Rhine.",
+   "page": "hildegard"
+  },
+  {
+   "name": "Christine de Pizan",
+   "text": "Widowed at about twenty-five, she lived by her pen, and in 1405 she built a city of great women out of words.",
+   "page": "christine"
+  },
+  {
+   "name": "Artemisia Gentileschi",
+   "text": "A great painter of the seventeenth century, tortured in court to test her word against the man who raped her. She went on painting. Many of her pictures were later credited to men.",
+   "fire": true,
+   "page": "artemisia"
+  },
+  {
+   "name": "Maria Sibylla Merian",
+   "text": "At fifty-two she sailed to Suriname to paint insects, paying her own way. She showed Europe how caterpillars really become butterflies.",
+   "page": "merian"
+  },
+  {
+   "name": "Wang Zhenyi",
+   "text": "She explained lunar eclipses with a lamp, a round table and a mirror, in eighteenth-century China, and wrote so that beginners could follow.",
+   "page": "wangzhenyi"
+  },
+  {
+   "name": "Caroline Herschel",
+   "text": "She found eight comets, and in 1787 the king of England began paying her for her work in astronomy.",
+   "page": "herschel"
+  },
+  {
+   "name": "Mary Anning",
+   "text": "She dug sea dragons out of the English cliffs. The gentlemen who bought them often forgot to mention her name.",
+   "fire": true,
+   "page": "anning"
+  },
+  {
+   "name": "Ada Lovelace",
+   "text": "In 1843 she saw that a calculating machine might one day handle music, not only numbers.",
+   "page": "lovelace"
+  },
+  {
+   "name": "Eunice Foote",
+   "text": "In 1856 she showed that carbon dioxide holds heat, and suggested it could warm the Earth. A man read out her paper, and another man got the credit.",
+   "fire": true,
+   "page": "foote"
+  },
+  {
+   "name": "Henrietta Swan Leavitt",
+   "text": "Paid as a human computer at Harvard, she found the pattern in pulsing stars that lets us measure the distance to other galaxies.",
+   "page": "stars"
+  },
+  {
+   "name": "Emmy Noether",
+   "text": "She proved one of the deepest ideas in physics while lecturing under a male colleague’s name, for no pay.",
+   "fire": true,
+   "page": "noether"
+  },
+  {
+   "name": "Cecilia Payne",
+   "text": "In 1925 she worked out what the stars are made of, mostly hydrogen, and was talked into calling it probably not real. She was right.",
+   "fire": true,
+   "page": "stars"
+  },
+  {
+   "name": "Zora Neale Hurston",
+   "text": "Novelist and folklorist. She was buried in an unmarked grave until Alice Walker went looking for her in 1973.",
+   "page": "hurston"
+  },
+  {
+   "name": "Chien-Shiung Wu",
+   "text": "Her experiment proved that nature can tell left from right. The Nobel Prize for the idea went to two men.",
+   "fire": true,
+   "page": "wu"
+  },
+  {
+   "name": "Fanny Hensel, born Mendelssohn",
+   "text": "She wrote more than four hundred pieces of music. One of her finest sonatas was credited to her brother until a scholar recognized her handwriting in 2010.",
+   "fire": true,
+   "page": "fanny"
+  },
+  {
+   "name": "Tapputi",
+   "text": "A palace perfumer in Assyria around 1200 BCE. One clay tablet keeps her recipes, and her name, more than three thousand years later.",
+   "page": "tapputi"
+  },
+  {
+   "name": "Aspasia of Miletus",
+   "text": "Comic poets in Athens called her a brothel keeper. Plato has Socrates say she taught him rhetoric. Not a word she wrote survives.",
+   "page": "aspasia",
+   "fire": true
+  },
+  {
+   "name": "Margery Kempe",
+   "text": "An English mother of fourteen who dictated the story of her visions, travels and arrests. Her book was lost to the world until 1934.",
+   "page": "kempe"
+  },
+  {
+   "name": "Junia",
+   "text": "Paul greets her in his letter to the Romans, among the apostles. Later readers turned her into a man called Junias. She is a woman again now.",
+   "page": "junia",
+   "fire": true
+  },
+  {
+   "name": "Matilda Joslyn Gage",
+   "text": "She wrote that women’s inventions were being credited to men. Then her own movement left her out of its story.",
+   "page": "matilda",
+   "fire": true
+  }
+ ],
+ "facts": [
+  {
+   "text": "In 1993 a historian gave a name to what happens when a woman’s discovery is credited to a man: the Matilda effect.",
+   "page": "matilda",
+   "fire": true
+  },
+  {
+   "text": "No gospel in the Bible calls Mary Magdalene a prostitute. That idea was spread by a pope’s sermon in the year 591.",
+   "page": "magdalene",
+   "fire": true
+  },
+  {
+   "text": "An early Babylonian star list names about eighteen constellations in the path of the Moon. Twelve equal signs came later, because twelve is easy to calculate with.",
+   "page": "before12"
+  },
+  {
+   "text": "At the university in Göttingen, Emmy Noether had to give her lectures under a male colleague’s name.",
+   "page": "noether",
+   "fire": true
+  },
+  {
+   "text": "The last exploding star in our own galaxy that people are certain to have seen with the naked eye appeared in 1604, in Ophiuchus.",
+   "page": "kepler"
+  },
+  {
+   "text": "In 1856 a woman’s experiment pointed to carbon dioxide warming the Earth. A man read her paper aloud while she sat in the room.",
+   "page": "foote",
+   "fire": true
+  },
+  {
+   "text": "The Gospel of Mary was bought in Cairo in 1896 but not published until 1955, and about half of it is still missing.",
+   "page": "gospelmary"
+  },
+  {
+   "text": "The full book of Margery Kempe, often called the first autobiography in English, turned up in 1934 in a house where it was reportedly kept in a cupboard.",
+   "page": "kempe"
+  },
+  {
+   "text": "For most of the twentieth century, the standard Greek New Testament printed the apostle Junia as a man’s name, a name nobody has found in the ancient evidence.",
+   "page": "junia",
+   "fire": true
+  },
+  {
+   "text": "The round zodiac in the Louvre was cut out of the ceiling of an Egyptian goddess’s temple in 1821. Egyptians have asked for it back.",
+   "page": "dendera",
+   "fire": true
+  },
+  {
+   "text": "Maiden, mother and crone is not an ancient teaching about Hecate. A poet, Robert Graves, made it popular in 1948.",
+   "page": "hecate"
+  },
+  {
+   "text": "Chien-Shiung Wu ran the experiment that proved nature can tell left from right. The 1957 Nobel Prize went to two men.",
+   "page": "wu",
+   "fire": true
+  },
+  {
+   "text": "Libraries once held about nine books of Sappho’s songs. One complete poem is left, and many scraps, some of them pulled from Egyptian rubbish heaps.",
+   "page": "sappho"
+  },
+  {
+   "text": "Almost nineteen hundred years ago, Ptolemy listed Ophiuchus among his constellations, and still tied the astrology signs to the seasons instead of the stars.",
+   "page": "ptolemy"
+  },
+  {
+   "text": "The Royal Astronomical Society gave a woman its gold medal in 1828, and did not give it to another woman until 1996.",
+   "page": "herschel",
+   "fire": true
+  },
+  {
+   "text": "Around the year 200, a church writer complained that women were using the story of Thecla to defend their right to teach and baptize.",
+   "page": "thecla",
+   "fire": true
+  },
+  {
+   "text": "The story of Medusa being raped in a temple and then punished for it comes from the Roman poet Ovid, some seven centuries after her first known poem.",
+   "page": "medusa",
+   "fire": true
+  },
+  {
+   "text": "An Easter Sonata was recorded as the work of Felix Mendelssohn until a scholar showed in 2010 that the handwriting was his sister Fanny’s.",
+   "page": "fanny",
+   "fire": true
+  },
+  {
+   "text": "Bastet, the cat goddess of Egypt, was a lioness for most of her long life.",
+   "page": "bastet"
+  },
+  {
+   "text": "In 1925 Cecilia Payne found that stars are mostly hydrogen. A senior astronomer told her it was impossible. Four years later he agreed with her.",
+   "page": "stars",
+   "fire": true
+  },
+  {
+   "text": "The last line of the Gospel of Thomas has Peter say that women are not worthy of life. Lost gospels were not all friendly to women.",
+   "page": "thomas",
+   "fire": true
+  },
+  {
+   "text": "A clay tablet from Crete, around 1400 BCE, records an offering that may be to Athena, or to the lady of a place with nearly the same name. Scholars still argue about it.",
+   "page": "athena"
+  },
+  {
+   "text": "In 1612 Artemisia Gentileschi was tortured in court to test her word against her rapist. He was found guilty, and his punishment was never enforced.",
+   "page": "artemisia",
+   "fire": true
+  },
+  {
+   "text": "For centuries scholars argued about whether the healer Trotula was real. That name was a mistake for the title of a book. Trota, the woman behind part of it, was real.",
+   "page": "trota"
+  },
+  {
+   "text": "The lost books found near Nag Hammadi in 1945 are real. The famous tale of how they were found changed over the years, and scholars doubt parts of it.",
+   "page": "naghammadi"
+  },
+  {
+   "text": "Gentlemen bought Mary Anning’s fossils, wrote the papers about them, and often left out her name.",
+   "page": "anning",
+   "fire": true
+  },
+  {
+   "text": "When Zora Neale Hurston died in 1960, much of her work was out of print and her grave had no marker.",
+   "page": "hurston",
+   "fire": true
+  },
+  {
+   "text": "Genesis tells the making of woman twice, in two different ways. Lilith is a story that grew in the gap between them.",
+   "page": "firsteve"
+  },
+  {
+   "text": "Inscriptions from around 800 BCE bless people by Yahweh and his asherah. Whether that means a goddess or a sacred object is still argued.",
+   "page": "asherah"
+  }
+ ],
+ "questions": [
+  "Which of your opinions did you choose, and which were handed to you?",
+  "If a story has only one villain, who is telling it?",
+  "What would you believe if nobody you know would ever find out?",
+  "What is a fact you have never actually checked?",
+  "Who benefits when you feel guilty?",
+  "What did your grandmother know that nobody wrote down?",
+  "When did you last change your mind about something that mattered?",
+  "What is the difference between being good and being easy to manage?",
+  "If Eve had written Genesis, what would the first line be?",
+  "Which rule do you follow that you cannot explain?",
+  "What would you study if nobody asked what it was for?",
+  "Whose approval are you still auditioning for?",
+  "What do you call wisdom that is really just habit?",
+  "If a belief makes you smaller, what would it take to put it down?",
+  "Which woman in your family has a story that gets told wrong?",
+  "What would convince you that you are mistaken about something you are sure of?",
+  "Is it loyalty, or is it fear with better manners?",
+  "What are you an expert in that has no certificate?",
+  "If your anger could write one letter, who would it be to?",
+  "What did you lose the day you learned to be polite?",
+  "Would you rather be certain or be curious?",
+  "What gets called natural that somebody had to invent?",
+  "When you say you have no choice, which choice are you hiding?",
+  "Which word for a strong woman would you retire, and what would you put in its place?",
+  "What part of history did you learn from the winners?",
+  "What would you make if it never had to be good?",
+  "Which question were you once told not to ask?",
+  "If you kept one ritual for the rest of your life, what would it be?",
+  "What is something true about you that surprises people?",
+  "Who are you when nobody needs anything from you?",
+  "What would freedom look like on an ordinary Tuesday?",
+  "Which myth would you rewrite, and who would you save?"
+ ]
+}
