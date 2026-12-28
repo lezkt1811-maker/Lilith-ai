@@ -39,12 +39,20 @@ const say = (t) => ($("status").textContent = t);
 const fail = (e) => { say("It didn't work: " + String(e?.message || e).slice(0, 220)); $("load").disabled = !!tts; busy(false); };
 const busy = (b) => { for (const x of document.querySelectorAll("#voices button,#long")) x.disabled = b; $("stop").disabled = !b; };
 async function ready() {
-  if (self.crossOriginIsolated || !navigator.serviceWorker) return;
-  await navigator.serviceWorker.register("sw.js");
-  await navigator.serviceWorker.ready;
-  if (!sessionStorage.getItem("tried")) { sessionStorage.setItem("tried", "1"); await new Promise((r) => setTimeout(r, 400)); location.reload(); await new Promise(() => {}); }
+  const sw = navigator.serviceWorker, mine = new URL("sw.js", location.href).href;
+  if (!sw) throw new Error("please open this page in Chrome, not in private mode");
+  const ok = () => sw.controller?.scriptURL === mine;
+  if (ok() && self.crossOriginIsolated) return sessionStorage.removeItem("tries");
+  // An older test page may have left its own helper on this phone: replace it.
+  await sw.register("sw.js", { updateViaCache: "none" });
+  for (let i = 0; i < 100 && !ok(); i++) await new Promise((r) => setTimeout(r, 100));
+  const tries = Number(sessionStorage.getItem("tries") || 0);
+  if (tries < 3) { sessionStorage.setItem("tries", tries + 1); location.reload(); await new Promise(() => {}); }
+  if (!ok()) throw new Error("the page couldn't finish setting up. Close it and open the link again");
 }
-const prep = ready().catch(fail);
+$("load").disabled = true;
+say("Setting up…");
+const prep = ready().then(() => { say(""); $("load").disabled = false; }, fail);
 function memory() {
   return new Promise((yes) => {
     const c = new BroadcastChannel("voice-test-memory"), end = (v) => (c.close(), yes(v));
