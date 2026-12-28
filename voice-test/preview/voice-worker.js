@@ -71,6 +71,7 @@ async function engineHere() {
 }
 
 const plain = (text) => {
+  text = text.replace(/\bh+m+\b/gi, "mm"); // it reads "hmm" as letters, and "mm" as the sound
   text = text.replace(/[*_#~|<>\[\]{}\\]/g, " ").replace(/\s+/g, " ").trim();
   return /[.!?…]["'”’)]*$/.test(text) ? text : text.replace(/[,;:–—-]*$/, "") + ".";
 };

@@ -8,7 +8,7 @@ const worker=v.maker.worker,ctx=v.ctx;
 const tap=ctx.createAnalyser();tap.fftSize=2048;v.volume.connect(tap);const buf=new Float32Array(2048);const loud=()=>{tap.getFloatTimeDomainData(buf);let m=0;for(const x of buf)m=Math.max(m,Math.abs(x));return m};
 const A="Okay. Money first, because that's the part that scares you, and then we can talk about the rest of your life, the house, the kids, and the man who thinks he owns all three.";
 const B="No. I walked out of the garden, sweetheart.";
-const speak=(t,stopAt)=>new Promise(async r=>{let at=performance.now(),first=0,started=0,ended=0,mouth=0,sync=0;v.speak(t,{onstart:()=>started=performance.now()-at,onlevel:(l,s)=>{mouth++;if(s?.synced)sync++},onend:()=>ended=performance.now()-at});
+const speak=(t,stopAt)=>new Promise(async r=>{while(loud()>.003)await nap(20);await nap(200);let at=performance.now(),first=0,started=0,ended=0,mouth=0,sync=0;v.speak(t,{onstart:()=>started=performance.now()-at,onlevel:(l,s)=>{mouth++;if(s?.synced)sync++},onend:()=>ended=performance.now()-at});
 let stopped=0,quiet=0,lastLoud=0;for(;;){await nap(5);const now=performance.now()-at,l=loud();if(!first&&l>.02)first=now;
 if(stopAt&&first&&!stopped&&now>first+stopAt){v.cancel();stopped=performance.now()-at}
 if(stopped&&l>.002)lastLoud=now;if(stopped&&now>stopped+1500)return r({first,stop:Math.max(0,lastLoud-stopped),after:ended,making:v.making});if(ended)return r({first,started,ended,mouth,sync})}});
