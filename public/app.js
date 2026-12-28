@@ -136,7 +136,8 @@ function sayAll(text, opts = {}) {
   if (text) unsaid.push({ text, opts });
   sayNext();
 }
-const LONGEST = 230; // letters in one breath of her voice
+const LONGEST = 200; // letters in one breath of her voice
+const LONGEST_SLOW = 110; // the same on a slow phone, so she doesn't have to wait for all of a long one
 const SHORT = 50; // a last sentence this short is never made alone: by itself it comes out off-key
 function sayNext() {
   while (unsaid.length) {
@@ -152,14 +153,15 @@ function sayNext() {
     if (!textDone && unsaid.length === 1 && ahead > voice.workFor(first) + 2.5) return; // there's time: see what comes next
     unsaid.shift();
     let text = first;
-    // Only a very long sentence is made in two parts, at a comma, when waiting for all of it would leave a silence.
-    if (text.length > 120 && voice.workFor(text) > ahead + 3) {
-      const cuts = [...text.matchAll(/[,;:–—]\s+(?=[^\d\s])/g)].map((m) => m.index + 1).filter((i) => i > 40 && i < text.length - 30);
-      const cut = cuts.sort((a, b) => Math.abs(a - text.length * 0.45) - Math.abs(b - text.length * 0.45))[0];
+    const longest = voice.slowness > 0.8 ? LONGEST_SLOW : LONGEST;
+    // Only a very long sentence is made in two parts, where a person would take a breath: at a dash, colon or
+    // semicolon if there is one, or at a comma. Past this length the voice can lose its thread.
+    if (text.length > longest) {
+      const near = (marks) => [...text.matchAll(marks)].map((m) => m.index + m[0].trimEnd().length).filter((i) => i > 35 && i < text.length - 30).sort((a, b) => Math.abs(a - text.length / 2) - Math.abs(b - text.length / 2))[0];
+      const cut = near(/[;:]\s+(?=[^\d\s])|\s*[–—]\s*/g) || near(/,\s+(?=[^\d\s])/g);
       if (cut) {
         unsaid.unshift({ text: text.slice(cut).trim(), opts });
-        text = text.slice(0, cut);
-        speak(text, opts);
+        speak(text.slice(0, cut), opts);
         return;
       }
     }
@@ -168,7 +170,7 @@ function sayNext() {
       const joined = `${text} ${next.text}`;
       if (next.opts.fire !== opts.fire || voice.isPrepared(next.text)) break;
       const last = textDone && unsaid.length === 1 && next.text.length < SHORT;
-      if (joined.length > LONGEST + (last ? SHORT : 0)) break;
+      if (joined.length > longest + (last ? SHORT : 0)) break;
       if (voice.workFor(joined) > (last ? ahead + 0.3 : Math.max(ahead * 0.8, 1.2))) break;
       text = joined;
       unsaid.shift();
@@ -1097,17 +1099,7 @@ function preloadVoice() {
       note("Lilith's voice is ready 🌙", 3000);
     } else if (s.type === "error") {
       console.warn("Free voice failed to load:", s.message);
-      if (s.isolated) {
-        // Multi-core mode didn't work on this device: switch it off and retry single-core.
-        try {
-          localStorage.setItem("lilith.noIsolation", "1");
-        } catch {}
-        navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
-        if (!inCall) return location.reload();
-        note("Voice hiccup · it'll be fixed next time you open the page", 6000);
-      } else {
-        note("Couldn't load her voice · showing captions instead", 6000);
-      }
+      note("Couldn't load her voice · showing captions instead", 6000);
     }
   });
 }

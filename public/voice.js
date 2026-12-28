@@ -1,7 +1,8 @@
 // Lilith's voice: "Lilith 4", a strong American woman, made on the visitor's own phone by voice-worker.js.
-// It's free, with no daily limit and no company in between. The first visit downloads it (97 MB);
-// after that it's kept on the phone. Her greeting and opening words are recorded, so she answers at
-// once while the rest is being made. If it can't work, her words are captions.
+// It's free, with no daily limit and no company in between. The first visit downloads it (148 MB);
+// after that it's kept on the phone. She starts talking while the rest of the line is still being made.
+// The engine and the player are made once and kept for the whole visit. Her opening words are recorded
+// in the same voice. If it can't work, her words are captions.
 //
 // speak(sentence, { onstart, onend, onlevel, onprogress }, style) queues one sentence.
 // onlevel(0..1, { wide, round }) reports mouth shapes about 60×/s so her lips follow the sound.
@@ -9,35 +10,30 @@
 import { sayable } from "./say.js";
 import { makeTrack } from "./lips.js";
 import { roomSound } from "./studio.js";
+import { loadSounds, soundsOf } from "./sounds.js";
 
 const CLOUD_KEY_STORE = "lilith.groqKey";
 
-/** How she speaks about different things: pace, loudness, and the breath after each sentence (seconds). */
+/** How she speaks about different things: loudness, and the breath after each sentence (seconds). */
 export const STYLES = {
-  everyday: { speed: 0.97, gain: 1, pause: 0.26 }, // warm, conversational
-  wrath: { speed: 1.03, gain: 1.12, pause: 0.18 }, // wrongs done to women: forceful
-  stars: { speed: 0.94, gain: 1, pause: 0.32 }, // astrology: measured, mystical
-  comfort: { speed: 0.92, gain: 0.95, pause: 0.38 }, // support: gentle
-  deep: { speed: 0.93, gain: 0.98, pause: 0.36 }, // philosophy: slow, reflective
+  everyday: { gain: 1, pause: 0.26 }, // warm, conversational
+  wrath: { gain: 1.12, pause: 0.18 }, // wrongs done to women: forceful
+  stars: { gain: 1, pause: 0.32 }, // astrology: measured, mystical
+  comfort: { gain: 0.95, pause: 0.38 }, // support: gentle
+  deep: { gain: 0.98, pause: 0.36 }, // philosophy: slow, reflective
 };
 const COMMA_PAUSE = 0.05; // when a very long sentence had to be made in two parts
-const LONGEST_HOLD = 1.6; // seconds she may wait before her first words, so she doesn't run dry right after them
-const SLOW_HOLD = 4; // the same, on a phone that makes her words about as slowly as she says them
 const LETTERS_A_SECOND = 15; // about how fast she talks
-const HEAD_START = 0.45; // seconds of sound in hand before she starts on a line that's still being made
+const HEAD_START = 0.24; // seconds of sound in hand before she starts on a line that's still being made
+const SAFE_START = 0.45; // the same, on a slower phone
 const KEEPS_UP = 0.8; // seconds of work for a second of speech, under which she can talk while it's being made
 const LOUDNESS = 0.11; // every line is brought to the same level before its style is applied
 const STUCK_VOICE = 40000; // ms to wait for one line's sound before moving on with captions, so she never just stops
 const WAIT_FOR_VOICE = 6000; // ms to hold a sentence while her voice downloads, before captions take over
 
-// Lilith 4 needs about a gigabyte of memory while she talks, and iPhones and small phones close a page that
-// takes that much. They keep the voice she had before (voice-worker-before.js).
-const SMALL = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || navigator.deviceMemory < 4 || !/[?&]voice=4/.test(location.search); // being checked
-// "Lilith 4" made by a faster engine that hands over her words while it makes them. Being checked: ?voice=5
-const FAST = /[?&]voice=5/.test(location.search);
-const WORKER = FAST ? "./voice-worker-fast.js" : SMALL ? "./voice-worker-before.js" : "./voice-worker.js";
-const VERSION = FAST ? "5" : SMALL ? "3" : "4";
-export const VOICE_SIZE = FAST ? 150 : SMALL ? 145 : 97; // MB
+const WORKER = "./voice-worker.js";
+const VERSION = "5"; // change the number when a visitor has to download her voice again
+export const VOICE_SIZE = 148; // MB
 
 let memory = {};
 const store = {
@@ -68,23 +64,13 @@ export const voiceSaved = () => store.get("lilith.voiceSaved") === VERSION;
 /** How long a line may take before the engine counts as stuck. */
 const patience = (text) => 10000 + text.length * 100;
 
-/** The fast engine's files come through coi-sw.js. Right after an update, that needs a moment. */
-async function engineHere() {
-  navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {});
-  for (let i = 0; i < 40; i++) {
-    const there = await fetch(new URL("./engine/index.js", import.meta.url), { method: "GET" }).then((r) => r.ok, () => false);
-    if (there) return;
-    await new Promise((r) => setTimeout(r, 300));
-  }
-}
-
 class VoiceMaker {
   constructor() {
     this.worker = null;
     this.ready = false;
     this.failed = false;
     this.restarts = 0;
-    this.pending = new Map(); // lines being made, oldest first: id -> { text, speed, resolve, reject }
+    this.pending = new Map(); // lines being made, oldest first: id -> { text, resolve, reject }
     this.nextId = 1;
     this.onstatus = null; // ({ type: "progress"|"ready"|"rescue"|"error", progress?, message? })
     this.readyPromise = new Promise((resolve, reject) => {
@@ -95,9 +81,7 @@ class VoiceMaker {
   }
   /** Downloads her voice and gets it ready. */
   load() {
-    if (this.worker || this.failed || this.loading) return;
-    if (!FAST) return this.start();
-    this.loading = engineHere().then(() => this.start());
+    if (!this.worker && !this.failed) this.start();
   }
   start() {
     this.ready = false;
@@ -114,8 +98,9 @@ class VoiceMaker {
     if (m.type === "ready") {
       this.ready = true;
       store.set("lilith.voiceSaved", VERSION);
+      if (navigator.userAgentData) navigator.storage?.persist?.().catch(() => {}); // ask the browser to keep it
       this.resolveReady();
-      for (const [id, { text, speed }] of this.pending) this.worker.postMessage({ type: "speak", id, text, speed });
+      for (const [id, { text }] of this.pending) this.worker.postMessage({ type: "speak", id, text });
       this.watch();
       this.onstatus?.(m);
     } else if (m.type === "progress") this.onstatus?.(m);
@@ -142,7 +127,7 @@ class VoiceMaker {
     this.worker?.terminate();
     if (++this.restarts > 2) return this.fail(why, extra);
     // a line she's already saying can't start over: she goes on with the next one
-    for (const [id, p] of this.pending) if (p.begun) this.pending.delete(id), p.resolve({ phonemes: "", slowness: 1 });
+    for (const [id, p] of this.pending) if (p.begun) this.pending.delete(id), p.resolve({ slowness: 1 });
     this.onstatus?.({ type: "rescue", message: why });
     this.start();
   }
@@ -160,16 +145,16 @@ class VoiceMaker {
     this.load();
     return this.readyPromise;
   }
-  /** onpiece: gets the sound bit by bit, from an engine that can. */
-  generate(text, speed, onpiece) {
+  /** onpiece gets the sound bit by bit, as it's made. */
+  generate(text, onpiece) {
     return new Promise((resolve, reject) => {
       const id = this.nextId++;
-      const line = { text, speed, resolve, reject, begun: false };
-      if (onpiece) line.onpiece = (data, sr) => ((line.begun = true), onpiece(data, sr));
+      const line = { text, resolve, reject, begun: false };
+      line.onpiece = (data, sr) => ((line.begun = true), onpiece(data, sr));
       this.pending.set(id, line);
       this.onbusy?.(true);
       if (!this.ready) return; // sent when the engine is ready
-      this.worker.postMessage({ type: "speak", id, text, speed });
+      this.worker.postMessage({ type: "speak", id, text });
       if (this.pending.size === 1) this.watch();
     });
   }
@@ -191,7 +176,7 @@ class VoiceMaker {
 // ---------------- recorded lines ----------------
 let lines = {}; // what she says -> { file, phonemes, and the sound in each voice }
 const LINES_URL = new URL("./voice/", import.meta.url);
-fetch(new URL(SMALL && !FAST ? "lines-before.json" : "lines.json", LINES_URL), { cache: "no-cache" })
+fetch(new URL("lines.json", LINES_URL), { cache: "no-cache" })
   .then((r) => (r.ok ? r.json() : {}))
   .then((l) => {
     lines = l;
@@ -214,12 +199,11 @@ export class Voice {
     this.analyser = null;
     this.levelBuf = null;
     this.paused = false;
-    this.fresh = true;
     this.making = 0; // how many lines are being made right now
     this.onfree = null; // called when none are
     this.speaks = getSpeaks(); // off: her replies are captions only
     // seconds of work for each second of speech here, remembered from last time; phones start with a guess
-    this.pace = Number(store.get("lilith.slowness" + VERSION)) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 0.7 : 0);
+    this.pace = Number(store.get("lilith.slowness" + VERSION)) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 0.5 : 0);
     this.onSilent = null; // called when she speaks but can't be heard, with the reason
     this.timers = new Set();
     this.maker = new VoiceMaker();
@@ -250,13 +234,14 @@ export class Voice {
   }
   /** Seconds it would take to make this text. */
   workFor(text) {
-    if (FAST && this.pace < KEEPS_UP) return 0.7; // she starts long before all of it is made
+    if (this.pace < KEEPS_UP) return 0.7; // she starts long before all of it is made
     return (text.length / LETTERS_A_SECOND) * (this.pace || 0.2);
   }
 
   /** Start downloading her voice in the background. onstatus gets progress/ready/error. */
   preload(onstatus) {
     this.maker.onstatus = onstatus;
+    loadSounds();
     this.maker.load();
   }
 
@@ -287,22 +272,24 @@ export class Voice {
         this.volume = this.ctx.createGain(); // after the analyser, so her lips move the same when she's quiet
         this.volume.gain.value = getVolume();
         this.analyser.connect(this.volume).connect(this.ctx.destination);
-        if (FAST) {
-          // the small dark room around her, for lines that are played while they're being made
-          const echo = roomSound(this.ctx.sampleRate, 0.06);
-          const b = this.ctx.createBuffer(1, echo.length, this.ctx.sampleRate);
-          b.copyToChannel(echo, 0);
-          this.room = this.ctx.createConvolver();
-          this.room.normalize = false;
-          this.room.buffer = b;
-          this.room.connect(this.volume);
-        }
+        this.buildRoom();
         this.levelBuf = new Uint8Array(this.analyser.fftSize);
       }
     } catch {
       /* no WebAudio */
     }
     return this.ctx;
+  }
+  /** The small dark room around her, for lines that are played while they're being made. */
+  buildRoom() {
+    this.echo ||= roomSound(this.ctx.sampleRate, 0.06);
+    const b = this.ctx.createBuffer(1, this.echo.length, this.ctx.sampleRate);
+    b.copyToChannel(this.echo, 0);
+    this.room = this.ctx.createConvolver();
+    this.room.normalize = false;
+    this.room.buffer = b;
+    this.roomOut = this.ctx.createGain();
+    this.room.connect(this.roomOut).connect(this.volume);
   }
   setVolume(v) {
     store.set("lilith.volume", String(v));
@@ -336,7 +323,7 @@ export class Voice {
   async prepare(text, style = "everyday") {
     if (!this.speaks || !this.ctx || this.broken) return;
     text = sayable(text.trim());
-    this.made = { text, sound: await this.sound({ text, style: STYLES[style] }) };
+    this.made = { text, sound: await this.sound({ text }) };
   }
 
   /** Every line comes with about a second of silence around it. Cut it, so she starts and answers sooner. */
@@ -366,33 +353,15 @@ export class Voice {
     return this.trimmed(whole.getChannelData(0), whole.sampleRate);
   }
 
-  async sound({ text, style, ctrl }) {
+  async sound({ text }) {
     if (this.made?.text === text && !this.made.sound?.line?.cut) return this.made.sound;
-    let buffer;
+    let buffer = null;
     let phonemes;
     if (lines[text]) {
       phonemes = lines[text].phonemes;
       buffer = await recording(text).then((b) => this.decoded(b)).catch(() => null);
     }
-    if (buffer) {
-      // recorded: nothing to make
-    } else if (FAST) {
-      return this.streamed(text, style);
-    } else {
-      let made;
-      this.making++;
-      try {
-        await this.maker.whenReady(); // waits while her voice downloads
-        made = await this.maker.generate(text, style.speed);
-      } finally {
-        if (!--this.making) this.onfree?.(); // ready for what she says next
-      }
-      buffer = this.trimmed(made.data, made.sr);
-      phonemes = made.phonemes;
-      this.pace = this.pace ? this.pace * 0.5 + made.slowness * 0.5 : made.slowness;
-      store.set("lilith.slowness" + VERSION, this.pace.toFixed(2));
-      this.slowCount = (this.slowCount || 0) + 1;
-    }
+    if (!buffer) return this.streamed(text);
     let track = null;
     try {
       // without a track, her mouth follows the tone of her voice instead
@@ -400,27 +369,22 @@ export class Voice {
     } catch (err) {
       console.warn("lip-sync:", err);
     }
-    let level = evenOut(buffer.getChannelData(0));
-    if (!lines[text]) {
-      // one steady loudness through everything she says, instead of starting over with every line
-      this.steady = this.steady ? this.steady * 0.8 + level * 0.2 : level;
-      level = Math.min(this.steady, level * 1.2);
-    }
+    const level = evenOut(buffer.getChannelData(0));
     return { buffer, track, level };
   }
 
   /** A line that can be played while it's still being made. Resolves once there's enough to start on. */
-  streamed(text, style) {
+  streamed(text) {
     const line = { pieces: [], seconds: 0, rate: 0, done: false, track: null, onpiece: null, ondone: null };
     const guess = text.length / LETTERS_A_SECOND;
     // on a slow phone, wait until the rest will be made by the time it's needed
-    const enough = this.pace < KEEPS_UP ? HEAD_START : HEAD_START + guess * Math.max(0, 1.1 - 1 / this.pace);
+    const enough = this.pace < 0.5 ? HEAD_START : this.pace < KEEPS_UP ? SAFE_START : 2 * SAFE_START + guess * Math.max(0, 1.15 - 1 / this.pace);
     return new Promise((start, stop) => {
       this.making++;
       this.maker
         .whenReady() // waits while her voice downloads
         .then(() =>
-          this.maker.generate(text, style.speed, (data, rate) => {
+          this.maker.generate(text, (data, rate) => {
             line.pieces.push(data);
             line.rate = rate;
             line.seconds += data.length / rate;
@@ -436,7 +400,8 @@ export class Voice {
             this.slowCount = (this.slowCount || 0) + 1;
             try {
               // now her lips can follow the exact sounds; until then they follow the tone of her voice
-              if (made.phonemes) line.track = makeTrack(made.phonemes, this.joined(line));
+              const sounds = soundsOf(text);
+              if (sounds) line.track = makeTrack(sounds, this.joined(line));
             } catch (err) {
               console.warn("lip-sync:", err);
             }
@@ -506,9 +471,15 @@ export class Voice {
   }
 
   cancel() {
-    this.fresh = true;
     for (const item of this.queue) item.ctrl.abort();
     this.queue = [];
+    if (this.room && this.playing?.source) {
+      // the echo stops with her, too
+      this.roomOut.gain.setTargetAtTime(0, this.ctx.currentTime, 0.005);
+      const old = this.roomOut;
+      setTimeout(() => old.disconnect(), 60);
+      this.buildRoom();
+    }
     if (this.playing) {
       this.playing.ctrl.abort();
       try {
@@ -527,7 +498,6 @@ export class Voice {
     const item = this.queue.shift();
     if (!item) {
       this.playing = null;
-      this.fresh = true; // the next thing she says starts from silence
       return;
     }
     this.playing = item;
@@ -550,15 +520,6 @@ export class Voice {
     if (!made) return this.showOnly(item, next);
 
     const { buffer, track, level, line } = made;
-    // A short first sentence would be over before the next one is made. Better to start a moment
-    // later than to stop right after starting.
-    const after = this.queue[0];
-    if (!line && this.fresh && after && !after.silent && !(item.text in lines) && !(after.text in lines)) {
-      const hold = Math.min(this.pace > 0.8 ? SLOW_HOLD : LONGEST_HOLD, this.workFor(after.text) * 1.1 - buffer.duration - item.style.pause);
-      if (hold > 0.05) await new Promise((r) => setTimeout(r, hold * 1000));
-      if (item.ctrl.signal.aborted || this.playing !== item) return;
-    }
-    this.fresh = false;
     item.track = track;
     const gain = this.ctx.createGain();
     gain.gain.value = level * item.style.gain;
