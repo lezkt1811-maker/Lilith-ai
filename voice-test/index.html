@@ -8,7 +8,7 @@ main{max-width:480px;margin:auto;padding:24px 18px 80px}
 h1{font-size:24px;margin:0 0 6px}h2{font-size:19px;margin:30px 0 4px}p{margin:6px 0}
 button{display:block;width:100%;min-height:58px;margin:12px 0;border:0;border-radius:16px;background:#c0291f;color:#fff;font:700 18px system-ui;padding:8px 16px}
 button:disabled{opacity:.4}button.two{background:#4a2a1c}button.on{outline:3px solid #ffc98a}
-#voices{display:grid;grid-template-columns:1fr 1fr;gap:10px}#voices button{margin:0}
+#voices{display:grid;grid-template-columns:1fr;gap:10px}#voices button{margin:0}
 #status{position:sticky;top:0;background:#0d0503;padding:10px 0;color:#ffc98a;font-weight:600;min-height:28px}
 #stop{background:#fff;color:#7a120b}
 table{width:100%;border-collapse:collapse;background:#23100a;border-radius:14px}td{padding:8px 12px;border-bottom:1px solid #3a1d13}td+td{text-align:right;font-weight:700}
@@ -17,24 +17,25 @@ table{width:100%;border-collapse:collapse;background:#23100a;border-radius:14px}
 <h1>Lilith voice test</h1>
 <p>Use Wi-Fi and turn your sound up.</p>
 <div id="status" role="status"></div>
-<button id="load">1. Get the voices (about 70 MB, one time)</button>
+<button id="load">1. Get her voice</button>
 <section id="play" hidden>
-<h2>2. Tap a name to hear her</h2>
+<h2>2. Hear her both ways</h2>
 <div id="voices"></div>
 <button id="stop" disabled>Stop</button>
-<h2>3. Pick your favorite, then tap this</h2>
+<h2>3. Pick the better one, then tap this</h2>
 <button id="long" class="two">Speed test (about 1 minute)</button>
 </section>
 <section id="res" hidden><div id="word"></div><table><tbody id="rows"></tbody></table><p><small>Take a screenshot of this and send it to Claude.</small></p></section>
 <script type="module">
 const $ = (id) => document.getElementById(id), HF = "https://huggingface.co/gradium/";
 const MODEL = HF + "phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/";
-// American women only.
-const VOICES = { Delia: "nGzMHMPAWGaJFHOo", Everly: "vjFyp2BcCyTlUmYb", Harper: "4SZHfMpw-p46Ywgs", Hadley: "bXwrkHhURL1VFJdG", Marlowe: "Bla6SbVMczYnOhfK", Brooklyn: "D6COLz20Hw7uh3UK", Juniper: "NIWIOv5vTi5eRMj8", Zoey: "NbpkqMVS3CJeq2j8" };
+// One low voice, two ways of talking. slow: her pace. calm: how steady her tone is.
+const VOICES = { "Slow and smoky": { slow: 0, calm: 0.3 }, "Normal talking": { slow: -0.2, calm: 0.1 } };
+const HER = HF + "phonon-voices/resolve/main/voices/nOykTmcH9ydsGGIc.safetensors";
 const HELLO = "Hey, come sit with me for a minute. You sound tired, and I don't mean sleepy. What happened today? Honestly, if somebody talked to me like that, I would have walked out too. You don't owe anybody a smile. So tell me the part you left out.";
 const LONG = "Okay, let's look at the money, because that's the part that scares you. You bring in twenty one hundred a month, and nine hundred goes to rent, so you have twelve hundred left for everything else. That's tight, but it's not nothing. First, open an account that only your name is on, at a different bank than his. Second, move two hundred a month into it, and in three months you've got a real cushion. Third, write down every bill you pay for the next two weeks, even the small ones, because we need the true number and not the one you're guessing at. And while you're doing that, call the utility company and ask what it takes to put service in your own name. It's a boring phone call. Make it anyway. Nobody handed me a way out either, sweetheart. I just got up and left. You get to do it with a plan and a little cash, which is smarter. So here's what I want to know. What do groceries usually cost you, and who else knows you're thinking about this?";
 const R = { cores: navigator.hardwareConcurrency };
-let tts, ctx, speech, current = "Delia", last = null, out;
+let tts, ctx, speech, current = "Slow and smoky", PhononTTS, pace, last = null, out;
 const say = (t) => ($("status").textContent = t);
 const fail = (e) => { say("It didn't work: " + String(e?.message || e).slice(0, 220)); $("load").disabled = !!tts; busy(false); };
 const busy = (b) => { for (const x of document.querySelectorAll("#voices button,#long")) x.disabled = b; $("stop").disabled = !b; };
@@ -60,9 +61,18 @@ function memory() {
     c.postMessage("ask"); setTimeout(end, 3000, null);
   });
 }
+async function engine(name) {
+  if (tts && pace === VOICES[name].slow) return;
+  tts?.dispose(); tts = null;
+  tts = await PhononTTS.load({ lang: "en", conditions: { duration_delta: VOICES[name].slow }, model: { weights: { q8: MODEL + "model.q8.gguf" }, tokenizer: MODEL + "tokenizer.json", config: MODEL + "config.json", defaultVoice: "her", voices: { her: HER } }, onProgress: (p) => progress?.(p) });
+  pace = VOICES[name].slow;
+}
+let progress;
 async function speak(text, voice, label) {
   busy(true);
   $("res").hidden = true;
+  say("Getting her ready…");
+  await engine(voice);
   const asked = performance.now();
   let next = 0, first = 0, gaps = 0, silent = 0, made = 0, held = [], begun = false, stopped = 0;
   const marks = [], nodes = new Set();
@@ -74,7 +84,7 @@ async function speak(text, voice, label) {
     if (next < now) { if (begun) { gaps++; silent += now - next; } next = now + 0.04; }
     s.start(next); nodes.add(s); s.onended = () => nodes.delete(s); next += b.duration; begun = true;
   };
-  speech = tts.stream(text, { voice });
+  speech = tts.stream(text, { voice: "her", temperature: VOICES[voice].calm });
   last = { stop() {
     if (stopped) return;
     stopped = performance.now();
@@ -125,27 +135,28 @@ $("load").onclick = async () => {
     say("Starting…");
     const t0 = performance.now(), seen = {};
     let cached = true;
-    const { PhononTTS } = await import("./engine/index.js");
-    tts = await PhononTTS.load({ lang: "en", voices: ["Delia"], model: { weights: { q8: MODEL + "model.q8.gguf" }, tokenizer: MODEL + "tokenizer.json", config: MODEL + "config.json", defaultVoice: "Delia", voices: Object.fromEntries(Object.entries(VOICES).map(([n, id]) => [n, HF + "phonon-voices/resolve/main/voices/" + id + ".safetensors"])) },
-      onProgress: (p) => { seen[p.file] = p.loaded; if (!p.cached) cached = false; if (p.file === "weights") say(p.cached ? "Getting ready…" : "Downloading… " + Math.min(99, Math.round((p.loaded / (p.total || 64.5e6)) * 100)) + "%"); } });
+    ({ PhononTTS } = await import("./engine/index.js"));
+    progress = (p) => { seen[p.file] = p.loaded; if (!p.cached) cached = false; if (p.file === "weights") say(p.cached ? "Getting ready…" : "Downloading… " + Math.min(99, Math.round((p.loaded / (p.total || 64.5e6)) * 100)) + "%"); };
+    await engine(current);
+    progress = null;
     R.cached = cached; R.secs = ((performance.now() - t0) / 1000).toFixed(0); R.mb = (Object.values(seen).reduce((a, b) => a + b, 0) / 1e6).toFixed(0);
     for (const name of Object.keys(VOICES)) {
       const b = document.createElement("button"); b.textContent = name; b.className = "two";
       b.onclick = async () => {
         ctx.resume(); current = name;
         for (const x of $("voices").children) x.classList.toggle("on", x === b);
-        try { const r = await speak(HELLO, name, "Playing " + name + "…"); if (r.stopped) R.stop = Math.round(r.quiet); say(r.stopped ? "Stopped." : "That was " + name + "."); } catch (e) { fail(e); }
+        try { const r = await speak(HELLO, name, "Playing: " + name); if (r.stopped) R.stop = Math.round(r.quiet); say(r.stopped ? "Stopped." : "That was: " + name); } catch (e) { fail(e); }
       };
       $("voices").append(b);
     }
-    $("load").hidden = true; $("play").hidden = false; say("Ready. Tap a name.");
+    $("load").hidden = true; $("play").hidden = false; say("Ready. Tap one.");
   } catch (e) { tts?.dispose?.(); tts = null; fail(e); }
 };
 $("stop").onclick = () => last?.stop();
 $("long").onclick = async () => {
   ctx.resume();
   try {
-    const r = await speak(LONG, current, "Testing with " + current + "… keep this page open.");
+    const r = await speak(LONG, current, "Testing… keep this page open.");
     if (r.stopped) { R.stop = Math.round(r.quiet); return say("Stopped."); }
     say("Finishing up…"); R.mem = await memory(); show(r); say("Done.");
   } catch (e) { fail(e); }
