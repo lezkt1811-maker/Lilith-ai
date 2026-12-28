@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>measure</title><button id="go">go</button><pre id="o"></pre>
+<script type="module">
+import { pitch, rness } from "./measure.js";
+const HF="https://huggingface.co/gradium/",M=HF+"phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/";
+const V={Delia:"nGzMHMPAWGaJFHOo",Everly:"vjFyp2BcCyTlUmYb",Harper:"4SZHfMpw-p46Ywgs",Hadley:"bXwrkHhURL1VFJdG",Marlowe:"Bla6SbVMczYnOhfK",Brooklyn:"D6COLz20Hw7uh3UK",Juniper:"NIWIOv5vTi5eRMj8",Zoey:"NbpkqMVS3CJeq2j8",Morwenna:"nOykTmcH9ydsGGIc",SnowQueen:"NIWoEurJHMJjyUTe",Godmother:"QXNr0SvkukLB4wPq",ukMaeve:"6PWnV0Nq4wu7RVBT",ukBryony:"gfP44RlHwr2kEwk7",ukPippa:"uem82D50GRv2Dwma"};
+const T="Hey, come sit with me for a minute. You sound tired, and I don't mean sleepy. What happened today? Honestly, if somebody talked to me like that, I would have walked out too. You don't owe anybody a smile. So tell me the part you left out.",R="Her bird heard a word. The nurse was first to turn. The girl was hurt, and her purse was dirty. Were they certain it worked?";
+const say=t=>document.getElementById("o").textContent+=t+"\n";
+document.getElementById("go").onclick=async()=>{try{const q=new URLSearchParams(location.search),d=Number(q.get("d")||0),temp=Number(q.get("t")||.3),only=q.get("v")?.split(",");
+const{PhononTTS}=await import("./engine/index.js");const tts=await PhononTTS.load({lang:"en",conditions:{duration_delta:d},model:{weights:{q8:M+"model.q8.gguf"},tokenizer:M+"tokenizer.json",config:M+"config.json",defaultVoice:"Delia",voices:Object.fromEntries(Object.entries(V).map(([n,i])=>[n,HF+"phonon-voices/resolve/main/voices/"+i+".safetensors"]))}});
+say("d="+d+" t="+temp);for(const n of only||Object.keys(V)){const x=await tts.synth(T,{voice:n,temperature:temp}),p=pitch(x,24000),y=await tts.synth(R,{voice:n,temperature:temp});say(n+" deep "+p.deep.toFixed(0)+" range "+p.low.toFixed(0)+"-"+p.high.toFixed(0)+" bounce "+p.bounce.toFixed(1)+" wpm "+(45/(x.length/24000/60)).toFixed(0)+" r "+rness(y,24000,pitch(y,24000).at).toFixed(1));}say("END");}catch(e){say("ERR "+e)}};
+</script>
