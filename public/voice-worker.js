@@ -1,254 +1,133 @@
-// Makes Lilith's voice on the visitor's own phone, off the main thread so her face keeps moving.
-// This is "Lilith 4", the voice Katy chose: Kokoro (free, Apache 2.0) with a mix of three of its American
-// women, then the same studio finish on every line: more body, more edge, and a small dark room around her.
-// Its files are kept on this site, download once (about 97 MB) and are then saved by the browser.
-// The voice before this one is in voice-worker-before.js, for devices without the memory for this one.
+// "Lilith 4", made fast. A small voice engine copied her sound from the clip Katy chose, and makes it about
+// two to three times as fast as she talks, handing over each piece as it's made, so she starts within a second.
+// Runs on the visitor's own phone, off the main thread so her face keeps moving. Free, no daily limit.
+// The voice model is Pocket TTS by Kyutai (CC BY 4.0), the engine is Phonon by Gradium (Apache 2.0).
+import { studio } from "./studio.js";
 
-// Served from this site (not a CDN) so its helper threads are allowed to start. It brings the ONNX
-// engine, and the dictionary that turns text into speech sounds, for the voice and for her lips.
-const ENGINE_URL = new URL("./vendor/kokoro.web.js", import.meta.url).href;
-const FILES = new URL("./vendor/lilith/", import.meta.url).href;
-const PARTS = { model: "lilith.onnx", voice: "voice.bin", sounds: "sounds.json" };
-const SAVED = "lilith-voice-4"; // change the number when a file changes
-const BYTES = 97062000;
-const RATE = 24000;
-const PACE = 1.01; // her usual pace (0.97 in voice.js) comes out at the pace Katy chose
-const LONGEST = 509; // speech sounds the engine takes at once
+// The engine's files come through coi-sw.js, which keeps them and lets it use several processor cores.
+// Browsers inside some apps can't do that: there it comes straight from its public home, on one core.
+const ENGINE = new URL("./engine/", import.meta.url).href;
+const PUBLIC_ENGINE = "https://cdn.jsdelivr.net/npm/phonon-tts@0.10.2/";
+const HERS = new URL("./voice/engine/", import.meta.url).href;
+const HF = "https://huggingface.co/";
+const MODEL = {
+  weights: { q8: HF + "lmz/pocket-tts-without-voice-cloning-q8/resolve/c2d23606a738c5afb5e24e44f9d2f5d6af1b4528/tts_b6369a24.gguf" },
+  tokenizer: HF + "kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/english_2026-01/tokenizer.json",
+  config: HERS + "config.json",
+  defaultVoice: "lilith",
+  voices: { lilith: HERS + "lilith.safetensors" },
+};
+const CALM = 0.3; // how steady her tone is
+const QUIET = 0.012; // below this it's the silence around her words
 
-let engine = null;
+let tts = null;
 let loading = null;
 let queue = [];
+let current = null; // the line being made
 let busy = false;
 
 self.onmessage = ({ data: msg }) => {
   if (msg.type === "load") loading ||= load();
   else if (msg.type === "speak") queue.push(msg), pump();
-  else if (msg.type === "cancel") queue = []; // drop what's waiting
+  else if (msg.type === "cancel") (queue = []), current?.cancel(); // drop what's waiting, and what's being made
 };
-
-/** One file, from this browser's saved copy when there is one. */
-async function getFile(name, onBytes) {
-  const url = FILES + name;
-  const saved = await self.caches?.open(SAVED).catch(() => null);
-  const had = await saved?.match(url).catch(() => null);
-  if (had) return new Uint8Array(await had.arrayBuffer());
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${name} ${res.status}`);
-  const pieces = [];
-  let size = 0;
-  for (const reader = res.body.getReader(); ; ) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    pieces.push(value);
-    size += value.length;
-    onBytes(value.length);
-  }
-  const all = new Uint8Array(size);
-  let at = 0;
-  for (const p of pieces) all.set(p, at), (at += p.length);
-  await saved?.put(url, new Response(all)).catch(() => {});
-  return all;
-}
 
 async function load() {
   try {
     const t0 = performance.now();
-    let got = 0;
     let shown = -1;
-    const onBytes = (n) => {
-      got += n;
-      const progress = Math.min(99, Math.round((got / BYTES) * 100));
-      if (progress !== shown) self.postMessage({ type: "progress", progress: (shown = progress) });
-    };
-    const [, model, voice, sounds] = await Promise.all([import(ENGINE_URL), ...Object.values(PARTS).map((n) => getFile(n, onBytes))]);
-    const { InferenceSession, Tensor } = self.onnxEngine;
-    engine = {
-      Tensor,
-      session: await InferenceSession.create(model, { executionProviders: ["wasm"] }),
-      voice: new Float32Array(voice.buffer),
-      sounds: JSON.parse(new TextDecoder().decode(sounds)),
-    };
-    // Warm-up: the first line is slow, so make it now. Also checks that real sound comes out.
-    if (!hasSound((await make("Hello. There you are.", 1)).data)) throw new Error("silent audio");
+    const here = await engineHere();
+    const { PhononTTS } = await import((here ? ENGINE : PUBLIC_ENGINE) + "index.js");
+    tts = await PhononTTS.load({
+      lang: "en",
+      ...(here ? {} : { threads: 1, workerUrl: URL.createObjectURL(new Blob([`import "${PUBLIC_ENGINE}worker.js";`], { type: "text/javascript" })) }),
+      model: MODEL,
+      onProgress: ({ file, loaded, total, cached }) => {
+        if (file !== "weights" || cached) return;
+        const progress = Math.min(99, Math.round((loaded / (total || 146499264)) * 100));
+        if (progress !== shown) self.postMessage({ type: "progress", progress: (shown = progress) });
+      },
+    });
+    // Warm-up, and a check that real sound comes out.
+    const hello = await tts.synth("Hello.", { temperature: CALM });
+    if (!hello.some((v) => Math.abs(v) > 0.05)) throw new Error("silent audio");
     // the voices she had before aren't needed any more
-    for (const old of ["transformers-cache", "kokoro-voices", "lilith-voice-1", "lilith-voice-2"]) self.caches?.delete(old).catch(() => {});
-    self.postMessage({ type: "ready", device: "phone", threads: self.crossOriginIsolated ? navigator.hardwareConcurrency : 1, warmupMs: Math.round(performance.now() - t0) });
+    for (const old of ["transformers-cache", "kokoro-voices", "lilith-voice-1", "lilith-voice-2", "lilith-voice-4"]) self.caches?.delete(old).catch(() => {});
+    self.postMessage({ type: "ready", device: "phone", threads: tts.threads, warmupMs: Math.round(performance.now() - t0) });
     pump();
   } catch (err) {
-    engine = null;
-    self.postMessage({ type: "error", message: String(err?.message || err), isolated: self.crossOriginIsolated });
+    self.postMessage({ type: "error", message: String(err?.message || err) });
   }
 }
 
-// The speech sounds in a text. The dictionary's own engine is stopped before it would make any audio.
-let speller = null;
-let lastSounds = "";
-async function phonemesOf(text) {
-  speller ||= import(ENGINE_URL).then(
-    ({ KokoroTTS }) =>
-      new KokoroTTS(null, (sounds) => {
-        lastSounds = sounds;
-        throw new Error("stop here");
-      }),
-  );
-  const s = await speller;
-  lastSounds = "";
-  await s.generate(text, { voice: "af_heart" }).catch(() => {});
-  return lastSounds;
+/** True when coi-sw.js is handing out the engine. Right after an update, that needs a moment. */
+async function engineHere() {
+  for (let i = 0; i < 12; i++) {
+    if (await fetch(ENGINE + "index.js").then((r) => r.ok, () => false)) return true;
+    if (!self.crossOriginIsolated) return false;
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  return false;
 }
 
-/** The sound of a line, finished, with the speech sounds in it. */
-async function make(text, speed) {
-  const { Tensor, session, voice, sounds } = engine;
-  const phonemes = await phonemesOf(text.replace(/[*_#~|<>\[\]{}\\]/g, " "));
-  const ids = [...phonemes].map((c) => sounds[c]).filter((n) => n !== undefined).slice(0, LONGEST);
-  if (!ids.length) return { data: new Float32Array(RATE / 4), phonemes: "", spoken: false };
-  const { audio } = await session.run({
-    tokens: new Tensor("int64", BigInt64Array.from([0, ...ids, 0], BigInt), [1, ids.length + 2]),
-    style: new Tensor("float32", voice.slice(ids.length * 256, ids.length * 256 + 256), [1, 256]),
-    speed: new Tensor("float32", new Float32Array([speed * PACE]), [1]),
-  });
-  return { data: finish(audio.data), phonemes, spoken: true };
-}
-
-// ---------------- the studio finish ----------------
-// Filters: [what goes in], [what is fed back]
-const BODY = [[0.0353713277, 0, -0.0353713277], [1, -1.9253693701, 0.9292573446]]; // 140-420 Hz
-const EDGE = [[0.2694968428, 0, -0.2694968428], [1, -1.1435298772, 0.4610063144]]; // 1500-4200 Hz
-const AIR = [[0.5, -0.5], [1, 0]]; // above 6000 Hz
-const ROOM = [[0.203212857, 0, -0.4064257141, 0, 0.203212857], [1, -2.2681666793, 1.8166594438, -0.7425963378, 0.1979055466]]; // 250-5000 Hz
-const LEVEL = 0.11;
-
-function filter(x, [b, a]) {
-  const y = new Float64Array(x.length);
-  for (let i = 0; i < x.length; i++) {
-    let v = 0;
-    for (let k = 0; k < b.length && k <= i; k++) v += b[k] * x[i - k];
-    for (let k = 1; k < a.length && k <= i; k++) v -= a[k] * y[i - k];
-    y[i] = v;
-  }
-  return y;
-}
-
-function finish(raw) {
-  // only her voice, without the silence around it
-  let peak = 0;
-  for (const v of raw) peak = Math.max(peak, Math.abs(v));
-  let from = 0;
-  let to = raw.length - 1;
-  while (from < to && Math.abs(raw[from]) <= peak * 0.02) from++;
-  while (to > from && Math.abs(raw[to]) <= peak * 0.02) to--;
-  const x = Float64Array.from(raw.subarray(Math.max(0, from - 500), to + 1500));
-  let sum = 0;
-  let n = 0;
-  for (const v of x) if (Math.abs(v) > 0.01) (sum += v * v), n++;
-  const up = n ? LEVEL / Math.sqrt(sum / n) : 1;
-  // quiet words come up and loud ones down, so she never sounds meek
-  let e = 0;
-  for (let i = 0; i < x.length; i++) {
-    x[i] *= up;
-    e = e * 0.996 + x[i] * x[i] * 0.004;
-    x[i] *= (Math.max(Math.sqrt(e + 1e-9), 0.025) / LEVEL) ** -0.4;
-  }
-  for (const [part, much] of [[BODY, 0.35], [EDGE, 0.45], [AIR, 0.3]]) {
-    const more = filter(x, part);
-    for (let i = 0; i < x.length; i++) x[i] += much * more[i];
-  }
-  for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * 2.2) / 2.2;
-  return withRoom(x);
-}
-
-/** The same small room every time. */
-let room = null;
-function roomSound() {
-  let s = 1811;
-  const random = () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const noise = Float64Array.from({ length: RATE }, (_, i) => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()) * Math.exp((-i / RATE) * 7));
-  const r = filter(noise, ROOM).fill(0, 0, 480);
-  let sum = 0;
-  for (const v of r) sum += v * v;
-  return r.map((v) => (v / Math.sqrt(sum)) * 0.1);
-}
-const BLOCK = 65536;
-function withRoom(x) {
-  if (!room) {
-    const re = new Float64Array(BLOCK);
-    re.set(roomSound());
-    const im = new Float64Array(BLOCK);
-    fft(re, im);
-    room = { re, im };
-  }
-  const out = new Float32Array(x.length + RATE);
-  out.set(x);
-  const step = BLOCK - RATE;
-  for (let at = 0; at < x.length; at += step) {
-    const re = new Float64Array(BLOCK);
-    const im = new Float64Array(BLOCK);
-    re.set(x.subarray(at, at + step));
-    fft(re, im);
-    for (let i = 0; i < BLOCK; i++) {
-      const a = re[i] * room.re[i] - im[i] * room.im[i];
-      im[i] = -(re[i] * room.im[i] + im[i] * room.re[i]); // turned round, so the same fft undoes it
-      re[i] = a;
-    }
-    fft(re, im);
-    for (let i = 0; i < BLOCK && at + i < out.length; i++) out[at + i] += re[i] / BLOCK;
-  }
-  return out;
-}
-function fft(re, im) {
-  const n = re.length;
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) ([re[i], re[j]] = [re[j], re[i]]), ([im[i], im[j]] = [im[j], im[i]]);
-  }
-  for (let size = 2; size <= n; size <<= 1) {
-    const half = size >> 1;
-    for (let k = 0; k < half; k++) {
-      const c = Math.cos((-2 * Math.PI * k) / size);
-      const d = Math.sin((-2 * Math.PI * k) / size);
-      for (let i = k; i < n; i += size) {
-        const r = re[i + half] * c - im[i + half] * d;
-        const m = re[i + half] * d + im[i + half] * c;
-        re[i + half] = re[i] - r;
-        im[i + half] = im[i] - m;
-        re[i] += r;
-        im[i] += m;
-      }
-    }
-  }
-}
-
-function hasSound(data) {
-  let peak = 0;
-  for (const v of data) {
-    if (!Number.isFinite(v)) return false;
-    peak = Math.max(peak, Math.abs(v));
-  }
-  return peak > 0.02 && peak < 4;
-}
+const plain = (text) => {
+  text = text.replace(/\bh+m+\b/gi, "mm"); // it reads "hmm" as letters, and "mm" as the sound
+  text = text.replace(/[*_#~|<>\[\]{}\\]/g, " ").replace(/\s+/g, " ").trim();
+  return /[.!?…]["'”’)]*$/.test(text) ? text : text.replace(/[,;:–—-]*$/, "") + ".";
+};
 
 async function pump() {
-  if (!engine || busy) return;
-  const msg = queue.shift();
-  if (!msg) return;
+  if (busy || !tts) return;
   busy = true;
-  try {
-    const t0 = performance.now();
-    const { data, phonemes, spoken } = await make(msg.text, msg.speed || 1);
-    if (spoken && !hasSound(data)) throw new Error("silent audio");
-    const slowness = (performance.now() - t0) / 1000 / (data.length / RATE - (spoken ? 1 : 0)); // over 1: slower than she talks
-    self.postMessage({ type: "audio", id: msg.id, data, sr: RATE, phonemes, slowness }, [data.buffer]);
-  } catch (err) {
-    self.postMessage({ type: "audio-error", id: msg.id, message: String(err?.message || err) });
+  while (queue.length) {
+    const { id, text } = queue.shift();
+    try {
+      const t0 = performance.now();
+      const polish = studio();
+      let seconds = 0;
+      let held = []; // quiet sound at the end, passed on only if she has more to say
+      let begun = false;
+      let stopped = false;
+      const stream = tts.stream(plain(text), { temperature: CALM });
+      current = { cancel: () => ((stopped = true), stream.cancel()) };
+      const send = (data) => {
+        seconds += data.length / tts.sampleRate;
+        self.postMessage({ type: "piece", id, data, sr: tts.sampleRate }, [data.buffer]);
+      };
+      let took = 0;
+      for await (const raw of stream) {
+        if (stopped) break;
+        took = performance.now() - t0;
+        let pcm = polish(raw);
+        if (!begun) {
+          const at = pcm.findIndex((v) => Math.abs(v) > QUIET * 2);
+          if (at < 0) {
+            held = [pcm]; // the last quiet piece may hold the breath before her first word
+            continue;
+          }
+          const before = held[0] || new Float32Array(0);
+          const both = new Float32Array(before.length + pcm.length);
+          both.set(before);
+          both.set(pcm, before.length);
+          pcm = both.slice(Math.max(0, before.length + at - Math.round(tts.sampleRate * 0.04)));
+          held = [];
+          begun = true;
+        }
+        const loud = pcm.some((v) => Math.abs(v) > QUIET);
+        held.push(pcm);
+        if (loud) held.splice(0).forEach(send);
+      }
+      await stream.done.catch((e) => {
+        if (!stopped) throw e;
+      });
+      current = null;
+      if (stopped) continue;
+      if (held.length) send(held[0]); // a soft end
+      self.postMessage({ type: "audio", id, slowness: took / 1000 / Math.max(0.2, seconds) });
+    } catch (err) {
+      current = null;
+      self.postMessage({ type: "audio-error", id, message: String(err?.message || err) });
+    }
   }
   busy = false;
-  pump();
 }

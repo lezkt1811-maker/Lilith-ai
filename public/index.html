@@ -8,14 +8,13 @@
   <meta name="theme-color" content="#0c0503" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>" />
   <script>
-    // Enable multi-core voice generation (see coi-sw.js). Chromium browsers only, since they
-    // support the "credentialless" mode this relies on. Reloads once, on the very first visit.
+    // Lets her voice use several processor cores, and keeps its engine (see coi-sw.js).
+    // Reloads once, on the very first visit.
     (() => {
       try {
-        if (window.crossOriginIsolated || !window.isSecureContext || !("serviceWorker" in navigator)) return;
-        if (!navigator.userAgentData || localStorage.getItem("lilith.noIsolation")) return;
+        if (!window.isSecureContext || !("serviceWorker" in navigator)) return;
         navigator.serviceWorker.register("coi-sw.js").then(() => {
-          if (navigator.serviceWorker.controller) return; // controlled but not isolated: don't loop
+          if (window.crossOriginIsolated || navigator.serviceWorker.controller) return; // done, or it can't be: don't loop
           navigator.serviceWorker.addEventListener("controllerchange", () => {
             if (!sessionStorage.getItem("lilith.coiReloaded")) {
               sessionStorage.setItem("lilith.coiReloaded", "1");
@@ -26,7 +25,7 @@
       } catch {}
     })();
   </script>
-  <script type="importmap">{"imports":{"./app.js":"./app.js?v=ccaca2f9","./banter.js":"./banter.js?v=ccaca2f9","./chart.js":"./chart.js?v=ccaca2f9","./claude.js":"./claude.js?v=ccaca2f9","./config.js":"./config.js?v=ccaca2f9","./ears.js":"./ears.js?v=ccaca2f9","./fire.js":"./fire.js?v=ccaca2f9","./lilith.js":"./lilith.js?v=ccaca2f9","./lips.js":"./lips.js?v=ccaca2f9","./mesh.js":"./mesh.js?v=ccaca2f9","./mind.js":"./mind.js?v=ccaca2f9","./request.js":"./request.js?v=ccaca2f9","./rooms.js":"./rooms.js?v=ccaca2f9","./say.js":"./say.js?v=ccaca2f9","./sky.js":"./sky.js?v=ccaca2f9","./voice-worker-before.js":"./voice-worker-before.js?v=ccaca2f9","./voice-worker.js":"./voice-worker.js?v=ccaca2f9","./voice.js":"./voice.js?v=ccaca2f9"}}</script>
+  <script type="importmap">{"imports":{"./app.js":"./app.js?v=0f8dfdcc","./banter.js":"./banter.js?v=0f8dfdcc","./chart.js":"./chart.js?v=0f8dfdcc","./claude.js":"./claude.js?v=0f8dfdcc","./config.js":"./config.js?v=0f8dfdcc","./ears.js":"./ears.js?v=0f8dfdcc","./fire.js":"./fire.js?v=0f8dfdcc","./lilith.js":"./lilith.js?v=0f8dfdcc","./lips.js":"./lips.js?v=0f8dfdcc","./mesh.js":"./mesh.js?v=0f8dfdcc","./mind.js":"./mind.js?v=0f8dfdcc","./request.js":"./request.js?v=0f8dfdcc","./rooms.js":"./rooms.js?v=0f8dfdcc","./say.js":"./say.js?v=0f8dfdcc","./sky.js":"./sky.js?v=0f8dfdcc","./sounds.js":"./sounds.js?v=0f8dfdcc","./studio.js":"./studio.js?v=0f8dfdcc","./voice-worker.js":"./voice-worker.js?v=0f8dfdcc","./voice.js":"./voice.js?v=0f8dfdcc"}}</script>
   <link rel="stylesheet" href="style.css?v=66c91eec" />
   <link rel="preload" as="image" href="lilith.webp?v=4cdb0a29" />
   <!-- open connections early so her first reply and voice start faster -->
@@ -185,7 +184,7 @@
     <p id="soundNote" class="fine" role="status"></p>
     <p class="fine">No sound? Turn up your phone's media volume while she's talking, and check that Bluetooth isn't sending her somewhere else.</p>
     <p id="speedNote" class="fine"></p>
-    <p class="fine">Her voice is free and has no daily limit. It's made on your own phone and downloads once, about <span id="voiceSize">97</span> MB.</p>
+    <p class="fine">Her voice is free and has no daily limit. It's made on your own phone and downloads once, about <span id="voiceSize">148</span> MB. The voice is computer-made, with <a href="https://huggingface.co/kyutai/pocket-tts" target="_blank" rel="noopener">Pocket TTS</a> by Kyutai (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted) on the <a href="https://github.com/gradium-ai/phonon" target="_blank" rel="noopener">Phonon</a> engine by Gradium (Apache 2.0).</p>
     <h3 class="set-title">😏 Uninvited Commentary Mode</h3>
     <label class="toggle-row">
       <input type="checkbox" id="banterOn" />
@@ -241,6 +240,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=ccaca2f9"></script>
+  <script type="module" src="app.js?v=0f8dfdcc"></script>
 </body>
 </html>
