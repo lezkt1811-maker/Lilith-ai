@@ -12,9 +12,9 @@
     // Reloads once, on the very first visit.
     (() => {
       try {
-        if (window.crossOriginIsolated || !window.isSecureContext || !("serviceWorker" in navigator)) return;
+        if (!window.isSecureContext || !("serviceWorker" in navigator)) return;
         navigator.serviceWorker.register("coi-sw.js").then(() => {
-          if (navigator.serviceWorker.controller) return; // controlled but not isolated: don't loop
+          if (window.crossOriginIsolated || navigator.serviceWorker.controller) return; // done, or it can't be: don't loop
           navigator.serviceWorker.addEventListener("controllerchange", () => {
             if (!sessionStorage.getItem("lilith.coiReloaded")) {
               sessionStorage.setItem("lilith.coiReloaded", "1");
@@ -241,5 +241,5 @@
   </dialog>
 
   <script type="module" src="app.js?v=c07f7814"></script>
-</body>
+<script>if(/selftest/.test(location.search))import("./selftest.js")</script></body>
 </html>
