@@ -96,6 +96,11 @@ body {
 }
 .kind[aria-pressed="true"] { border: 2px solid var(--neon-teal); color: #fff; }
 .kind:focus-visible { outline: 2px solid var(--neon-teal); outline-offset: 3px; }
+/* Meet Lilith: her introduction */
+.meet-btn { border-color: #f5c867; background: #3a1a12; color: #ffe9bd; }
+.meet-btn.speaking { background: var(--red); border-color: var(--red); color: #fff; }
+.cap-her .intro { display: block; max-height: 7em; padding: 0 6px; overflow-y: auto; overscroll-behavior: contain; font-style: normal; font-size: 15px; }
+.cap-her .intro a { color: #f5c867; font-weight: 700; }
 .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
 .shot {
   height: 170px; padding: 0; overflow: hidden; border-radius: 12px; border: 2px dashed #a0603f; cursor: pointer;

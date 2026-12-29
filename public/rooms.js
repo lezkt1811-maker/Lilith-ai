@@ -1,5 +1,6 @@
 // Everything behind "Explore": Lilith's Wisdom, the Shadow Mirror, letters, the library, the book,
 // the chart page and the written conversation. They all lead into the same conversation with her.
+import { withLink } from "./meet.js";
 import { fireOf } from "./mind.js";
 
 /** Days since 1970 on the visitor's own calendar: the daily page changes at their midnight. */
@@ -217,7 +218,7 @@ export function initRooms({ dialog, loadMind, begin, sendLetter, readAloud, getL
       const log = getLog();
       show("Our conversation", [
         ...(log.length ? [el("div", { className: "copy-all" }, button("📋 Copy chat", (e) => copyText(chatText(getLog()), e.currentTarget), "big"))] : []),
-        ...(log.length ? log.map((m) => el("div", { className: `msg ${m.who}` }, el("small", { textContent: m.who === "you" ? "You" : "Lilith" }), p(m.text), button("Copy", (e) => copyText(m.text, e.currentTarget), "copy-one"))) : [p("You haven’t talked yet. Close this and tap Call Lilith.")]),
+        ...(log.length ? log.map((m) => el("div", { className: `msg ${m.who}` }, el("small", { textContent: m.who === "you" ? "You" : "Lilith" }), el("p", {}, withLink(m.text)), button("Copy", (e) => copyText(m.text, e.currentTarget), "copy-one"))) : [p("You haven’t talked yet. Close this and tap Call Lilith.")]),
         p("Kept only while this page is open.", "fine"),
       ]);
       body.scrollTop = body.scrollHeight;

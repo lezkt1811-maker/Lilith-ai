@@ -6,6 +6,7 @@ import { fixHeard, sayable, dropTags, pauseFor } from "./say.js";
 import { careFor, lifeFor, provokes, remembers } from "./mind.js";
 import { careReply } from "./safety.js";
 import { getBanter, hushed, joking, serious, setBanter, spareLine, splitLater } from "./banter.js";
+import { INTRO, initMeet, withLink } from "./meet.js";
 import { initRooms, dayNumber, copyText, chatText } from "./rooms.js";
 import { Voice, getCloudKey, setCloudKey, getVolume, setSpeaks, voiceSaved, VOICE_SIZE } from "./voice.js";
 
@@ -66,10 +67,12 @@ let textDone = true; // all the words of this reply are here
 let saying = null; // what's being said right now: { before, sentence, p }
 let replyText = "";
 
+let meet = null; // the "Meet Lilith" introduction
 let noteUntil = 0;
 let lastTouch = 0; // when anything last happened
 function setState(s) {
   const was = state;
+  if (s !== "idle") meet?.stop(); // a real conversation always comes first
   state = s;
   call.dataset.state = s;
   showTransport();
@@ -517,6 +520,7 @@ function snapshot() {
 
 // ---------- talking to the server ----------
 function interrupt() {
+  meet?.stop();
   abortCtrl?.abort();
   abortCtrl = null;
   voice.cancel();
@@ -793,7 +797,7 @@ function touch(fresh = false) {
 }
 const quietNow = () =>
   inCall && banter.on && (mayButtIn || LIVE) && !(LIVE && micOn) && !waitingRoom.length && !$("liveAsk").value.trim() && !aiMode &&
-  (state === "listening" || state === "idle") && replyDone && !pendingUtterances && !voice.playing &&
+  (state === "listening" || state === "idle") && replyDone && !pendingUtterances && !voice.playing && !meet?.playing &&
   !ears.speaking && !document.hidden && !document.querySelector("dialog[open]") && !$("typeInput").value.trim() &&
   $("care").hidden && performance.now() - lastTouch > banter.delay * 1000;
 /** Something sad or serious came up in the last few messages. */
@@ -1207,6 +1211,36 @@ $("hearVoice").addEventListener("click", () => {
   voice.unlock();
   for (const line of ["They told you I was a warning.", "I'd call it an invitation."])
     voice.speak(line, { onlevel: (level, shape) => lilith.setLevel(level, shape) }, "everyday", true);
+});
+
+// ---------- Meet Lilith ----------
+meet = initMeet($("meetBtn"), {
+  onStart() {
+    if (state === "speaking" || state === "thinking") interrupt(); // stops her other voice
+    stopListening(); // so she doesn't hear herself
+    setState("idle");
+    if (!inCall) statusEl.textContent = beforeCall;
+    touch(true);
+    if (log.at(-1)?.text !== INTRO) {
+      log.push({ who: "her", text: INTRO });
+      if (inCall) history.push({ role: "assistant", content: INTRO }); // so "what did you mean?" makes sense
+    }
+    capYou.textContent = "";
+    const words = Object.assign(document.createElement("em"), { className: "intro", tabIndex: 0 });
+    words.append(withLink(INTRO));
+    capHer.replaceChildren(words);
+    const lips = setInterval(() => {
+      if (!meet.playing) return clearInterval(lips);
+      if (!meet.talking) return;
+      const t = performance.now() / 1000;
+      lilith.setLevel(0.1 + 0.3 * Math.abs(Math.sin(t * 9) * Math.sin(t * 2.3 + 1))); // gentle talking movement
+    }, 50);
+  },
+  onEnd() {
+    touch();
+    if (inCall && state === "idle" && micOn && canHear()) startListening();
+  },
+  onFail: (why) => note(why, 7000, true),
 });
 
 // Speak, Pause and Stop, beside her captions
