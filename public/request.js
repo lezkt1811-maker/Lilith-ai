@@ -1,7 +1,7 @@
 // Shared by server.js (Node) and claude.js (browser, GitHub Pages mode):
 // turns the call history into a Claude Messages API request.
 import { skyFacts } from "./sky.js";
-import { chartFacts } from "./chart.js";
+import { chartFacts, inHand } from "./chart.js";
 import { mindFacts } from "./mind.js";
 
 // Haiku: the fastest Claude model, so Lilith answers quickly on a live call.
@@ -40,7 +40,7 @@ export function buildMessages(history, snapshot) {
 }
 
 /** Full streaming request body for client.messages.stream(). */
-export function buildParams(messages, mind, { chart, room, model = DEFAULT_MODEL } = {}) {
+export function buildParams(messages, mind, { chart, sky, room, model = DEFAULT_MODEL } = {}) {
   const turns = messages.map((m) => (typeof m.content === "string" ? m : { role: m.role, content: m.content.find((c) => c.type === "text")?.text || "" }));
   const today = new Date().toLocaleDateString("en-US", {
     weekday: "long",
@@ -57,7 +57,7 @@ export function buildParams(messages, mind, { chart, room, model = DEFAULT_MODEL
     system: [
       // The big persona + astrology block is stable, so it is cached across turns.
       { type: "text", text: mind.persona, cache_control: { type: "ephemeral" } },
-      { type: "text", text: `Today's date is ${today}.${skyFacts(turns)}${chartFacts(chart)}${mindFacts(mind, turns, room, chart)}` },
+      { type: "text", text: `Today's date is ${today}.${skyFacts(turns)}${chartFacts(chart, sky)}${mindFacts(mind, turns, room, inHand(chart, sky, turns))}` },
     ],
     messages,
   };

@@ -25,8 +25,8 @@
       } catch {}
     })();
   </script>
-  <script type="importmap">{"imports":{"./app.js":"./app.js?v=9f307874","./banter.js":"./banter.js?v=9f307874","./chart.js":"./chart.js?v=9f307874","./claude.js":"./claude.js?v=9f307874","./config.js":"./config.js?v=9f307874","./ears.js":"./ears.js?v=9f307874","./fire.js":"./fire.js?v=9f307874","./lilith.js":"./lilith.js?v=9f307874","./lips.js":"./lips.js?v=9f307874","./mesh.js":"./mesh.js?v=9f307874","./mind.js":"./mind.js?v=9f307874","./request.js":"./request.js?v=9f307874","./rooms.js":"./rooms.js?v=9f307874","./safety.js":"./safety.js?v=9f307874","./say.js":"./say.js?v=9f307874","./sky.js":"./sky.js?v=9f307874","./sounds.js":"./sounds.js?v=9f307874","./studio.js":"./studio.js?v=9f307874","./voice-worker.js":"./voice-worker.js?v=9f307874","./voice.js":"./voice.js?v=9f307874"}}</script>
-  <link rel="stylesheet" href="style.css?v=93508013" />
+  <script type="importmap">{"imports":{"./app.js":"./app.js?v=52907817","./banter.js":"./banter.js?v=52907817","./chart.js":"./chart.js?v=52907817","./claude.js":"./claude.js?v=52907817","./config.js":"./config.js?v=52907817","./ears.js":"./ears.js?v=52907817","./fire.js":"./fire.js?v=52907817","./lilith.js":"./lilith.js?v=52907817","./lips.js":"./lips.js?v=52907817","./mesh.js":"./mesh.js?v=52907817","./mind.js":"./mind.js?v=52907817","./request.js":"./request.js?v=52907817","./rooms.js":"./rooms.js?v=52907817","./safety.js":"./safety.js?v=52907817","./say.js":"./say.js?v=52907817","./sky.js":"./sky.js?v=52907817","./sounds.js":"./sounds.js?v=52907817","./studio.js":"./studio.js?v=52907817","./voice-worker.js":"./voice-worker.js?v=52907817","./voice.js":"./voice.js?v=52907817"}}</script>
+  <link rel="stylesheet" href="style.css?v=88f9a35e" />
   <link rel="preload" as="image" href="lilith.webp?v=4cdb0a29" />
   <!-- open connections early so her first reply and voice start faster -->
   <link rel="preconnect" href="https://api.anthropic.com" crossorigin />
@@ -109,7 +109,7 @@
       <nav class="pills" aria-label="Explore">
         <button id="dailyBtn" class="wheel-btn" type="button">🕯️ Lilith's Fire</button>
         <button id="exploreBtn" class="wheel-btn" type="button">✦ Explore</button>
-        <button id="wheelBtn" class="wheel-btn" type="button">🔮 Read my wheel</button>
+        <button id="wheelBtn" class="wheel-btn" type="button">🔮 My wheel or sky now</button>
         <button id="bookBtn" class="wheel-btn" type="button">📖 Book</button>
         <button id="copyBtn" class="wheel-btn" type="button" hidden>📋 Copy chat</button>
       </nav>
@@ -222,15 +222,20 @@
   <!-- Her chart, from screenshots -->
   <dialog id="wheelDialog" class="key-dialog">
     <form method="dialog" id="wheelForm">
-      <h2>Show Lilith your wheel</h2>
-      <p>Add 2 screenshots from <a href="https://starchart13.com" target="_blank" rel="noopener">starchart13.com</a>: your planet list and your wheel. She reads the exact numbers from the list.</p>
+      <h2>Show Lilith a chart</h2>
+      <div class="kinds" role="group" aria-label="What should she read?">
+        <button type="button" class="kind" data-kind="birth" aria-pressed="true">🔮 My birth chart</button>
+        <button type="button" class="kind" data-kind="sky" aria-pressed="false">🌙 The sky right now</button>
+      </div>
+      <p id="wheelHow" data-kind="birth">Add 2 screenshots from <a href="https://starchart13.com" target="_blank" rel="noopener">starchart13.com</a>: your planet list and your wheel. She reads the exact numbers from the list.</p>
+      <p id="skyHow" data-kind="sky" hidden>On <a href="https://starchart13.com" target="_blank" rel="noopener">starchart13.com</a>, tap <strong>Show me the sky now</strong>. Then add 2 screenshots: the planet list and the wheel. She’ll tell you what the energy is like today.</p>
       <input id="wheelFiles" type="file" accept="image/*" multiple hidden />
       <div class="shots">
         <button type="button" class="shot" data-slot="0"><span>＋<br />Planet list</span></button>
         <button type="button" class="shot" data-slot="1"><span>＋<br />Wheel</span></button>
       </div>
       <p id="wheelNote" class="wheel-note" role="status" aria-live="polite"></p>
-      <p class="fine">Pictures are used once to read your chart and aren't saved.</p>
+      <p class="fine">Pictures are used once to read the planets and aren't saved.</p>
       <div class="key-actions">
         <button type="button" id="wheelForget" class="link" hidden>Forget my chart</button>
         <span class="spacer"></span>
@@ -240,6 +245,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=9f307874"></script>
+  <script type="module" src="app.js?v=52907817"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Lilith's free brain, on Cloudflare Workers. Visitors need no key.
 //   GET  /api/health  what she can do right now
-//   POST /api/chat    { history, snapshot?, chart? } -> streamed reply (SSE)
+//   POST /api/chat    { history, snapshot?, chart?, sky? } -> streamed reply (SSE)
 //   POST /api/chart   { images: [jpeg data URLs] } -> { chart }   (reads StarChart13 screenshots)
 //   POST /api/stt     recorded audio -> { text }        (hears people in Brave, Firefox...)
 //
@@ -13,7 +13,7 @@
 // Variables and Secrets. Never put it in this file.
 import { MIND_FILES, careFor, makeMind, mindFacts, needsThought } from "../public/mind.js";
 import { skyFacts } from "../public/sky.js";
-import { chartFacts, parseRows } from "../public/chart.js";
+import { chartFacts, inHand, parseRows } from "../public/chart.js";
 
 const FIRST_WORD_MS = 2500; // if a model says nothing for this long, the next free model answers
 const LAST_WORD_MS = 6000; // the last one left gets longer
@@ -137,7 +137,7 @@ async function chat(request, env, cors, json) {
   const room = body.room && typeof body.room === "object" ? { id: String(body.room.id || ""), n: Number(body.room.n) || 0, humor: Number(body.room.humor) || 0 } : null;
   const her = await loadMind();
   const noted = needsThought(turns) && !!her.guide.note;
-  const system = `${her.persona}\n\nToday's date is ${today}.${skyFacts(turns)}${chartFacts(body.chart)}${mindFacts(her, turns, room, body.chart)}${frame ? "" : "\nThere is no camera frame: you can't see the caller, their clothes or their room, so don't mention them."}${noted ? `\n\n${her.guide.note}` : ""}`;
+  const system = `${her.persona}\n\nToday's date is ${today}.${skyFacts(turns)}${chartFacts(body.chart, body.sky)}${mindFacts(her, turns, room, inHand(body.chart, body.sky, turns))}${frame ? "" : "\nThere is no camera frame: you can't see the caller, their clothes or their room, so don't mention them."}${noted ? `\n\n${her.guide.note}` : ""}`;
 
   const { readable, writable } = new TransformStream();
   const out = writable.getWriter();
