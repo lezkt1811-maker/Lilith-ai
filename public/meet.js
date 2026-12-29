@@ -4,12 +4,11 @@
 export const INTRO =
   "Hi, I'm Lilith. I'm here to walk you through your StarChart13 readings from starchart13.com, break down your placements, and help you explore your chart without any fluff. Unlike standard 12-sign astrology, this system uses the full 13-sign wheel and 13 houses—restoring the complete sky and the 13th slice so your chart reflects real astronomical alignment. Whenever you're ready, ask me a question to dive in.";
 
-// ---------- HER RECORDED VOICE (optional) ----------
-// To use a recording instead of the phone's voice:
-//   1. put the file at public/lilith-intro.mp3
-//   2. change the next line to: const RECORDING = "./lilith-intro.mp3";
-// Nothing else changes. If the recording can't play, the phone's voice reads it instead.
-const RECORDING = "";
+// ---------- HER RECORDED VOICE ----------
+// She says it in her own voice, "Lilith 4", from public/lilith-intro.mp3. To change it, replace that file.
+// If INTRO changes, record it again. To use the phone's voice instead: const RECORDING = "";
+// If the recording can't play, the phone's voice reads it.
+const RECORDING = "./lilith-intro.mp3";
 
 /** The intro, with starchart13.com as a link you can tap. */
 export function withLink(text) {
