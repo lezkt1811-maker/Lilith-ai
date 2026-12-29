@@ -11,7 +11,7 @@
 //
 // GEMINI_API_KEY is a secret: Cloudflare -> Workers -> lilith-ai -> Settings ->
 // Variables and Secrets. Never put it in this file.
-import { MIND_FILES, makeMind, mindFacts, needsThought } from "../public/mind.js";
+import { MIND_FILES, careFor, makeMind, mindFacts, needsThought } from "../public/mind.js";
 import { skyFacts } from "../public/sky.js";
 import { chartFacts, parseRows } from "../public/chart.js";
 
@@ -24,6 +24,7 @@ const LITE_2 = ["gemini-3.1-flash-lite", "minimal"];
 const FLASH = ["gemini-3.8-flash", "low"];
 // A stalled request is asked again first: the fast model nearly always answers the second time.
 const THINKING = [LITE, LITE, LITE_2, FLASH];
+const CAREFUL = [LITE, LITE_2];
 const HEARING = [LITE, LITE, LITE_2];
 const READING = [LITE, LITE, FLASH];
 const RESTING = {
@@ -142,6 +143,8 @@ async function chat(request, env, cors, json) {
   const out = writable.getWriter();
   const enc = new TextEncoder();
   let said = false;
+  let whole = false; // Google said it had finished
+  const care = careFor(turns);
   const send = (event, data) => out.write(enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
   // On someone's own life she sorts fact from guess in a private note first. It's taken out here.
   let held = noted ? "" : null;
@@ -160,11 +163,12 @@ async function chat(request, env, cors, json) {
   };
 
   (async () => {
-    const models = ready(THINKING);
+    // When someone may be in danger: one try and one backup, then the page says its saved safety message.
+    const models = care ? ready(CAREFUL).slice(0, 2) : ready(THINKING);
     for (const [i, [model, level]] of models.entries()) {
       if (spent(model)) continue;
       try {
-        await askGemini(env, model, level, system, turns, frame, onText, i === models.length - 1 ? LAST_WORD_MS : FIRST_WORD_MS);
+        whole = await askGemini(env, model, level, system, turns, frame, onText, !care && i === models.length - 1 ? LAST_WORD_MS : FIRST_WORD_MS, care);
       } catch (err) {
         if (noted && !said) held = ""; // the next model starts its own note
         if (!said) rest(model, err); // once she has started, it's the caller interrupting: nobody's fault
@@ -174,7 +178,7 @@ async function chat(request, env, cors, json) {
         break; // keep what she said
       }
     }
-    if (said) await send("done", {});
+    if (said) await send("done", { whole });
     else await send("error", { message: whyNot(THINKING) });
   })()
     .catch(() => {}) // the caller interrupted or hung up
@@ -183,7 +187,7 @@ async function chat(request, env, cors, json) {
   return new Response(readable, { headers: { ...cors, "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform" } });
 }
 
-async function askGemini(env, model, thinkingLevel, system, turns, frame, onText, patience) {
+async function askGemini(env, model, thinkingLevel, system, turns, frame, onText, patience, care) {
   const contents = turns.map((t) => ({ role: t.role === "user" ? "user" : "model", parts: [{ text: t.content }] }));
   if (frame) contents.at(-1).parts.unshift({ inlineData: { mimeType: "image/jpeg", data: frame } }, { text: "(Live camera frame of the caller.)" });
   const began = Date.now();
@@ -204,6 +208,7 @@ async function askGemini(env, model, thinkingLevel, system, turns, frame, onText
     throw await googleError(res);
   }
   let first = true;
+  let finish = "";
   await readEvents(res.body, async (d) => {
     const c = d.candidates?.[0];
     const text = (c?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
@@ -213,10 +218,13 @@ async function askGemini(env, model, thinkingLevel, system, turns, frame, onText
       clearTimeout(timer);
       await onText(text);
     }
+    if (c?.finishReason) finish = c.finishReason;
     if (d.promptFeedback?.blockReason || c?.finishReason === "SAFETY") {
+      if (care) throw new Error("blocked"); // never a joke here: the page has a saved message
       await onText(" No. I've said that word to angels, so don't take it personally. Ask me something else.");
     }
   });
+  return finish === "STOP";
 }
 
 /** One whole answer to a question about pictures or sound. */
