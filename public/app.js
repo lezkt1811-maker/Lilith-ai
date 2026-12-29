@@ -1,6 +1,7 @@
 import { Lilith } from "./lilith.js";
 import { CloudEars } from "./ears.js";
 import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey, KeyError, serverInfo, serverUrl, warmup } from "./claude.js";
+import { isSkyNow } from "./chart.js";
 import { fixHeard, sayable, dropTags, pauseFor } from "./say.js";
 import { careFor, lifeFor, provokes, remembers } from "./mind.js";
 import { careReply } from "./safety.js";
@@ -42,6 +43,7 @@ let ccOn = true;
 let state = "idle";
 let history = [];
 let chart = null; // the placements read from her screenshots; kept only while the page is open
+let sky = null; // where the planets are right now, read the same way
 let room = null; // where in Explore the conversation started: { id, n }
 let log = []; // what was said, for "Our conversation"
 let timerId = null;
@@ -555,7 +557,7 @@ async function answerCarefully(kind, ctrl) {
   const answer = await careReply(kind, {
     again: savedSaid[kind],
     signal: ctrl.signal,
-    ask: (signal, onText) => streamReply({ history, snapshot: snapshot(), chart, room, signal, onText }),
+    ask: (signal, onText) => streamReply({ history, snapshot: snapshot(), chart, sky, room, signal, onText }),
   });
   if (!answer || abortCtrl !== ctrl) return; // interrupted
   const words = answer.saved || [answer.text];
@@ -631,6 +633,7 @@ async function sendUserMessage(text) {
       history,
       snapshot: snapshot(),
       chart,
+      sky,
       room: banter.on ? { ...room, humor: heavy() ? 9 : banter.level } : room,
       signal: ctrl.signal,
       onText: (data) => {
@@ -971,8 +974,14 @@ $("calmMode").addEventListener("change", (e) => {
 });
 applyCalm();
 
-// ---------- reading her wheel from screenshots ----------
-const CHART_MESSAGE = "Here's my chart! What do you see?";
+// ---------- reading her wheel, or today's sky, from screenshots ----------
+const WHEEL_BUTTON = $("wheelBtn").textContent;
+const KINDS = {
+  birth: { say: "Here's my chart! What do you see?", go: "Read my chart", forget: "Forget my chart", wait: "Reading your chart… this takes a few seconds.", done: "🔮 Wheel loaded ✓" },
+  sky: { say: "Here's the sky right now! What energy do you see?", go: "Read the sky", forget: "Forget the sky", wait: "Reading the sky… this takes a few seconds.", done: "🌙 Sky loaded ✓" },
+};
+let kind = "birth";
+let shotsRead = false; // these pictures have been read already, so the other choice starts empty
 const shots = [null, null]; // { url (small picture for the dialog), images (what gets read) }
 let slot = 0;
 let readingChart = 0; // counts attempts, so a cancelled one is ignored when it comes back
@@ -987,7 +996,12 @@ function drawShots() {
     else b.innerHTML = `<span>＋<br>${what}</span>`;
   });
   $("wheelGo").disabled = !shots.some(Boolean);
-  $("wheelForget").hidden = !chart;
+  $("wheelForget").hidden = !(kind === "sky" ? sky : chart);
+  $("wheelForget").textContent = KINDS[kind].forget;
+  $("wheelGo").textContent = KINDS[kind].go;
+  document.querySelectorAll(".kind").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.kind === kind)));
+  $("wheelHow").hidden = kind !== "birth";
+  $("skyHow").hidden = kind !== "sky";
 }
 
 /** Tall screenshots are read as two overlapping halves: the small print stays sharp and it's faster. */
@@ -1019,6 +1033,17 @@ $("wheelBtn").addEventListener("click", () => {
   drawShots();
   $("wheelDialog").showModal();
 });
+document.querySelectorAll(".kind").forEach((b) =>
+  b.addEventListener("click", () => {
+    if (kind === b.dataset.kind) return;
+    kind = b.dataset.kind;
+    readingChart++; // a reading of the other kind is cancelled
+    if (shotsRead) shots.fill(null);
+    shotsRead = false;
+    $("wheelNote").textContent = "";
+    drawShots();
+  }),
+);
 document.querySelectorAll(".shot").forEach((b, i) =>
   b.addEventListener("click", () => {
     slot = i;
@@ -1032,6 +1057,7 @@ $("wheelFiles").addEventListener("change", async (e) => {
     const loaded = await Promise.all(files.map(loadShot));
     if (loaded.length === 2) [shots[0], shots[1]] = loaded;
     else if (loaded.length) shots[slot] = loaded[0];
+    if (loaded.length) shotsRead = false;
     $("wheelNote").textContent = "";
   } catch {
     $("wheelNote").textContent = "That picture wouldn't open. Try another screenshot.";
@@ -1044,15 +1070,19 @@ $("wheelForm").addEventListener("submit", async (e) => {
   voice.unlock(); // we're inside the tap, so she may speak when the chart is ready
   const attempt = ++readingChart;
   $("wheelGo").disabled = true;
-  $("wheelNote").textContent = "Reading your chart… this takes a few seconds.";
+  const asked = kind;
+  $("wheelNote").textContent = KINDS[asked].wait;
   try {
     const found = await readChart(shots.filter(Boolean).flatMap((s) => s.images));
     if (attempt !== readingChart) return;
-    chart = found;
-    $("wheelBtn").textContent = "🔮 Wheel loaded ✓";
+    if (asked === "sky" && !isSkyNow(found)) throw new Error("Those planets aren't from today. For a birth chart, tap My birth chart above. For today, tap Show me the sky now on StarChart13 and take new screenshots.");
+    if (asked === "sky") sky = found;
+    else chart = found;
+    shotsRead = true;
+    $("wheelBtn").textContent = KINDS[asked].done;
     $("wheelDialog").close();
-    if (inCall) sendUserMessage(CHART_MESSAGE);
-    else startCall({ first: CHART_MESSAGE });
+    if (inCall) sendUserMessage(KINDS[asked].say);
+    else startCall({ first: KINDS[asked].say });
   } catch (err) {
     if (attempt !== readingChart) return;
     $("wheelNote").textContent = err.message;
@@ -1061,9 +1091,10 @@ $("wheelForm").addEventListener("submit", async (e) => {
 });
 $("wheelCancel").addEventListener("click", () => $("wheelDialog").close());
 $("wheelForget").addEventListener("click", () => {
-  chart = null;
+  if (kind === "sky") sky = null;
+  else chart = null;
   shots.fill(null);
-  $("wheelBtn").textContent = "🔮 Read my wheel";
+  $("wheelBtn").textContent = chart ? KINDS.birth.done : sky ? KINDS.sky.done : WHEEL_BUTTON;
   $("wheelDialog").close();
 });
 $("wheelDialog").addEventListener("close", () => {

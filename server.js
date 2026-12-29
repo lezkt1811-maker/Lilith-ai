@@ -38,7 +38,7 @@ app.post("/api/chat", async (req, res) => {
   });
   const send = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 
-  const stream = client.messages.stream(buildParams(messages, mind, { chart: req.body?.chart, room: req.body?.room, model: MODEL }));
+  const stream = client.messages.stream(buildParams(messages, mind, { chart: req.body?.chart, sky: req.body?.sky, room: req.body?.room, model: MODEL }));
 
   let aborted = false;
   res.on("close", () => {

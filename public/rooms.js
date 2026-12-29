@@ -210,7 +210,7 @@ export function initRooms({ dialog, loadMind, begin, sendLetter, readAloud, getL
         p(b.note),
         link(site.chartUrl, site.chartButton),
         link(site.readingUrl, site.readingButton, "big second"),
-        p("Already have your chart? Close this and tap Read my wheel. She’ll go through it with you, free."),
+        p("Already have your chart? Close this and tap My wheel or sky now. She can read your birth chart, or the energy in the sky today, free."),
       ]);
     },
     log() {

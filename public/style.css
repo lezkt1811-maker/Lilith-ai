@@ -89,6 +89,13 @@ body {
   background: #140805d9; color: #fff; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap;
 }
 .wheel-btn:focus-visible, .shot:focus-visible { outline: 2px solid var(--neon-teal); outline-offset: 3px; }
+.kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.kind {
+  min-height: 48px; padding: 6px 8px; border-radius: 12px; border: 1px solid #a0603f; cursor: pointer;
+  background: #140805; color: var(--text); font: inherit; font-size: 15px; font-weight: 700; line-height: 1.25;
+}
+.kind[aria-pressed="true"] { border: 2px solid var(--neon-teal); color: #fff; }
+.kind:focus-visible { outline: 2px solid var(--neon-teal); outline-offset: 3px; }
 .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
 .shot {
   height: 170px; padding: 0; overflow: hidden; border-radius: 12px; border: 2px dashed #a0603f; cursor: pointer;

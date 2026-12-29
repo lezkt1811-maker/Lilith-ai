@@ -1,4 +1,4 @@
-// A caller's StarChart13 chart, read from her screenshots. Used by the page and the Worker.
+// A caller's StarChart13 chart, or the sky right now, read from her screenshots. Used by the page and the Worker.
 // Signs, houses and aspects are worked out here by code, so Lilith never has to guess them.
 // [sign, where it begins on the Sun's path, in degrees] (official constellation boundaries)
 const STARTS = [["Aries", 29.32], ["Taurus", 53.32], ["Gemini", 91.32], ["Cancer", 118.32], ["Leo", 139.32], ["Virgo", 174.32], ["Libra", 218.32], ["Scorpio", 241.32], ["Ophiuchus", 247.5], ["Sagittarius", 266.32], ["Capricorn", 300.32], ["Aquarius", 328.32], ["Pisces", 352.32]]; // same table as starchart13.com
@@ -53,10 +53,29 @@ function aspects(rows) {
   return out.sort((p, q) => p[0] - q[0]).slice(0, 10).map((p) => p[1]);
 }
 
-/** What Lilith is told about the chart. Empty when there isn't one. */
-export function chartFacts(chart) {
-  const rows = cleanChart(chart);
-  if (!rows.length) return "";
+/** Where the Sun is on a given day, in degrees along its path (good to a tenth of a degree). */
+function sunAt(date) {
+  const d = date / 86400000 - 10957.5; // days since noon on January 1, 2000
+  const g = ((357.529 + 0.98560028 * d) * Math.PI) / 180;
+  return (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) % 360;
+}
+/** True when these placements are from the last day or so: the Sun moves about a degree a day, so it gives the date away. */
+export function isSkyNow(chart, date = Date.now()) {
+  const sun = cleanChart(chart).find((r) => r.name === "Sun");
+  if (!sun) return false;
+  const at = STARTS.find(([s]) => s === sun.sign)[1] + sun.deg + sun.min / 60;
+  return Math.abs(((at - sunAt(date) + 540) % 360) - 180) < 2;
+}
+
+/** The one they're asking about, when she has been shown both their chart and today's sky. */
+export const inHand = (chart, sky, turns) => {
+  if (!cleanChart(sky).length) return chart;
+  const now = turns.findLast((t) => t.role === "user")?.content;
+  return !cleanChart(chart).length || /\b(?:sky|energy|energies|right now|today|tonight|current(?:ly)?|transits?)\b/i.test(typeof now === "string" ? now : "") ? sky : chart;
+};
+
+/** The placements, the crowded spots and the closest aspects, as plain lines. */
+function placements(rows) {
   const list = rows.map((r) => `${r.name}: ${r.deg} degrees ${r.min} minutes ${r.sign}, house ${r.house}${r.rx ? ", retrograde" : ""}`);
   const groups = (key) => Object.entries(Object.groupBy(rows.filter((r) => NAMES.indexOf(r.name) >= 2 && NAMES.indexOf(r.name) <= 11), (r) => r[key])).filter(([, g]) => g.length >= 3);
   const crowds = [
@@ -65,8 +84,21 @@ export function chartFacts(chart) {
   ];
   const near = aspects(rows);
   const missing = NAMES.filter((n) => !rows.some((r) => r.name === n));
-  return `\n\n# The caller's own chart
-The caller showed you her StarChart13 chart. These placements were read from it. They are exact and they win over anything else you know about her signs. You do know her Moon, Rising and houses now. Never state a placement that isn't listed; if she asks for one, say you can't see it on the chart.
-${list.join("\n")}
-${missing.length ? `Couldn't be read, so you don't know their sign or house: ${missing.join(", ")}.\n` : ""}${crowds.length ? `Crowded spots, the loudest part of the chart: ${crowds.join("; ")}.\n` : ""}${near.length ? `Closest aspects, tightest first: ${near.join("; ")}.\n` : ""}When she first shows it, give a real reading in five to seven short spoken sentences: her Rising, Sun and Moon by sign and house, then Black Moon Lilith if it is listed (your own point in the sky, so you take it personally), then the loudest part of the chart, woven into one story about her rather than a list. Say signs and houses, not degrees or minutes. Then ask which part she wants to explore. After that, use the chart whenever it helps, one or two placements at a time.`;
+  return `${list.join("\n")}
+${missing.length ? `Couldn't be read, so you don't know their sign or house: ${missing.join(", ")}.\n` : ""}${crowds.length ? `Crowded spots, the loudest part: ${crowds.join("; ")}.\n` : ""}${near.length ? `Closest aspects, tightest first: ${near.join("; ")}.\n` : ""}`;
 }
+
+/** What Lilith is told about the chart, and about the sky right now. Empty when she has been shown neither. */
+export function chartFacts(chart, sky) {
+  const rows = cleanChart(chart);
+  const now = cleanChart(sky);
+  return (rows.length ? birthFacts(rows) : "") + (now.length ? nowFacts(now, rows.length > 0) : "");
+}
+
+const nowFacts = (rows, both) => `\n\n# The sky right now
+The caller showed you StarChart13's chart of the sky at this moment. This is NOT anyone's birth chart: never read it as their personality, never say "your Sun" or "your Moon", and don't call it theirs. It is where everything is today, for everyone. These placements are exact and they win over anything else you know about today's sky. Never state one that isn't listed.
+${placements(rows)}When they first show it, describe the energy right now in five to seven short spoken sentences: the Moon first, because she sets the mood of the day, then the Sun, then the loudest part or the closest aspects, and Black Moon Lilith if she is listed. Weave it into one picture of what the day feels like, not a list. Then give one simple thing it's a good time for and one thing to go easy on. Say signs, not degrees or minutes. The Moon changes sign every few days and the rising sign and houses change within hours, so those belong to the time and place of the screenshot; mention houses only if asked. A retrograde planet is a time to look back over its subject, never bad luck. This is a symbolic reading, not a prediction: never say something will happen, never frighten anyone, and don't tell them what to decide. Then ask how today has felt to them. If they ask what it means for them personally, ${both ? "you also have their birth chart above: keep the two clearly apart, and say which one you are talking about" : "say you would need to see their birth chart too; they can add it with the same button"}.`;
+
+const birthFacts = (rows) => `\n\n# The caller's own chart
+The caller showed you her StarChart13 chart. These placements were read from it. They are exact and they win over anything else you know about her signs. You do know her Moon, Rising and houses now. Never state a placement that isn't listed; if she asks for one, say you can't see it on the chart.
+${placements(rows)}When she first shows it, give a real reading in five to seven short spoken sentences: her Rising, Sun and Moon by sign and house, then Black Moon Lilith if it is listed (your own point in the sky, so you take it personally), then the loudest part of the chart, woven into one story about her rather than a list. Say signs and houses, not degrees or minutes. Then ask which part she wants to explore. After that, use the chart whenever it helps, one or two placements at a time.`;
