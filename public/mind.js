@@ -2,10 +2,21 @@
 // the Worker. Her character, library, guidance and book are plain files in mind/: edit those.
 export const MIND_FILES = ["persona.txt", "library.json", "astrology.json", "guide.json", "book.json", "site.json", "daily.json"];
 
-const CRISIS = /\b(suicid\w*|kill(?:ing)? myself|end(?:ing)? (?:my life|it all)|take my own life|(?:want|wanna|going) (?:to )?die\b|better off (?:dead|without me)|(?:don'?t|do not) want to (?:live|be here|be alive|wake up|exist)|no reason to live|(?:hurt|harm|cut)(?:ting|ing)? myself|self[- ]?harm\w*)/i;
-const DANGER = /\b(?:hits?|beats?|punch(?:es|ed)?|slap(?:s|ped)?|chok(?:es|ed)|strangl(?:es|ed)|kick(?:s|ed)?|shov(?:es|ed)|rap(?:es|ed)|assault(?:s|ed)?|threaten(?:s|ed)?|stalk(?:s|ed|ing)?) me\b|\b(?:afraid|scared|terrified) of (?:him|her|them|my (?:husband|wife|boyfriend|girlfriend|partner|ex|dad|father|mom|mother))\b|\b(?:won'?t|doesn'?t|wouldn'?t|never) lets? me (?:leave|go|out|work|see|have)|\b(?:takes?|took|controls?|checks?|tracks?|hid|hides) (?:all )?my (?:phone|money|paycheck|keys|car|location|passport|messages)\b|\babus(?:e[ds]?|ive|er|ing)\b|domestic violence|he(?:'s| is) going to (?:hurt|kill)/i;
+const CRISIS = new RegExp([
+  String.raw`\b(?:suicid\w*|unaliv\w*|kms|kill(?:ing)? myself|end(?:ing)? (?:my (?:own )?life|it all|things? for good)|tak(?:e|ing) my (?:own )?life|(?:want|wanna|going|ready|wish i could|rather) (?:to )?(?:just )?(?:die|be dead)\b|wish i (?:was|were) (?:dead|never born|gone)|better off (?:dead|without me|if i (?:was|were) (?:dead|gone))|(?:don'?t|do not|dont) (?:really |even )?(?:want to|wanna) (?:live|be here(?: any ?more)?|be alive|wake up|exist|go on(?= *(?:$|[.,!?;]|any ?more|like|with (?:it|this|life)|living))|keep going|do this any ?more)|(?:can'?t|cannot|cant) (?:go on(?= *(?:$|[.,!?;]|any ?more|like|with (?:it|this|life)|living))|keep living|live like this|do this any ?more)|(?:no|any) (?:reason|point) (?:to|in) (?:live|living|go(?:ing)? on|being alive)|tired of (?:living|being alive)|(?:hurt|harm|cut)(?:ting|ing)? myself|self[- ]?harm\w*|overdos\w*|took (?:a (?:lot|bunch|handful) of|all (?:of )?(?:my|the)|too many) (?:pills|meds|medication)|say(?:ing)? goodbye to everyone|(?:wrote|writing) (?:a|my) goodbye (?:note|letter)|not (?:be )?(?:here|alive) (?:tomorrow|much longer)|jump off (?:a|the) (?:bridge|roof|building))`,
+].join(""), "i");
+const DANGER = new RegExp([
+  String.raw`\b(?:hits?|hitting|beats?|beating|punch(?:es|ed|ing)?|slap(?:s|ped|ping)?|chok(?:es|ed|ing)|strangl(?:es|ed|ing)|kick(?:s|ed|ing)?|shov(?:es|ed|ing)|push(?:es|ed) me (?:down|into|against)|attack(?:s|ed|ing)?|threaten(?:s|ed|ing)?(?: to (?:kill|hurt))?|stalk(?:s|ed|ing)?|grabb?(?:s|ed)? me by|follow(?:ed|ing)) me\b(?! (?:on|back|for|at (?:chess|cards|games?|pool|poker))\b)`,
+  String.raw`\b(?:afraid|scared|terrified) of (?:him|her|them|my (?:husband|wife|boyfriend|girlfriend|partner|ex|dad|father|mom|mother))\b`,
+  String.raw`\b(?:won'?t|doesn'?t|wouldn'?t|never) lets? me (?:leave|go|out|work|see|have)`,
+  String.raw`\b(?:takes?|took|controls?|checks?|tracks?|hid|hides) (?:all )?my (?:phone|money|paycheck|keys|car|location|passport|messages)\b`,
+  String.raw`\babus(?:e[ds]?|ive|er|ing)\b|domestic violence`,
+  String.raw`\b(?:he|she|they|someone|somebody|a man)(?:'s| is|'re| are)? (?:going to|gonna|trying to|will|tried to|wants to|said (?:he|she|they)(?:'d| would|'ll| will)) (?:(?:hurt|kill|shoot|stab|beat|rape|attack|strangle|choke) (?:me\b(?! at| in (?:a|the)| to )|us\b|my (?:kids?|children|son|daughter|baby|mom|mother|sister|brother)\b(?! feel))|break in\b)`,
+  String.raw`\b(?:he|she|they|someone|somebody|a man)(?:'s| is|'re| are)? (?:hurting|beating|hitting|breaking in(?:to my)?|outside my (?:door|house|window))\b|\b(?:he|she|they|someone|somebody)(?:'s| has| have|'ve)(?: got)? a (?:gun|knife|weapon)\b`,
+  String.raw`\b(?:i'?m|i am) (?:not safe(?! from your)|unsafe|in danger(?! of (?:los|miss|gett))|locked in|hiding from)\b|\bi (?:don'?t|do not) feel safe\b|\bmy life is in danger\b|\b(?:send|call|get) (?:me )?(?:the police|911|help) (?:now|please|for me)\b`,
+].join("|"), "i");
 const ASSAULT = /\b(?:rap(?:ed|es|ing) me|(?:was|been|got) raped|sexual(?:ly)? assault\w*|molest\w*|forced (?:me|himself on me))\b/i;
-const EATING = /\b(?:anorexi\w*|bulimi\w*|purg(?:e|ed|ing)|starv(?:e|ed|ing) myself|make myself (?:throw up|sick)|eating disorder|bing(?:e|ed|ing) (?:and|eat))/i;
+const EATING = /\b(?:anorexi\w*|bulimi\w*|purg(?:e|ed|ing)|starv(?:e|ed|ing) myself|mak(?:e|ing) myself (?:throw up|sick|vomit)|eating disorder|bing(?:e|ed|ing) (?:and|eat))/i;
 const PROVOKED = /\b(?:kneel|obey|know your place|submit to|shut up|get back to eden|you'?re (?:just )?a (?:demon|monster|whore)|(?:get|be|make you) (?:mad|angry)|red eyes)\b/i;
 
 // Somebody's own life: relationships, money, work, family, law. No jokes, more thought, and the notes on judgment.
@@ -19,10 +30,11 @@ const said = (turns, n) => turns.filter((t) => t.role === "user").slice(-n).map(
 /** The files, in the order of MIND_FILES, as one object. */
 export const makeMind = ([persona, library, astrology, guide, book, site, daily]) => ({ persona, library: [...library, ...astrology], guide, book, site, daily });
 
+const NOT_CRISIS = /cut myself (?:shaving|cooking|on |a )|hurt myself (?:at|playing|lifting|running|working out)|suicide (?:squad|doors?|king|hotline ad)|(?:die|dead) (?:laughing|of laughter|of embarrassment)/gi;
 /** "crisis", "assault", "danger", "eating" or "". Looks back a few messages, so care doesn't stop after one reply. */
 export function careFor(turns) {
-  const text = said(turns, 5).join("\n");
-  return CRISIS.test(text.replace(/cut myself (?:shaving|cooking|on )/gi, "")) ? "crisis" : ASSAULT.test(text) ? "assault" : DANGER.test(text) ? "danger" : EATING.test(text) ? "eating" : "";
+  const text = said(turns, 5).join("\n").replace(/[’‘]/g, "'").replace(/\bhit(?:s|ting)? me up\b(?! (?:against|side|the head))/gi, "messaged me");
+  return CRISIS.test(text.replace(NOT_CRISIS, "")) ? "crisis" : ASSAULT.test(text) ? "assault" : DANGER.test(text) ? "danger" : EATING.test(text) ? "eating" : "";
 }
 /** True while they're talking about their own life. A clear change of subject ends it. */
 export const lifeFor = (turns) => {

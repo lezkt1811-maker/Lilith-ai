@@ -29,13 +29,23 @@ function year(y) {
   return `${small(a)} ${b === 0 ? "hundred" : b < 10 ? "oh " + ONES[b] : small(b)}`;
 }
 
+/** Help lines are read one number at a time: "nine eight eight". */
+const digits = (n) => [...n].map((d) => ONES[d]).join(" ");
+const PHONES = [
+  [/\b1-866-662-1235\b/g, () => "one, eight sixty-six, six sixty-two, one two three five"], // so many sixes: read one by one, she says too many
+  [/\b1-(\d{3})-(\d{3})-(\d{4})\b/g, (_, a, b, c) => `one, ${[a, b, c].map(digits).join(", ")}`],
+  [/\b88788\b/g, () => "eight eight, seven eight eight"],
+  [/(?<![\d$.,:-])\b(988|911)\b(?![\d%:-]|[.,]\d)/g, (_, n) => digits(n)],
+  [/\bfindahelpline\.com\b/gi, () => "find a helpline dot com"],
+];
+
 /** Removes the stage directions she writes for her face, such as [fire] and [mad]. They're never said or shown. */
 export const dropTags = (text) => text.replace(/\[[^\]\d\n]{0,12}\][ \t]*/g, "");
 
 /** The words exactly as her voice should say them. */
 export function sayable(text) {
   text = dropTags(text);
-  for (const [from, to] of SAY) text = text.replace(from, to);
+  for (const [from, to] of [...SAY, ...PHONES]) text = text.replace(from, to);
   return text
     .replace(/(?<![\d$.,:])\b(1[1-9]\d\d|20\d\d)\b(?![\d%]|[,.:]\d)/g, (_, y) => year(Number(y)))
     .replace(/\b(\d{1,2})(?:st|nd|rd|th)\b/gi, (_, n) => ordinal(Number(n)))

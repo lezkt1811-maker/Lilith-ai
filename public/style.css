@@ -329,6 +329,13 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 .care[hidden] { display: none; }
 .care p { margin: 0 40px 10px 0; font-size: 15.5px; line-height: 1.4; }
 .care a { display: inline-block; margin: 0 6px 6px 0; padding: 11px 14px; border-radius: 999px; background: #7d1410; color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; }
+.care p span { display: block; }
+/* her saved safety message, in full: the numbers come first, and there's room to read it */
+.care.whole:not([hidden]) { display: flex; flex-direction: column; }
+.care.whole #careLinks { order: -1; margin: 0 38px 4px 0; }
+.care.whole p { margin: 0; font-size: 15px; line-height: 1.32; }
+.care.whole p span + span { margin-top: 7px; }
+.panel:has(> .care.whole:not([hidden])) { max-height: 88dvh; }
 .care button { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; color: #2a120a; font-size: 18px; cursor: pointer; }
 /* keep captions readable while she burns */
 .captions p:not(:empty) { text-shadow: 0 1px 3px #000, 0 0 10px #000; }
