@@ -21,6 +21,13 @@ const F = {
   chamber: { x: 298, candles: [[34, 610], [86, 555], [140, 525], [192, 570]], moon: [918, 428] }, // x: how much further left the room starts
   pivotY: 1200, // her head sways around this point (the chest)
   crown: { x: 531, y: 215, r: 62 }, // the crescent moon
+  // its outline, tip to tip: the outer edge from left to right, then the inner edge back
+  moon: {
+    box: { x: 436, y: 102, w: 200, h: 190 },
+    outer: [[479.5, 113], [465, 125.5], [455, 142.5], [450.25, 165], [451, 180], [452, 195], [451, 210], [454, 230], [465, 250], [482.5, 266.25], [505, 277], [530, 282], [555, 280.75], [580, 272.5], [600, 257.5], [615, 235], [622, 210], [623.75, 185], [621.25, 162.5], [611.25, 143.75], [597.5, 127.5], [577.5, 113]],
+    inner: [[592.5, 130], [603.75, 147.5], [610, 167.5], [609.5, 187.5], [602.5, 207.5], [590, 223.75], [572.5, 237.5], [555, 245], [532.5, 247.5], [512.5, 243.75], [492.5, 233.75], [476.25, 220], [463.75, 202.5], [457, 182.5], [455, 165], [457.5, 145], [466.25, 128.75]],
+    glints: [[455.5, 158], [614, 160], [598, 128], [540, 270], [488, 252], [596, 226], [470, 122]], // where the metal catches the light
+  },
   fire: { x: 108, y: 780, r: 150 },
   // Where her hair drifts: below the horns, around (never over) her face, neck and chest.
   hairWave: { from: 440, full: 540, fade: 1050, to: 1400, face: { x: 538, y: 470, rx: 128, ry: 170 }, body: { x: 538, half: 118, from: 520, to: 610 } },
@@ -46,6 +53,8 @@ const F = {
   // The line between her lips isn't straight: [x, y] along it.
   lipLine: [[411, 555.1], [478.6, 555.1], [495.4, 559], [514.9, 560.3], [538.3, 560.3], [561.7, 560.3], [579.9, 558.4], [595.4, 555.8], [663, 555.8]],
 };
+const MOON = 1.5; // the crescent is prepared a little larger than it's painted, so it stays crisp
+const makeBeam = (l, w, h) => (l.moonBeam ||= makeCanvas(w, h));
 /** Where a point measured on the small face is in the painting. */
 const inPainting = ([x, y]) => [F.zoom.x + (x - F.zoom.x) * F.zoom.by, F.zoom.y + (y - F.zoom.y) * F.zoom.by];
 /** Lets a drawing made for the small face land on the enlarged one. */
@@ -229,6 +238,118 @@ export class Lilith {
     }
     hm.putImageData(data, 0, 0);
     this.waveLayer = makeCanvas(hw, hh);
+    this.castMoon();
+  }
+
+  /** Her crescent crown again, in bright gold: the painted metal with all its engraving, only its colour is new. */
+  castMoon() {
+    const { box, outer, inner } = F.moon;
+    const w = box.w * MOON;
+    const h = box.h * MOON;
+    this.moonGold = makeCanvas(w, h);
+    this.moonLight = makeCanvas(w, h);
+    const g = this.moonGold.getContext("2d");
+    g.drawImage(this.img, box.x, box.y, box.w, box.h, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h);
+    for (let i = 0; i < d.data.length; i += 4) {
+      const light = Math.min(1, (d.data[i] * 0.5 + d.data[i + 1] * 0.4 + d.data[i + 2] * 0.1) / 150);
+      const k = light ** 0.8;
+      d.data[i] = 70 + 185 * Math.min(1, k * 1.15);
+      d.data[i + 1] = 28 + 190 * k;
+      d.data[i + 2] = 4 + 105 * k * k * k;
+    }
+    g.putImageData(d, 0, 0);
+    // cut out the crescent, with a slightly soft edge
+    const cut = makeCanvas(w, h);
+    const c = cut.getContext("2d");
+    c.scale(MOON, MOON);
+    c.translate(-box.x, -box.y);
+    c.filter = "blur(0.8px)";
+    c.beginPath();
+    const all = [...outer, ...inner];
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    c.moveTo(...mid(all.at(-1), all[0]));
+    all.forEach((p, i) => c.quadraticCurveTo(...p, ...mid(p, all[(i + 1) % all.length])));
+    c.fill();
+    g.globalCompositeOperation = "destination-in";
+    g.drawImage(cut, 0, 0);
+  }
+
+  /** The gold crescent glimmers: a warm glow, a gleam that travels around it, and small glints. */
+  drawMoon(ctx, t) {
+    if (!this.moonGold) return;
+    const { box, glints } = F.moon;
+    const { x, y } = F.crown;
+    const still = this.calm;
+    const breath = still ? 0.6 : 0.6 + 0.25 * Math.sin(t * 1.7) + 0.15 * Math.sin(t * 2.9 + 1);
+    ctx.save();
+    // the glow around it
+    ctx.globalCompositeOperation = "screen";
+    const halo = ctx.createRadialGradient(x, y - 16, 48, x, y - 16, 165);
+    halo.addColorStop(0, `rgba(255,190,70,${(0.1 + 0.08 * breath).toFixed(3)})`);
+    halo.addColorStop(0.3, `rgba(255,170,50,${(0.16 + 0.14 * breath).toFixed(3)})`);
+    halo.addColorStop(1, "rgba(255,150,30,0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(x - 170, y - 186, 340, 340);
+    // the metal
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 0.72 + 0.2 * breath;
+    ctx.drawImage(this.moonGold, box.x, box.y, box.w, box.h);
+    ctx.globalAlpha = 1;
+    if (!still) {
+      // two gleams slide around the crescent, one chasing the other
+      const g = this.moonLight.getContext("2d");
+      const [w, h] = [this.moonLight.width, this.moonLight.height];
+      g.globalCompositeOperation = "source-over";
+      g.clearRect(0, 0, w, h);
+      g.drawImage(this.moonGold, 0, 0);
+      g.globalCompositeOperation = "source-in";
+      g.fillStyle = "#fff3c4";
+      g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = "destination-in";
+      const at = (a, R) => [(x - box.x + Math.cos(a) * R) * MOON, (y - 20 - box.y + Math.sin(a) * R) * MOON];
+      const beam = makeBeam(this, w, h);
+      const b = beam.getContext("2d");
+      b.clearRect(0, 0, w, h);
+      for (const [speed, start, size, power] of [[0.9, 0, 46, 1], [-0.55, 2, 34, 0.75]]) {
+        const [bx, by] = at(t * speed + start, 78);
+        const spot = b.createRadialGradient(bx, by, 0, bx, by, size * MOON);
+        spot.addColorStop(0, `rgba(255,255,255,${power})`);
+        spot.addColorStop(0.35, `rgba(255,255,255,${power * 0.55})`);
+        spot.addColorStop(1, "rgba(255,255,255,0)");
+        b.fillStyle = spot;
+        b.fillRect(0, 0, w, h);
+      }
+      g.drawImage(beam, 0, 0);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.drawImage(this.moonLight, box.x, box.y, box.w, box.h);
+      // glints: each one flashes in its own time
+      glints.forEach(([gx, gy], i) => {
+        const beat = Math.sin(t * (0.9 + (i % 3) * 0.23) + i * 2.1);
+        const a = Math.max(0, (beat - 0.72) / 0.28) ** 1.5;
+        if (a < 0.02) return;
+        const R = 7 + 13 * a;
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(t * 0.25 + i);
+        const shine = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+        shine.addColorStop(0, `rgba(255,250,225,${(0.95 * a).toFixed(3)})`);
+        shine.addColorStop(0.25, `rgba(255,215,110,${(0.5 * a).toFixed(3)})`);
+        shine.addColorStop(1, "rgba(255,190,60,0)");
+        ctx.fillStyle = shine;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const len = k % 2 ? R * 0.16 : R;
+          ctx.lineTo(Math.cos((k * Math.PI) / 4) * len, Math.sin((k * Math.PI) / 4) * len);
+        }
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, 0, R * 0.3, 0, 7);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+    ctx.restore();
   }
 
   /** A cat's iris with a slit pupil, painted large and drawn small so it stays crisp. */
@@ -408,6 +529,7 @@ export class Lilith {
 
     // 5. glowing eyes, crown and fire
     this.drawGlow(ctx, t);
+    this.drawMoon(ctx, t);
 
     ctx.restore();
 
