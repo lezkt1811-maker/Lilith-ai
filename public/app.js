@@ -627,7 +627,7 @@ async function sendUserMessage(text) {
   };
 
   try {
-    await streamReply({
+    const ask = () => streamReply({
       history,
       snapshot: snapshot(),
       chart,
@@ -656,6 +656,16 @@ async function sendUserMessage(text) {
         flushSentences();
       },
     });
+    await ask();
+    // Now and then her mind stops after an opening line ("Go on, then."). A question gets a real answer: ask once more.
+    if (abortCtrl === ctrl && !care && text.includes("?") && voice.isPrepared(dropTags(replyText).trim())) {
+      flushSentences(true);
+      replyText += " ";
+      held = "";
+      await ask().catch((err) => {
+        if (err.name === "AbortError") throw err;
+      });
+    }
     textDone = true;
     flushSentences(true);
     sayNext();
