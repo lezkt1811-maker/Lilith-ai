@@ -32,18 +32,27 @@ export function readBirth(text) {
   return out;
 }
 
-/** Towns that match, best first: [{ name, lat, lon }] */
-export async function findCity(words, signal) {
+/** Towns that match, best first: [{ name, lat, lon, zone }]. StarChart13's own list knows nearly all of them. */
+export async function findCity(words) {
+  let mine = [];
+  try {
+    if (!globalThis.sc13Cities) await import(`${HOME}/city-search.js`);
+    mine = await globalThis.sc13Cities.find(words);
+  } catch {} // no list: ask the map service
+  const exact = mine.filter((c) => c.exact);
+  if (exact.length) return exact;
+  return mine.length ? mine : findOnline(words);
+}
+async function findOnline(words) {
   const url = `https://nominatim.openstreetmap.org/search?${new URLSearchParams({ q: words, format: "json", limit: 6, addressdetails: 1, "accept-language": "en" })}`;
   let list;
   for (let i = 0; !list; i++) {
     try {
-      const r = await fetch(url, { signal });
+      const r = await fetch(url);
       if (!r.ok) throw new Error();
       list = await r.json();
-    } catch (e) {
-      if (signal?.aborted) throw e;
-      if (i) throw new Error("The city search is busy. Wait a few seconds and tap the button again.");
+    } catch {
+      if (i) throw new Error("I couldn't find that city. Check the spelling and add the state or country, or try the nearest bigger town.");
       await new Promise((ok) => setTimeout(ok, 2000)); // the free map service allows about one search a second
     }
   }
