@@ -15,6 +15,7 @@
         if (!window.isSecureContext || !("serviceWorker" in navigator)) return;
         navigator.serviceWorker.register("coi-sw.js").then(() => {
           if (window.crossOriginIsolated || navigator.serviceWorker.controller) return; // done, or it can't be: don't loop
+          if (window.top !== window) return; // inside StarChart13 a reload gains nothing, and would cut her off
           navigator.serviceWorker.addEventListener("controllerchange", () => {
             if (!sessionStorage.getItem("lilith.coiReloaded")) {
               sessionStorage.setItem("lilith.coiReloaded", "1");
@@ -25,7 +26,7 @@
       } catch {}
     })();
   </script>
-  <script type="importmap">{"imports":{"./app.js":"./app.js?v=baf9361a","./banter.js":"./banter.js?v=baf9361a","./chart.js":"./chart.js?v=baf9361a","./claude.js":"./claude.js?v=baf9361a","./config.js":"./config.js?v=baf9361a","./ears.js":"./ears.js?v=baf9361a","./fire.js":"./fire.js?v=baf9361a","./lilith.js":"./lilith.js?v=baf9361a","./lips.js":"./lips.js?v=baf9361a","./meet.js":"./meet.js?v=baf9361a","./mesh.js":"./mesh.js?v=baf9361a","./mind.js":"./mind.js?v=baf9361a","./request.js":"./request.js?v=baf9361a","./rooms.js":"./rooms.js?v=baf9361a","./safety.js":"./safety.js?v=baf9361a","./say.js":"./say.js?v=baf9361a","./sky.js":"./sky.js?v=baf9361a","./sounds.js":"./sounds.js?v=baf9361a","./studio.js":"./studio.js?v=baf9361a","./voice-worker.js":"./voice-worker.js?v=baf9361a","./voice.js":"./voice.js?v=baf9361a"}}</script>
+  <script type="importmap">{"imports":{"./app.js":"./app.js?v=81d25629","./banter.js":"./banter.js?v=81d25629","./chart.js":"./chart.js?v=81d25629","./claude.js":"./claude.js?v=81d25629","./config.js":"./config.js?v=81d25629","./ears.js":"./ears.js?v=81d25629","./fire.js":"./fire.js?v=81d25629","./lilith.js":"./lilith.js?v=81d25629","./lips.js":"./lips.js?v=81d25629","./meet.js":"./meet.js?v=81d25629","./mesh.js":"./mesh.js?v=81d25629","./mind.js":"./mind.js?v=81d25629","./request.js":"./request.js?v=81d25629","./rooms.js":"./rooms.js?v=81d25629","./safety.js":"./safety.js?v=81d25629","./say.js":"./say.js?v=81d25629","./sky.js":"./sky.js?v=81d25629","./sounds.js":"./sounds.js?v=81d25629","./studio.js":"./studio.js?v=81d25629","./voice-worker.js":"./voice-worker.js?v=81d25629","./voice.js":"./voice.js?v=81d25629"}}</script>
   <link rel="stylesheet" href="style.css?v=5c6524dd" />
   <link rel="preload" as="image" href="lilith.webp?v=4cdb0a29" />
   <!-- open connections early so her first reply and voice start faster -->
@@ -246,6 +247,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=baf9361a"></script>
+  <script type="module" src="app.js?v=81d25629"></script>
 </body>
 </html>
