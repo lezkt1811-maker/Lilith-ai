@@ -1104,11 +1104,41 @@ $("birthForm").addEventListener("submit", async (e) => {
     $("birthGo").disabled = false;
   }
 });
+// The same table as starchart13.com: house order, the site's colors, degrees and minutes.
+const SIGN_LOOK = { Aries: ["♈", "#ff0000"], Taurus: ["♉", "#ff5500"], Gemini: ["♊", "#ffaa00"], Cancer: ["♋", "#ffdd00"], Leo: ["♌", "#aaff00"], Virgo: ["♍", "#00ff44"], Libra: ["♎", "#00ffaa"], Scorpio: ["♏", "#00ddff"], Ophiuchus: ["Φ", "#0088ff"], Sagittarius: ["♐", "#4488ff"], Capricorn: ["♑", "#6600ff"], Aquarius: ["♒", "#aa00ff"], Pisces: ["♓", "#ff00aa"] };
+const PLANET_LOOK = {"Sun": "#ffe600", "Moon": "#4d94ff", "Mercury": "#FF00C8", "Venus": "#ff0000", "Mars": "#ff7a00", "Jupiter": "#00ff00", "Saturn": "#b388ff", "Uranus": "#00F0FF", "Neptune": "#4d94ff", "Pluto": "#FF00C8", "North Node": "#00ff00", "South Node": "#ff0000", "Chiron": "#ffe600", "Ascendant": "#ffffff", "Black Moon Lilith": "#8a2be2", "Eve": "#ff8fab", "Part of Fortune": "#ffd700", "Part of Spirit": "#b0c4ff"};
+function chartTable(rows, timed) {
+  const cell = (tag, textContent, color) => {
+    const c = Object.assign(document.createElement(tag), { textContent });
+    if (color) c.style.color = color;
+    return c;
+  };
+  const row = (...cells) => {
+    const r = document.createElement("tr");
+    r.append(...cells);
+    return r;
+  };
+  // no Midheaven row, like the site; without a birth time, houses mean nothing and are left out
+  const order = Object.keys(SIGN_LOOK);
+  const start = order.indexOf(rows.find((r) => r.name === "Ascendant")?.sign);
+  const along = (r) => (r.name === "Ascendant" ? -1 : ((order.indexOf(r.sign) - start + 13) % 13) * 60 + r.deg + r.min / 60);
+  const list = rows.filter((r) => r.name !== "Midheaven");
+  if (timed) list.sort((a, b) => a.house - b.house || along(a) - along(b));
+  const head = ["House", "Name", "Deg", "Sign", "Min", "Constellation", "Rx"].slice(timed ? 0 : 1);
+  return [
+    row(...head.map((h) => Object.assign(cell("th", h), { scope: "col" }))),
+    ...list.map((r) => {
+      const [glyph, color] = SIGN_LOOK[r.sign];
+      const own = r.name === "Ascendant" ? "#fff" : color;
+      return row(...[cell("td", r.house), cell("td", r.name, PLANET_LOOK[r.name]), cell("td", `${r.deg}°`, own), cell("td", `${glyph}\uFE0E`, color), cell("td", `${r.min}'`, own), cell("td", r.sign, color), cell("td", r.rx ? "Rx" : "", "#ff4444")].slice(timed ? 0 : 1));
+    }),
+  ];
+}
 function showChart() {
   $("myChartWho").textContent = made.who + (made.timed ? "" : ". Without a birth time, the Rising sign and houses drawn on this wheel aren't reliable.");
   $("myChartPic").hidden = $("myChartSave").hidden = !made.picture;
   if (made.picture) $("myChartPic").src = $("myChartSave").href = made.picture;
-  $("myChartList").replaceChildren(...chart.map((r) => Object.assign(document.createElement("li"), { textContent: `${r.name}: ${r.sign} ${r.deg}°${made.timed ? `, house ${r.house}` : ""}${r.rx ? " Rx" : ""}` })));
+  $("myChartList").replaceChildren(...chartTable(chart, made.timed));
   $("myChart").showModal();
 }
 $("myChart").addEventListener("close", listenAgain);
