@@ -1063,7 +1063,7 @@ $("birthForm").addEventListener("submit", async (e) => {
     }
     $("birthNote").textContent = "StarChart13 is making your chart…";
     const time = $("bNoTime").checked ? "" : $("bTime").value;
-    const got = await makeChart({ date: $("bDate").value, time, city: town.name, lat: town.lat, lon: town.lon });
+    const got = await makeChart({ date: $("bDate").value, time, city: town.name, lat: town.lat, lon: town.lon, zone: town.zone || "" });
     if (attempt !== making) return;
     // without a birth time the rising sign, the angles and the two Parts mean nothing, so she never sees them
     const rows = cleanChart(got.chart).filter((r) => time || !/Ascendant|Midheaven|Part of/.test(r.name));
