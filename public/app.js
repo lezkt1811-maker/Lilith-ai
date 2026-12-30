@@ -21,7 +21,7 @@ const lilith = new Lilith($("stage"));
 // Said the instant you finish talking, while her real answer is on its way. Kept neutral, so
 // they suit a silly question and a sad one.
 // They're recorded in voice/lines.json, like her greeting, so change the recordings with the words.
-const THINKING_ALOUD = ["Hmm, okay.", "Hmm, let me think.", "Okay, hold on.", "Hmm, let me look.", "Give me a moment."];
+const THINKING_ALOUD = ["Hmm, okay.", "Hmm, let me think."];
 const SENTENCES = /[^.!?]+[.!?]+/g;
 // Live show mode, for TikTok LIVE and the like: open the page with ?live at the end of its address.
 const LIVE = new URLSearchParams(location.search).has("live");
@@ -214,7 +214,6 @@ function speak(sentence, { aside = false, aloud = false, fire } = {}) {
         const secs = ((performance.now() - turnStart) / 1000).toFixed(1);
         console.info(`Lilith: voice after ${secs}s`);
         turnStart = 0;
-        slowestStart = Number(secs);
       }
       setState("speaking");
       lilith.pulseMouth(1);
@@ -545,16 +544,16 @@ function interrupt() {
   }
 }
 
-let lastAside = "";
-/** A quick "hmm" so she reacts right away, if her last answer took a while to start. */
+let hummedAt = -Infinity;
+/** A quick "hmm", only when an answer is really slow (6 seconds with nothing yet), and at most once in 5 minutes. */
 function thinkAloud(ctrl) {
   setTimeout(() => {
-    if (abortCtrl !== ctrl || pendingUtterances || slowestStart < 2) return;
-    const ready = THINKING_ALOUD.filter((l) => l !== lastAside && voice.isPrepared(l));
+    if (abortCtrl !== ctrl || pendingUtterances || replyText || performance.now() - hummedAt < 300000) return;
+    const ready = THINKING_ALOUD.filter((l) => voice.isPrepared(l));
     if (!ready.length) return;
-    lastAside = ready[Math.floor(Math.random() * ready.length)];
-    speak(lastAside, { aside: true });
-  }, 900); // her answer usually opens with a recorded line, well before this
+    hummedAt = performance.now();
+    speak(ready[Math.floor(Math.random() * ready.length)], { aside: true });
+  }, 6000);
 }
 const savedSaid = {}; // which saved safety messages she has given in this call
 /** Someone may be in danger: a whole answer from her mind, or the saved message. Never half of one, never an error. */
@@ -577,7 +576,6 @@ async function answerCarefully(kind, ctrl) {
   replyDone = textDone = true;
   for (const part of words) for (const s of answer.saved ? [part] : part.match(/[^.!?…]+(?:[.!?…]+["”'’)\]]*(?=\s|$)|[.!?…]+|$)/g)) sayAll(s);
 }
-let slowestStart = 3; // seconds her last answer took to start (assume slow at first)
 let turnStart = 0; // when you finished talking, to measure how fast she answers
 async function sendUserMessage(text) {
   touch(true);
