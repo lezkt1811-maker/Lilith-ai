@@ -26,8 +26,8 @@
       } catch {}
     })();
   </script>
-  <script type="importmap">{"imports":{"./app.js":"./app.js?v=81d25629","./banter.js":"./banter.js?v=81d25629","./chart.js":"./chart.js?v=81d25629","./claude.js":"./claude.js?v=81d25629","./config.js":"./config.js?v=81d25629","./ears.js":"./ears.js?v=81d25629","./fire.js":"./fire.js?v=81d25629","./lilith.js":"./lilith.js?v=81d25629","./lips.js":"./lips.js?v=81d25629","./meet.js":"./meet.js?v=81d25629","./mesh.js":"./mesh.js?v=81d25629","./mind.js":"./mind.js?v=81d25629","./request.js":"./request.js?v=81d25629","./rooms.js":"./rooms.js?v=81d25629","./safety.js":"./safety.js?v=81d25629","./say.js":"./say.js?v=81d25629","./sky.js":"./sky.js?v=81d25629","./sounds.js":"./sounds.js?v=81d25629","./studio.js":"./studio.js?v=81d25629","./voice-worker.js":"./voice-worker.js?v=81d25629","./voice.js":"./voice.js?v=81d25629"}}</script>
-  <link rel="stylesheet" href="style.css?v=5c6524dd" />
+  <script type="importmap">{"imports":{"./app.js":"./app.js?v=8a4e7c99","./banter.js":"./banter.js?v=8a4e7c99","./birth.js":"./birth.js?v=8a4e7c99","./chart.js":"./chart.js?v=8a4e7c99","./claude.js":"./claude.js?v=8a4e7c99","./config.js":"./config.js?v=8a4e7c99","./ears.js":"./ears.js?v=8a4e7c99","./fire.js":"./fire.js?v=8a4e7c99","./lilith.js":"./lilith.js?v=8a4e7c99","./lips.js":"./lips.js?v=8a4e7c99","./meet.js":"./meet.js?v=8a4e7c99","./mesh.js":"./mesh.js?v=8a4e7c99","./mind.js":"./mind.js?v=8a4e7c99","./request.js":"./request.js?v=8a4e7c99","./rooms.js":"./rooms.js?v=8a4e7c99","./safety.js":"./safety.js?v=8a4e7c99","./say.js":"./say.js?v=8a4e7c99","./sky.js":"./sky.js?v=8a4e7c99","./sounds.js":"./sounds.js?v=8a4e7c99","./studio.js":"./studio.js?v=8a4e7c99","./voice-worker.js":"./voice-worker.js?v=8a4e7c99","./voice.js":"./voice.js?v=8a4e7c99"}}</script>
+  <link rel="stylesheet" href="style.css?v=168f11ba" />
   <link rel="preload" as="image" href="lilith.webp?v=4cdb0a29" />
   <!-- open connections early so her first reply and voice start faster -->
   <link rel="preconnect" href="https://api.anthropic.com" crossorigin />
@@ -109,6 +109,7 @@
 
       <nav class="pills" aria-label="Explore">
         <button id="meetBtn" class="wheel-btn meet-btn" type="button">👋 Meet Lilith</button>
+        <button id="birthBtn" class="wheel-btn meet-btn" type="button">✨ Make my chart</button>
         <button id="dailyBtn" class="wheel-btn" type="button">🕯️ Lilith's Fire</button>
         <button id="exploreBtn" class="wheel-btn" type="button">✦ Explore</button>
         <button id="wheelBtn" class="wheel-btn" type="button">🔮 My wheel or sky now</button>
@@ -247,6 +248,43 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=81d25629"></script>
+  <dialog id="birthDialog" class="key-dialog" aria-labelledby="birthTitle">
+    <form id="birthForm">
+      <h2 id="birthTitle">Make my chart</h2>
+      <p>Give Lilith your birth details. StarChart13 makes the chart, and she reads it to you.</p>
+      <label class="field-label" for="bDate">Birth date</label>
+      <input id="bDate" type="date" min="1900-01-01" required />
+      <label class="field-label" for="bTime">Birth time</label>
+      <input id="bTime" type="time" required />
+      <label class="toggle-row"><input id="bNoTime" type="checkbox" /><span>I don’t know my birth time</span></label>
+      <label class="field-label" for="bCity">Birth city and state</label>
+      <input id="bCity" type="text" autocomplete="off" maxlength="80" placeholder="City, State" required />
+      <div id="bTowns" class="towns" role="group" aria-label="Which one?"></div>
+      <p id="birthNote" class="wheel-note" role="status" aria-live="polite"></p>
+      <p class="fine">Used to make the chart and not saved. Lilith’s AI gets your planet positions, not what you type here. City search by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>
+      <div class="key-actions">
+        <span class="spacer"></span>
+        <button type="button" id="birthCancel">Cancel</button>
+        <button type="submit" id="birthGo" class="primary">Make my chart</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="myChart" class="key-dialog my-chart" aria-labelledby="myChartTitle">
+    <form method="dialog">
+      <h2 id="myChartTitle">Your 13-sign chart</h2>
+      <p id="myChartWho" class="fine"></p>
+      <img id="myChartPic" alt="Your 13-sign chart wheel" />
+      <div class="key-actions">
+        <a id="myChartSave" class="link" download="my-13-sign-chart.png">Save picture</a>
+        <button type="button" id="myChartNew" class="link">Make another</button>
+        <span class="spacer"></span>
+        <button type="submit" class="primary">Talk to Lilith</button>
+      </div>
+      <ul id="myChartList"></ul>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js?v=8a4e7c99"></script>
 </body>
 </html>
