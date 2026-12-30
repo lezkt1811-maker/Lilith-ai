@@ -6,11 +6,10 @@
 import { FaceMesh } from "./mesh.js";
 import { Fire } from "./fire.js";
 
-const IMAGE_URL = "lilith.webp?v=4cdb0a29"; // Lilith herself, cut out
 const CHAMBER_URL = "chamber.jpg?v=aa5cb68e"; // the room behind her
 
 // Everything specific to the portrait lives here. To use another picture, replace lilith.webp
-// and update these positions (in the image's own pixels).
+// and update these positions (in the image's own pixels). LOOKS, below, holds what differs for each of her two faces.
 const F = {
   w: 1104,
   h: 1500,
@@ -46,6 +45,7 @@ const F = {
     { x: 614.3, y: 398.6 },
   ],
   iris: { w: 45, h: 29 },
+  lid: ["#1c0a05", "#3b190c", "#5e2d17"], // her closed eyelids, from the lashes' root to the edge
   // lip: the line between her lips; chin: her jawline; top/bottom: the area that moves;
   // reach: how far to each side; halfW: half the width of her lips; open: how far they part;
   // lean: for a tilted head, how far the jaw drops to the left for every pixel down
@@ -53,6 +53,34 @@ const F = {
   // The line between her lips isn't straight: [x, y] along it.
   lipLine: [[411, 555.1], [478.6, 555.1], [495.4, 559], [514.9, 560.3], [538.3, 560.3], [561.7, 560.3], [579.9, 558.4], [595.4, 555.8], [663, 555.8]],
 };
+// Her two faces. Both paintings are the same size with everything in nearly the same place; `at` is what isn't.
+const LOOKS = {
+  classic: { img: "lilith.webp", fire: "fire-mask.jpg", says: "a woman with long dark hair", at: {} },
+  noir: {
+    img: "lilith-noir.webp",
+    fire: "fire-mask-noir.jpg",
+    says: "a Black woman with long dark curls and amethyst moon earrings",
+    at: {
+      lid: ["#070304", "#120808", "#26110c"],
+      crown: { x: 531, y: 222, r: 62 },
+      moon: {
+        box: { x: 431, y: 104, w: 200, h: 190 },
+        outer: [[466.6, 134.5], [453.8, 143.9], [442.6, 161.0], [435.8, 184.2], [435.8, 209.9], [441.8, 231.3], [457.2, 252.7], [478.6, 270.7], [504.3, 281.0], [532.6, 284.4], [560.0, 280.1], [585.8, 267.3], [602.9, 250.2], [614.0, 227.0], [618.3, 201.3], [614.0, 175.6], [602.9, 155.9], [589.2, 143.9], [576.3, 134.5]],
+        inner: [[578.0, 138.7], [590.9, 152.5], [601.2, 167.0], [605.5, 188.4], [602.9, 209.9], [592.6, 231.3], [572.9, 246.7], [551.5, 253.6], [527.5, 256.2], [504.3, 251.9], [478.6, 241.6], [457.2, 224.4], [445.2, 205.6], [440.9, 184.2], [444.4, 164.5], [453.8, 150.7], [465.8, 138.7]],
+        glints: [[437, 196], [617, 194], [606, 158], [532, 272], [474, 256], [596, 248], [448, 162]],
+      },
+      eyes: [
+        { a: [420, 403.5], b: [502.3, 411.7], up: 366.5, down: 421 },
+        { a: [570.2, 410.6], b: [655, 401.4], up: 364, down: 418.5 },
+      ],
+      irises: [{ x: 458.9, y: 401.2 }, { x: 614.8, y: 399 }],
+      mouth: { x: 539, lip: 562.5, top: 517.4, chin: 645, bottom: 742.1, halfW: 59, reach: 114.3, open: 54, lean: 0 },
+      lipLine: [[409, 559.7], [480.1, 559.7], [494.9, 562.5], [509.6, 563.5], [524.4, 563.5], [539.1, 563.3], [553.9, 563.5], [568.6, 563.5], [583.4, 562.5], [598.1, 559.7], [667, 559.7]],
+    },
+  },
+};
+const PLAIN = Object.fromEntries(Object.keys(LOOKS.noir.at).map((k) => [k, F[k]]));
+const URLS = { "lilith.webp": "lilith.webp?v=87976754", "lilith-noir.webp": "lilith-noir.webp?v=889f9631", "fire-mask.jpg": "fire-mask.jpg?v=2b10fe8a", "fire-mask-noir.jpg": "fire-mask-noir.jpg?v=fd563216" }; // stamp.py adds each one's version
 const MOON = 1.5; // the crescent is prepared a little larger than it's painted, so it stays crisp
 const makeBeam = (l, w, h) => (l.moonBeam ||= makeCanvas(w, h));
 /** Where a point measured on the small face is in the painting. */
@@ -110,7 +138,7 @@ function makeCanvas(w, h) {
 }
 
 export class Lilith {
-  constructor(container) {
+  constructor(container, look = "classic") {
     this.container = container;
     this.state = "idle";
     this.m = { ...MOTION.idle };
@@ -145,19 +173,16 @@ export class Lilith {
     this.canvas = document.createElement("canvas");
     this.canvas.className = "lilith-canvas";
     this.canvas.setAttribute("role", "img");
-    this.canvas.setAttribute("aria-label", "Lilith: a woman with long dark hair, four great curved horns, a crescent moon crown, glowing green cat eyes, fangs and a crimson robe, in a candlelit stone chamber with a moonlit window");
     container.appendChild(this.canvas);
     this.ctx = this.canvas.getContext("2d");
 
     this.embers = Array.from({ length: 26 }, () => this.newEmber(true));
 
-    this.img = new Image();
+    this.kept = {}; // each face, once it has been prepared
     this.chamber = new Image();
-    this.img.src = IMAGE_URL;
+    const room = new Promise((done) => (this.chamber.onload = this.chamber.onerror = done));
     this.chamber.src = CHAMBER_URL;
-    const loaded = (img) => new Promise((done) => ((img.onload = done), (img.onerror = done)));
-    Promise.all([loaded(this.img), loaded(this.chamber)]).then(() => {
-      this.prepare();
+    Promise.all([this.setLook(LOOKS[look] ? look : "classic").then((ok) => ok || this.setLook("classic")), room]).then(() => {
       this.resize();
       requestAnimationFrame((ts) => this.frame(ts));
     });
@@ -166,6 +191,34 @@ export class Lilith {
   }
 
   // ---------- public API ----------
+  /** Shows her other face: "classic" or "noir". Resolves once it's on screen; false if the picture couldn't load. */
+  async setLook(name) {
+    this.wanted = name;
+    const kept = (this.kept[name] ||= { img: new Image() });
+    if (!kept.img.src) kept.img.src = URLS[LOOKS[name].img];
+    try {
+      await kept.img.decode();
+    } catch {
+      if (!kept.img.naturalWidth) {
+        delete this.kept[name];
+        return false;
+      }
+    }
+    if (this.wanted !== name) return false; // tapped again meanwhile
+    if (this.look) Object.assign(this.kept[this.look], this.parts());
+    Object.assign(F, PLAIN, LOOKS[name].at);
+    this.look = name;
+    this.canvas.setAttribute("aria-label", `Lilith: ${LOOKS[name].says}, four great curved horns, a crescent moon crown, glowing green cat eyes, fangs, gold and ruby jewelry, tattoos and a crimson robe, in a candlelit stone chamber with a moonlit window`);
+    this.mesh = this.browMesh = this.flames = undefined;
+    Object.assign(this, kept);
+    if (!kept.small) this.prepare();
+    return true;
+  }
+  /** Everything made from the painting she's showing now. */
+  parts() {
+    const { img, mesh, browMesh, small, hairMask, waveLayer, moonGold, moonLight, flames } = this;
+    return { img, mesh, browMesh, small, hairMask, waveLayer, moonGold, moonLight, flames };
+  }
   /** The Wrath of Lilith: flames rise while she speaks of what was done to women, and fade after. */
   setFire(on) {
     this.fireOn = on || this.ignited;
@@ -946,9 +999,7 @@ export class Lilith {
       const edge = lerp(up, down, k); // the lid slides from the upper curve to the lower one
       ctx.save();
       const g = ctx.createLinearGradient(0, up + 12, 0, Math.max(up + 13, (edge + Math.max(a[1], b[1])) / 2));
-      g.addColorStop(0, "#1c0a05");
-      g.addColorStop(0.45, "#3b190c");
-      g.addColorStop(1, "#5e2d17");
+      F.lid.forEach((colour, i) => g.addColorStop([0, 0.45, 1][i], colour));
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.moveTo(...a);
@@ -1018,16 +1069,19 @@ export class Lilith {
     const k = this.fire * this.fire * (3 - 2 * this.fire);
     if (this.flames === undefined) {
       this.flames = null;
+      const { look } = this;
       const mask = new Image(); // where the open sky behind her is
       mask.onload = () => {
         try {
-          this.flames = new Fire(mask);
+          const flames = new Fire(mask);
+          if (this.look === look) this.flames = flames;
+          else this.kept[look].flames = flames;
         } catch (err) {
           console.info("Flames drawn without WebGL:", err.message);
           this.plain = true;
         }
       };
-      mask.src = "fire-mask.jpg?v=2b10fe8a";
+      mask.src = URLS[LOOKS[look].fire];
     }
     if (k > 0) {
       // she goes dark, glowing red, brightest at the edges where the fire is
