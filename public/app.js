@@ -1,7 +1,8 @@
 import { Lilith } from "./lilith.js";
 import { CloudEars } from "./ears.js";
 import { streamReply, loadMind, readChart, detectMode, getKey, setKey, clearKey, KeyError, serverInfo, serverUrl, warmup } from "./claude.js";
-import { isSkyNow } from "./chart.js";
+import { cleanChart, isSkyNow } from "./chart.js";
+import { findCity, makeChart, readBirth, wantsChart } from "./birth.js";
 import { fixHeard, sayable, dropTags, pauseFor } from "./say.js";
 import { careFor, lifeFor, provokes, remembers } from "./mind.js";
 import { careReply } from "./safety.js";
@@ -583,6 +584,7 @@ async function sendUserMessage(text) {
   lilith.smug = false;
   forLater = "";
   text = fixHeard(text);
+  if (!LIVE && !room?.id && wantsChart(text) && !careFor([...history, { role: "user", content: text }])) return offerChart(text);
   turnStart = performance.now();
   if (!inCall) return;
   if (state === "speaking" || state === "thinking") interrupt();
@@ -984,6 +986,123 @@ $("calmMode").addEventListener("change", (e) => {
 });
 applyCalm();
 
+// ---------- making the chart from their birthday ----------
+let made = null; // { picture, who }: the wheel StarChart13 drew, kept only while the page is open
+const ASK_BIRTH = "Give me your day, your hour and your city, and I'll pull your sky down.";
+/** They asked her for a chart out loud or in writing: open the form with whatever they already said filled in. */
+function offerChart(text) {
+  if (state === "speaking" || state === "thinking") interrupt();
+  stopListening();
+  // the birthday stays out of the conversation that goes to her AI
+  history.push({ role: "user", content: "Can you make my birth chart?" }, { role: "assistant", content: ASK_BIRTH });
+  log.push({ who: "you", text }, { who: "her", text: ASK_BIRTH });
+  capYou.textContent = text;
+  capHer.textContent = "";
+  openBirth(readBirth(text));
+  replyDone = true;
+  speak(ASK_BIRTH);
+}
+function openBirth(known = {}) {
+  if (known.date) $("bDate").value = known.date;
+  if (known.time) ($("bTime").value = known.time), ($("bNoTime").checked = false);
+  if (known.city) $("bCity").value = known.city;
+  $("bDate").max = new Date().toISOString().slice(0, 10);
+  noTime();
+  town = null;
+  $("bTowns").replaceChildren();
+  $("birthNote").textContent = "";
+  $("birthGo").disabled = false;
+  $("birthDialog").showModal();
+}
+const noTime = () => ($("bTime").disabled = $("bNoTime").checked);
+let town = null; // the one they picked, when several places share the name
+let making = 0; // counts attempts, so a cancelled one is ignored when it comes back
+$("bNoTime").addEventListener("change", noTime);
+$("bCity").addEventListener("input", () => ((town = null), $("bTowns").replaceChildren()));
+$("birthBtn").addEventListener("click", () => {
+  if (made) return showChart();
+  pauseEars();
+  openBirth();
+});
+$("birthCancel").addEventListener("click", () => $("birthDialog").close());
+$("birthDialog").addEventListener("close", () => {
+  making++;
+  listenAgain();
+});
+$("birthForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if ($("birthGo").disabled) return;
+  voice.unlock(); // we're inside the tap, so she may speak when the chart is ready
+  const attempt = ++making;
+  const words = $("bCity").value.trim();
+  $("birthGo").disabled = true;
+  $("birthNote").textContent = "Finding your city…";
+  try {
+    if (!town) {
+      const towns = await findCity(words);
+      if (attempt !== making) return;
+      if (!towns.length) throw new Error("I couldn't find that city. Check the spelling and add the state or country.");
+      if (towns.length > 1) {
+        $("birthNote").textContent = "Which one? Tap it.";
+        $("bTowns").replaceChildren(
+          ...towns.map((t) => {
+            const b = Object.assign(document.createElement("button"), { type: "button", textContent: t.name });
+            b.addEventListener("click", () => {
+              $("bCity").value = t.name;
+              town = t;
+              $("bTowns").replaceChildren();
+              $("birthForm").requestSubmit();
+            });
+            return b;
+          }),
+        );
+        $("birthGo").disabled = false;
+        return;
+      }
+      town = towns[0];
+    }
+    $("birthNote").textContent = "StarChart13 is making your chart…";
+    const time = $("bNoTime").checked ? "" : $("bTime").value;
+    const got = await makeChart({ date: $("bDate").value, time, city: town.name, lat: town.lat, lon: town.lon });
+    if (attempt !== making) return;
+    // without a birth time the rising sign, the angles and the two Parts mean nothing, so she never sees them
+    const rows = cleanChart(got.chart).filter((r) => time || !/Ascendant|Midheaven|Part of/.test(r.name));
+    if (!rows.some((r) => r.name === "Sun")) throw new Error("That chart came back empty. Try once more.");
+    chart = rows;
+    const [y, m, d] = $("bDate").value.split("-").map(Number);
+    const day = new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+    const hour = time && new Date(2000, 0, 1, ...time.split(":").map(Number)).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    made = { picture: /^data:image\/png;base64,/.test(got.picture) ? got.picture : "", who: `${day} · ${hour || "birth time unknown"} · ${town.name}`, timed: !!time };
+    $("birthDialog").close();
+    $("birthBtn").textContent = "✨ See my chart";
+    $("wheelBtn").textContent = KINDS.birth.done;
+    showChart();
+    const say = time ? KINDS.birth.say : "Here's my chart! I don't know my birth time, so please leave out my Rising sign and every house, and my Moon could be a little off. What do you see?";
+    if (inCall) sendUserMessage(say);
+    else startCall({ first: say });
+  } catch (err) {
+    if (attempt !== making) return;
+    $("birthNote").textContent = err.message;
+    $("birthGo").disabled = false;
+  }
+});
+function showChart() {
+  $("myChartWho").textContent = made.who + (made.timed ? "" : ". Without a birth time, the Rising sign and houses drawn on this wheel aren't reliable.");
+  $("myChartPic").hidden = $("myChartSave").hidden = !made.picture;
+  if (made.picture) $("myChartPic").src = $("myChartSave").href = made.picture;
+  $("myChartList").replaceChildren(...chart.map((r) => Object.assign(document.createElement("li"), { textContent: `${r.name}: ${r.sign} ${r.deg}°${made.timed ? `, house ${r.house}` : ""}${r.rx ? " Rx" : ""}` })));
+  $("myChart").showModal();
+}
+$("myChart").addEventListener("close", listenAgain);
+$("myChartNew").addEventListener("click", () => ($("myChart").close(), pauseEars(), openBirth()));
+function forgetMade() {
+  made = null;
+  $("birthBtn").textContent = "✨ Make my chart";
+}
+function listenAgain() {
+  if (inCall && state === "idle" && micOn && canHear() && !document.querySelector("dialog[open]")) startListening();
+}
+
 // ---------- reading her wheel, or today's sky, from screenshots ----------
 const WHEEL_BUTTON = $("wheelBtn").textContent;
 const KINDS = {
@@ -1087,7 +1206,7 @@ $("wheelForm").addEventListener("submit", async (e) => {
     if (attempt !== readingChart) return;
     if (asked === "sky" && !isSkyNow(found)) throw new Error("Those planets aren't from today. For a birth chart, tap My birth chart above. For today, tap Show me the sky now on StarChart13 and take new screenshots.");
     if (asked === "sky") sky = found;
-    else chart = found;
+    else (chart = found), forgetMade();
     shotsRead = true;
     $("wheelBtn").textContent = KINDS[asked].done;
     $("wheelDialog").close();
@@ -1102,7 +1221,7 @@ $("wheelForm").addEventListener("submit", async (e) => {
 $("wheelCancel").addEventListener("click", () => $("wheelDialog").close());
 $("wheelForget").addEventListener("click", () => {
   if (kind === "sky") sky = null;
-  else chart = null;
+  else (chart = null), forgetMade();
   shots.fill(null);
   $("wheelBtn").textContent = chart ? KINDS.birth.done : sky ? KINDS.sky.done : WHEEL_BUTTON;
   $("wheelDialog").close();
