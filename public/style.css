@@ -419,6 +419,10 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 .my-chart img { display: block; width: 100%; height: auto; margin-bottom: 14px; border-radius: 12px; background: #000; }
 .my-chart img[hidden], .my-chart a[hidden] { display: none; }
 .my-chart form { padding: 16px 12px; }
-.my-chart ul { margin: 16px 0 0; padding: 0; list-style: none; columns: 2; column-gap: 14px; font-size: 14px; line-height: 1.5; color: #fae6d2; }
-.my-chart li { break-inside: avoid; margin-bottom: 5px; }
+.my-chart table { width: 100%; margin-top: 14px; border-collapse: collapse; background: #000; font: 700 14px/1.4 Arial, sans-serif; color: #fff; }
+.my-chart th { padding: 6px 4px 6px 0; border-bottom: 1px solid #2563ff80; color: #22d3ee; font-weight: 900; font-size: 13px; text-align: left; }
+.my-chart td { padding: 5px 4px 5px 0; white-space: nowrap; }
+.my-chart td:nth-last-child(4) { font-size: 20px; line-height: 1.1; }
+.my-chart tr > :first-child { padding-left: 6px; }
+@media (max-width: 420px) { .my-chart { width: 96vw; max-width: 96vw; } .my-chart form { padding: 16px 6px; } .my-chart table { font-size: 3.4vw; } .my-chart th { font-size: 3.05vw; } .my-chart th, .my-chart td { padding-right: 3px; } .my-chart td:nth-last-child(4) { font-size: 4.6vw; } }
 .my-chart .link { display: inline-flex; align-items: center; min-height: 44px; }
