@@ -26,9 +26,9 @@
       } catch {}
     })();
   </script>
-  <script type="importmap">{"imports":{"./app.js":"./app.js?v=e55871ff","./banter.js":"./banter.js?v=e55871ff","./birth.js":"./birth.js?v=e55871ff","./chart.js":"./chart.js?v=e55871ff","./claude.js":"./claude.js?v=e55871ff","./config.js":"./config.js?v=e55871ff","./ears.js":"./ears.js?v=e55871ff","./fire.js":"./fire.js?v=e55871ff","./lilith.js":"./lilith.js?v=e55871ff","./lips.js":"./lips.js?v=e55871ff","./meet.js":"./meet.js?v=e55871ff","./mesh.js":"./mesh.js?v=e55871ff","./mind.js":"./mind.js?v=e55871ff","./request.js":"./request.js?v=e55871ff","./rooms.js":"./rooms.js?v=e55871ff","./safety.js":"./safety.js?v=e55871ff","./say.js":"./say.js?v=e55871ff","./sky.js":"./sky.js?v=e55871ff","./sounds.js":"./sounds.js?v=e55871ff","./studio.js":"./studio.js?v=e55871ff","./voice-worker.js":"./voice-worker.js?v=e55871ff","./voice.js":"./voice.js?v=e55871ff"}}</script>
-  <link rel="stylesheet" href="style.css?v=168f11ba" />
-  <link rel="preload" as="image" href="lilith.webp?v=4cdb0a29" />
+  <script type="importmap">{"imports":{"./app.js":"./app.js?v=8db3d49b","./banter.js":"./banter.js?v=8db3d49b","./birth.js":"./birth.js?v=8db3d49b","./chart.js":"./chart.js?v=8db3d49b","./claude.js":"./claude.js?v=8db3d49b","./config.js":"./config.js?v=8db3d49b","./ears.js":"./ears.js?v=8db3d49b","./fire.js":"./fire.js?v=8db3d49b","./lilith.js":"./lilith.js?v=8db3d49b","./lips.js":"./lips.js?v=8db3d49b","./meet.js":"./meet.js?v=8db3d49b","./mesh.js":"./mesh.js?v=8db3d49b","./mind.js":"./mind.js?v=8db3d49b","./request.js":"./request.js?v=8db3d49b","./rooms.js":"./rooms.js?v=8db3d49b","./safety.js":"./safety.js?v=8db3d49b","./say.js":"./say.js?v=8db3d49b","./sky.js":"./sky.js?v=8db3d49b","./sounds.js":"./sounds.js?v=8db3d49b","./studio.js":"./studio.js?v=8db3d49b","./voice-worker.js":"./voice-worker.js?v=8db3d49b","./voice.js":"./voice.js?v=8db3d49b"}}</script>
+  <link rel="stylesheet" href="style.css?v=ba077a9e" />
+  <link rel="preload" as="image" href="lilith.webp?v=87976754" />
   <!-- open connections early so her first reply and voice start faster -->
   <link rel="preconnect" href="https://api.anthropic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -42,6 +42,7 @@
         Lilith <span class="ai">· AI</span> <span class="muted">· the first to say no</span>
       </div>
       <div class="top-right">
+        <button id="lookBtn" class="look-btn" type="button"><img id="lookPic" src="lilith-noir-face.webp" alt="" width="40" height="40" /><i aria-hidden="true">⇄</i></button>
         <button id="voiceBtn" class="key-btn" type="button" title="Her voice and mood" aria-label="Her voice and mood">🔊</button>
         <button id="keyBtn" class="key-btn" type="button" title="Settings" aria-label="Settings and keys">⚙️</button>
         <div class="timer" id="timer">00:00</div>
@@ -285,6 +286,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=e55871ff"></script>
+  <script type="module" src="app.js?v=8db3d49b"></script>
 </body>
 </html>

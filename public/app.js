@@ -16,7 +16,27 @@ const call = $("call");
 const statusEl = $("status");
 const capYou = $("capYou");
 const capHer = $("capHer");
-const lilith = new Lilith($("stage"));
+// Her two faces: the round picture at the top shows the other one. The phone remembers the choice.
+const savedLook = (() => { try { return localStorage.getItem("lilithLook"); } catch { return null; } })();
+const lilith = new Lilith($("stage"), new URLSearchParams(location.search).get("look") || savedLook || "classic");
+let look = "classic";
+function paintLook() {
+  look = lilith.look || lilith.wanted;
+  $("lookPic").src = look === "noir" ? "lilith-face.webp" : "lilith-noir-face.webp";
+  const says = look === "noir" ? "Switch to the first Lilith" : "Switch to Black Lilith";
+  $("lookBtn").title = says;
+  $("lookBtn").setAttribute("aria-label", says);
+}
+async function switchLook() {
+  const next = look === "noir" ? "classic" : "noir";
+  $("stage").classList.add("changing");
+  await new Promise((done) => setTimeout(done, 180));
+  if (await lilith.setLook(next)) { try { localStorage.setItem("lilithLook", next); } catch { /* private browsing */ } }
+  paintLook();
+  $("stage").classList.remove("changing");
+}
+paintLook();
+$("lookBtn").addEventListener("click", switchLook);
 
 // Said the instant you finish talking, while her real answer is on its way. Kept neutral, so
 // they suit a silly question and a sad one.

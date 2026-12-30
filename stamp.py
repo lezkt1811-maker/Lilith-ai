@@ -7,8 +7,9 @@ tag = lambda *files: hashlib.sha256(b"".join(f.read_bytes() for f in files)).hex
 
 js = pub / "lilith.js"
 text = js.read_text()
-for name in ("lilith.webp", "chamber.jpg", "fire-mask.jpg"):
-    text = re.sub(rf'"{re.escape(name)}(\?v=\w+)?"', f'"{name}?v={tag(pub / name)}"', text)
+text = re.sub(r'"chamber\.jpg(\?v=\w+)?"', f'"chamber.jpg?v={tag(pub / "chamber.jpg")}"', text)
+for name in ("lilith.webp", "lilith-noir.webp", "fire-mask.jpg", "fire-mask-noir.jpg"):
+    text = re.sub(rf'("{re.escape(name)}": ")[^"]*"', rf'\g<1>{name}?v={tag(pub / name)}"', text)
 js.write_text(text)
 
 scripts = sorted(p for p in pub.glob("*.js") if p.name != "coi-sw.js")
