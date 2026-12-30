@@ -722,7 +722,7 @@ function readyVoice() {
   voice.unlock(); // we're inside the tap, so audio may start
   preloadVoice(); // downloads once, the first time it's needed
 }
-async function startCall({ first = "", keep = false } = {}) {
+async function startCall({ first = "", keep = false, say = "", mic = true } = {}) {
   inCall = true;
   voice.inCall = true;
   readyVoice();
@@ -737,7 +737,7 @@ async function startCall({ first = "", keep = false } = {}) {
     { role: "assistant", content: GREETING },
   ];
   // On a live show the microphone is TikTok's. She borrows it for one question when the host taps the mic.
-  setMic(!LIVE && canHear());
+  setMic(!LIVE && mic && canHear());
   if (!micOn && !LIVE) openTyping(true);
   // ask for the microphone now, while we're inside the tap
   // (in AI vs AI mode the mic stays free until she has finished her greeting)
@@ -750,7 +750,13 @@ async function startCall({ first = "", keep = false } = {}) {
   capYou.textContent = "";
   style = "everyday";
   setState("thinking"); // she starts "speaking" when her voice is actually heard
-  if (first) {
+  if (say) {
+    // a question with a set answer, kept word for word: no AI is asked
+    history = [{ role: "user", content: first }, { role: "assistant", content: say }];
+    log.push({ who: "you", text: first }, { who: "her", text: say });
+    capYou.textContent = first;
+    say.match(SENTENCES).forEach((s) => speak(s));
+  } else if (first) {
     if (!keep) history = [];
     sendUserMessage(first);
   } else {
@@ -1116,6 +1122,7 @@ function openTyping(open) {
 // ---------- controls ----------
 $("callBtn").addEventListener("click", async () => {
   if (inCall) return endCall();
+  if (starter) return openStarter();
   if ((await detectMode()) === "browser" && !getKey() && !getCloudKey()) return askForKey(startCall);
   startCall();
 });
@@ -1387,5 +1394,45 @@ if (LIVE) {
   });
 }
 
+// ---------- opened from starchart13.com ----------
+// Her page can sit inside StarChart13 (?embed), and open on one of its questions (?start=shift|house|pdf).
+const asked = new URLSearchParams(location.search);
+const STARTERS = {
+  shift: { first: "Why did my sign shift?" },
+  house: { first: "What's my 13th house?" },
+  // facts about something for sale are said exactly as the site says them
+  pdf: {
+    first: "What's in the $25 PDF?",
+    say: "It's a full written reading of your 13-sign, 13-house chart. You get a deep dive into Ophiuchus and your 13th house, and a comparison of your usual signs with the real sky. It's written by AI from your exact placements, houses and aspects, not by a human astrologer. You pay $25 once, there's no subscription, and the PDF is emailed to you, usually within a few minutes. Make your free chart first, because the reading is written from it. What would you want to know about your chart?",
+  },
+};
+let starter = LIVE ? null : Object.hasOwn(STARTERS, asked.get("start") || "") ? STARTERS[asked.get("start")] : null;
+/** Starts on their question, with the microphone off until they tap it. */
+function openStarter() {
+  const s = starter;
+  starter = null;
+  if (s && !inCall) startCall({ ...s, mic: false });
+}
+if (asked.has("embed") && window.parent !== window) {
+  // links to StarChart13 go to the page that's already open, not to a second copy of it
+  document.addEventListener("click", (e) => {
+    const to = e.target.closest?.("a[href]")?.href;
+    if (!to || new URL(to).hostname !== "starchart13.com") return;
+    e.preventDefault();
+    window.parent.postMessage({ lilith: "go", to: new URL(to).hash }, "*");
+  });
+}
+
 setState("idle");
 statusEl.textContent = beforeCall;
+if (starter) {
+  statusEl.textContent = beforeCall = `Tap “Call Lilith” to hear: ${starter.first}`;
+  // browsers only allow sound after a tap; the tap on StarChart13 usually counts
+  readyVoice();
+  const until = Date.now() + 1500;
+  const go = setInterval(() => {
+    if (inCall || !starter) return clearInterval(go);
+    if (voice.ctx?.state === "running") return clearInterval(go), openStarter();
+    if (Date.now() > until) clearInterval(go); // no luck: they tap Call Lilith, and it starts there
+  }, 100);
+}
