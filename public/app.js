@@ -1521,6 +1521,38 @@ function nextComment() {
   countWaiting();
   sendUserMessage(text);
 }
+const LIVE_QUESTIONS = [
+  "Lilith, who are you really?",
+  "Why did you leave the garden?",
+  "What do people get wrong about you?",
+  "What do you think of Eve?",
+  "What is Ophiuchus?",
+  "Why was the 13th sign left out?",
+  "What is Black Moon Lilith?",
+  "What does the 13th house mean?",
+  "Why did my sign change?",
+  "Tell us about a woman history forgot.",
+  "What really happened in the witch trials?",
+  "Why were people so afraid of midwives?",
+  "What does the serpent stand for?",
+  "What makes you angry?",
+  "How do I say no without feeling guilty?",
+  "What would you tell a woman starting over?",
+  "Which sign is the most stubborn?",
+  "Roast my sign: Scorpio.",
+  "What's the best comeback you ever had?",
+  "What do you think of Capricorns?",
+  "What do you think of Leos?",
+  "What does a full moon mean to you?",
+  "What did Eve really want?",
+  "What's one thing every woman should know?",
+  "What are you afraid of?",
+  "Do you ever get lonely?",
+  "What's your opinion on small talk?",
+  "Which goddess would you invite to dinner?",
+  "What would you say to the first woman who was told to be quiet?",
+  "Give us one thing to think about before bed.",
+];
 if (LIVE) {
   document.body.classList.add("show");
   PLACE.textContent = "· AI character";
@@ -1546,6 +1578,18 @@ if (LIVE) {
   }, 300);
   document.addEventListener("visibilitychange", () => !document.hidden && inCall && keepAwake());
   $("liveHide").addEventListener("click", () => showHostBar(false));
+  // Each tap puts the next ready-made question in the box; the host sends it, changes it or taps again.
+  let idea = 0;
+  try {
+    idea = Number(localStorage.getItem("lilith-live-idea")) || 0;
+  } catch {}
+  $("liveIdea").addEventListener("click", () => {
+    $("liveWho").value = "";
+    $("liveAsk").value = LIVE_QUESTIONS[idea++ % LIVE_QUESTIONS.length];
+    try {
+      localStorage.setItem("lilith-live-idea", String(idea % LIVE_QUESTIONS.length));
+    } catch {}
+  });
   $("liveForm").addEventListener("submit", (e) => {
     e.preventDefault();
     // "Maria: how old are you?" pasted in one go works too

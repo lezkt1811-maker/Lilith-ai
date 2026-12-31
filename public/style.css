@@ -379,6 +379,8 @@ body:not(.byok) .anthropic-field, body.byok .server-field { display: none; }
 .live-form { width: 100%; }
 .live-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; color: #f3dcc6; }
 .live-top span { padding: 3px 10px; border-radius: 999px; background: #140805c0; }
+.live-top .live-btns { display: flex; gap: 6px; padding: 0; background: none; }
+#liveIdea { white-space: nowrap; }
 .live-top button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #ffffff30; background: #140805c0; color: #fff; font: 600 13px system-ui, sans-serif; }
 .live-row { display: grid; grid-template-columns: 27% 1fr 50px; gap: 6px; }
 .live-row input { min-width: 0; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid #ffffff30; background: #140805ee; color: var(--text); font-size: 16px; }

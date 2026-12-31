@@ -26,8 +26,8 @@
       } catch {}
     })();
   </script>
-  <script type="importmap">{"imports":{"./app.js":"./app.js?v=9933a1a5","./banter.js":"./banter.js?v=9933a1a5","./birth.js":"./birth.js?v=9933a1a5","./chart.js":"./chart.js?v=9933a1a5","./claude.js":"./claude.js?v=9933a1a5","./config.js":"./config.js?v=9933a1a5","./ears.js":"./ears.js?v=9933a1a5","./fire.js":"./fire.js?v=9933a1a5","./lilith.js":"./lilith.js?v=9933a1a5","./lips.js":"./lips.js?v=9933a1a5","./meet.js":"./meet.js?v=9933a1a5","./mesh.js":"./mesh.js?v=9933a1a5","./mind.js":"./mind.js?v=9933a1a5","./request.js":"./request.js?v=9933a1a5","./rooms.js":"./rooms.js?v=9933a1a5","./safety.js":"./safety.js?v=9933a1a5","./say.js":"./say.js?v=9933a1a5","./sky.js":"./sky.js?v=9933a1a5","./sounds.js":"./sounds.js?v=9933a1a5","./studio.js":"./studio.js?v=9933a1a5","./voice-worker.js":"./voice-worker.js?v=9933a1a5","./voice.js":"./voice.js?v=9933a1a5"}}</script>
-  <link rel="stylesheet" href="style.css?v=ee33a126" />
+  <script type="importmap">{"imports":{"./app.js":"./app.js?v=4e0da169","./banter.js":"./banter.js?v=4e0da169","./birth.js":"./birth.js?v=4e0da169","./chart.js":"./chart.js?v=4e0da169","./claude.js":"./claude.js?v=4e0da169","./config.js":"./config.js?v=4e0da169","./ears.js":"./ears.js?v=4e0da169","./fire.js":"./fire.js?v=4e0da169","./lilith.js":"./lilith.js?v=4e0da169","./lips.js":"./lips.js?v=4e0da169","./meet.js":"./meet.js?v=4e0da169","./mesh.js":"./mesh.js?v=4e0da169","./mind.js":"./mind.js?v=4e0da169","./request.js":"./request.js?v=4e0da169","./rooms.js":"./rooms.js?v=4e0da169","./safety.js":"./safety.js?v=4e0da169","./say.js":"./say.js?v=4e0da169","./sky.js":"./sky.js?v=4e0da169","./sounds.js":"./sounds.js?v=4e0da169","./studio.js":"./studio.js?v=4e0da169","./voice-worker.js":"./voice-worker.js?v=4e0da169","./voice.js":"./voice.js?v=4e0da169"}}</script>
+  <link rel="stylesheet" href="style.css?v=fd95ce27" />
   <link rel="preload" as="image" href="lilith.webp?v=87976754" />
   <!-- open connections early so her first reply and voice start faster -->
   <link rel="preconnect" href="https://api.anthropic.com" crossorigin />
@@ -93,7 +93,8 @@
       <form id="liveForm" class="live-form" hidden>
         <div class="live-top">
           <span id="liveCount" role="status">Type to her here</span>
-          <button type="button" id="liveHide">Hide this</button>
+          <span class="live-btns"><button type="button" id="liveIdea">💡 Question</button>
+          <button type="button" id="liveHide">Hide this</button></span>
         </div>
         <div class="live-row">
           <input id="liveWho" autocomplete="off" placeholder="Name?" maxlength="30" aria-label="Viewer's name" />
@@ -286,6 +287,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=9933a1a5"></script>
+  <script type="module" src="app.js?v=4e0da169"></script>
 </body>
 </html>
