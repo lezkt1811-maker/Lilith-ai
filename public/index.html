@@ -26,8 +26,8 @@
       } catch {}
     })();
   </script>
-  <script type="importmap">{"imports":{"./app.js":"./app.js?v=4e0da169","./banter.js":"./banter.js?v=4e0da169","./birth.js":"./birth.js?v=4e0da169","./chart.js":"./chart.js?v=4e0da169","./claude.js":"./claude.js?v=4e0da169","./config.js":"./config.js?v=4e0da169","./ears.js":"./ears.js?v=4e0da169","./fire.js":"./fire.js?v=4e0da169","./lilith.js":"./lilith.js?v=4e0da169","./lips.js":"./lips.js?v=4e0da169","./meet.js":"./meet.js?v=4e0da169","./mesh.js":"./mesh.js?v=4e0da169","./mind.js":"./mind.js?v=4e0da169","./request.js":"./request.js?v=4e0da169","./rooms.js":"./rooms.js?v=4e0da169","./safety.js":"./safety.js?v=4e0da169","./say.js":"./say.js?v=4e0da169","./sky.js":"./sky.js?v=4e0da169","./sounds.js":"./sounds.js?v=4e0da169","./studio.js":"./studio.js?v=4e0da169","./voice-worker.js":"./voice-worker.js?v=4e0da169","./voice.js":"./voice.js?v=4e0da169"}}</script>
-  <link rel="stylesheet" href="style.css?v=fd95ce27" />
+  <script type="importmap">{"imports":{"./app.js":"./app.js?v=1ddc89de","./banter.js":"./banter.js?v=1ddc89de","./birth.js":"./birth.js?v=1ddc89de","./chart.js":"./chart.js?v=1ddc89de","./claude.js":"./claude.js?v=1ddc89de","./config.js":"./config.js?v=1ddc89de","./ears.js":"./ears.js?v=1ddc89de","./fire.js":"./fire.js?v=1ddc89de","./lilith.js":"./lilith.js?v=1ddc89de","./lips.js":"./lips.js?v=1ddc89de","./meet.js":"./meet.js?v=1ddc89de","./mesh.js":"./mesh.js?v=1ddc89de","./mind.js":"./mind.js?v=1ddc89de","./request.js":"./request.js?v=1ddc89de","./rooms.js":"./rooms.js?v=1ddc89de","./safety.js":"./safety.js?v=1ddc89de","./say.js":"./say.js?v=1ddc89de","./sky.js":"./sky.js?v=1ddc89de","./sounds.js":"./sounds.js?v=1ddc89de","./studio.js":"./studio.js?v=1ddc89de","./voice-worker.js":"./voice-worker.js?v=1ddc89de","./voice.js":"./voice.js?v=1ddc89de"}}</script>
+  <link rel="stylesheet" href="style.css?v=b8802721" />
   <link rel="preload" as="image" href="lilith.webp?v=87976754" />
   <!-- open connections early so her first reply and voice start faster -->
   <link rel="preconnect" href="https://api.anthropic.com" crossorigin />
@@ -102,6 +102,12 @@
           <button type="submit" aria-label="Give it to Lilith">➤</button>
         </div>
       </form>
+
+      <!-- Live show, close-up view: small buttons along the very bottom, so the host never has to leave it -->
+      <div class="stage-btns" role="group" aria-label="Show buttons">
+        <button type="button" id="stageIdea" aria-label="Ask her the next ready-made question">💡</button>
+        <button type="button" id="stageType" aria-label="Type a question to her">⌨️</button>
+      </div>
 
       <!-- Type instead of talking -->
       <form id="typeForm" class="type-form" hidden>
@@ -287,6 +293,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=4e0da169"></script>
+  <script type="module" src="app.js?v=1ddc89de"></script>
 </body>
 </html>
