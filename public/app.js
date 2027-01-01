@@ -1492,6 +1492,8 @@ function showHostBar(on) {
   call.classList.toggle("host-hidden", !on);
 }
 function countWaiting() {
+  if (waitingRoom.length) $("stageIdea").dataset.waiting = waitingRoom.length;
+  else delete $("stageIdea").dataset.waiting;
   $("liveCount").textContent = waitingRoom.length ? `${waitingRoom.length} waiting for her` : "Type to her here";
 }
 async function keepAwake() {
@@ -1503,7 +1505,7 @@ async function keepAwake() {
 }
 function stageOn() {
   room = { id: "live", n: 0 };
-  showHostBar(true);
+  showHostBar(false); // the close-up, with its small buttons; ⌨️ or a tap on her brings the typing bar
   keepAwake();
 }
 function stageOff() {
@@ -1583,12 +1585,28 @@ if (LIVE) {
   try {
     idea = Number(localStorage.getItem("lilith-live-idea")) || 0;
   } catch {}
-  $("liveIdea").addEventListener("click", () => {
-    $("liveWho").value = "";
-    $("liveAsk").value = LIVE_QUESTIONS[idea++ % LIVE_QUESTIONS.length];
+  const nextIdea = () => {
+    const question = LIVE_QUESTIONS[idea++ % LIVE_QUESTIONS.length];
     try {
       localStorage.setItem("lilith-live-idea", String(idea % LIVE_QUESTIONS.length));
     } catch {}
+    return question;
+  };
+  $("liveIdea").addEventListener("click", () => {
+    $("liveWho").value = "";
+    $("liveAsk").value = nextIdea();
+  });
+  // In the close-up there's no box to fill, so a tap asks her straight away.
+  $("stageIdea").addEventListener("click", () => {
+    waitingRoom.push(nextIdea());
+    countWaiting();
+    nextComment();
+  });
+  let backToCloseUp = false; // typing was opened from the close-up: go back once it's sent
+  $("stageType").addEventListener("click", () => {
+    showHostBar(true);
+    backToCloseUp = true;
+    $("liveAsk").focus();
   });
   $("liveForm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -1599,7 +1617,9 @@ if (LIVE) {
     if (!what) return;
     waitingRoom.push(who ? `${who} asks: ${what}` : what);
     $("liveWho").value = $("liveAsk").value = "";
-    $("liveAsk").focus();
+    if (backToCloseUp) $("liveAsk").blur(), showHostBar(false);
+    else $("liveAsk").focus();
+    backToCloseUp = false;
     countWaiting();
     nextComment();
   });
